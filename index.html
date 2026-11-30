@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>/* Modo seguro: si la app no terminó de abrir la vez anterior (p. ej. el chip gráfico falló), se abre sin efectos de cristal pesados */try{var _h=document.documentElement,_q=location.search;if(/[?&]normal=1/.test(_q)){localStorage.removeItem('s80_seguro');localStorage.removeItem('s80_arranque')}if(/[?&]seguro=1/.test(_q))localStorage.setItem('s80_seguro','1');if(localStorage.getItem('s80_seguro')==='1'||localStorage.getItem('s80_arranque')==='1'){_h.classList.add('seguro');localStorage.setItem('s80_seguro','1')}localStorage.setItem('s80_arranque','1')}catch(e){}</script>
-<script>/* Temporadas: Halloween hasta el 31 oct · Día de Muertos 1-2 nov · Revolución 16-20 nov · Virgen de Guadalupe 11-12 dic · Navidad 14-27 dic 2026 · Año Nuevo 28 dic-3 ene · Aniversario del STIASRM 4-10 ene (fondo normal + tarjeta). Para ver una temporada como demostración: ?temporada=hw|dm|rv|gu|nv|an|nm|aniv (nm = fondo normal) */(function(){var T=Date.now(),D=function(x){return Date.parse(x+'T00:00:00-06:00')},t='';if(T<D('2026-11-01'))t='hw';else if(T<D('2026-11-03'))t='dm';else if(T>=D('2026-11-16')&&T<D('2026-11-21'))t='rv';else if(T>=D('2026-12-11')&&T<D('2026-12-13'))t='gu';else if(T>=D('2026-12-14')&&T<D('2026-12-28'))t='nv';else if(T>=D('2026-12-28')&&T<D('2027-01-04'))t='an';var ani=T>=D('2027-01-04')&&T<D('2027-01-11');var q=/[?&]temporada=(hw|dm|rv|gu|nv|an|nm|aniv)\b/.exec(location.search);if(q){t=q[1];ani=t==='aniv';if(ani)t='nm'}if(!t)t='nm';if(ani)document.documentElement.classList.add('aniv');if(t)document.documentElement.classList.add(t);if(t==='rv'||t==='gu'||t==='nv'||t==='an'||t==='nm')document.addEventListener('DOMContentLoaded',function(){var m=document.querySelector('meta[name=theme-color][media*=dark]');if(m)m.content='#000000'})})()</script>
+<script>/* Temporadas: Halloween hasta el 31 oct · Día de Muertos 1-2 nov · Revolución 16-20 nov · Virgen de Guadalupe 11-12 dic · Navidad 14-27 dic 2026 · Día de los Santos Inocentes 28 dic (fondo normal + bromas) · Año Nuevo 29 dic-3 ene · Aniversario del STIASRM 4-10 ene (fondo normal + tarjeta). Para ver una temporada como demostración: ?temporada=hw|dm|rv|gu|nv|in|an|nm|aniv (nm = fondo normal) */(function(){var T=Date.now(),D=function(x){return Date.parse(x+'T00:00:00-06:00')},t='';if(T<D('2026-11-01'))t='hw';else if(T<D('2026-11-03'))t='dm';else if(T>=D('2026-11-16')&&T<D('2026-11-21'))t='rv';else if(T>=D('2026-12-11')&&T<D('2026-12-13'))t='gu';else if(T>=D('2026-12-14')&&T<D('2026-12-28'))t='nv';else if(T>=D('2026-12-28')&&T<D('2026-12-29'))t='in';else if(T>=D('2026-12-29')&&T<D('2027-01-04'))t='an';var ani=T>=D('2027-01-04')&&T<D('2027-01-11');var q=/[?&]temporada=(hw|dm|rv|gu|nv|in|an|nm|aniv)\b/.exec(location.search);if(q){t=q[1];ani=t==='aniv';if(ani)t='nm'}if(!t)t='nm';if(t==='in'){document.documentElement.classList.add('in');t='nm'}if(ani)document.documentElement.classList.add('aniv');if(t)document.documentElement.classList.add(t);if(t==='rv'||t==='gu'||t==='nv'||t==='an'||t==='nm')document.addEventListener('DOMContentLoaded',function(){var m=document.querySelector('meta[name=theme-color][media*=dark]');if(m)m.content='#000000'})})()</script>
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0A0A0B" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
@@ -675,6 +675,32 @@ body.jugando .est .sdk-cab{margin-top:8px}
 @media (prefers-color-scheme:dark){.sem-menu{box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}.sem-op.on{background:rgba(59,155,234,.2)}.sem-capa.abierto{background:rgba(0,0,0,.2)}}
 .pre-amt.cambia{animation:semCambia .35s ease}
 @keyframes semCambia{from{opacity:.2;transform:translateY(4px)}}
+/* ================= Día de los Santos Inocentes (28 de diciembre, html.in sobre el fondo normal): bromas que se descubren solas ================= */
+.in-aviso{position:absolute;left:0;right:0;top:calc(50% + 96px);z-index:4;text-align:center;font-weight:800;font-size:17px;letter-spacing:.2px;transition:opacity .3s,transform .3s}
+.in-aviso.mal{color:#C62828}
+.in-aviso.mal::before{content:"⚠ ";}
+.in-aviso.bien{color:#1B7A35;animation:inBrinca .5s cubic-bezier(.3,1.6,.5,1)}
+.in-aviso small{display:block;font-size:13px;font-weight:600;color:var(--mu);margin-top:3px}
+@keyframes inBrinca{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+html.in #splash .sp-barra i{transition:width .25s}
+html.in #splash.in-falla .sp-barra i{background:#C62828}
+.in-paloma{position:fixed;z-index:60;width:74px;height:56px;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.in-paloma svg{width:100%;height:100%;overflow:visible}
+.in-paloma .ala{transform-origin:40px 30px;animation:inAla .18s ease-in-out infinite alternate}
+@keyframes inAla{from{transform:rotate(-18deg)}to{transform:rotate(22deg)}}
+.in-globo{position:fixed;left:50%;transform:translateX(-50%);z-index:61;padding:9px 16px;border-radius:999px;background:#fff;color:#1B3A5C;font-weight:800;font-size:15px;box-shadow:0 8px 24px rgba(0,30,70,.25);animation:inBrinca .45s cubic-bezier(.3,1.6,.5,1);white-space:nowrap}
+@media (prefers-color-scheme:dark){.in-globo{background:#1c1c20;color:#fff}}
+.in-card{position:relative;overflow:hidden;margin-top:12px;border-radius:16px;padding:12px 84px 12px 14px;min-height:70px;background:linear-gradient(110deg,rgba(255,255,255,.55),rgba(230,240,255,.4));border:1px solid rgba(120,150,190,.35);box-shadow:0 8px 20px rgba(0,30,70,.10);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.in-card b{display:block;font-size:15.5px;color:#1B3A5C}
+.in-card p{font-size:12.5px;color:var(--mu);margin-top:2px;line-height:1.3}
+.in-card .in-mini{position:absolute;right:10px;top:50%;width:62px;height:48px;transform:translateY(-50%)}
+@media (prefers-color-scheme:dark){.in-card{background:linear-gradient(110deg,rgba(30,30,36,.6),rgba(20,30,50,.5));border-color:rgba(255,255,255,.12)}.in-card b{color:#E6EEF8}}
+.in-cielo{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
+.in-cielo .in-pv{position:absolute;width:34px;height:26px;opacity:.55;animation:inVuela linear infinite}
+@keyframes inVuela{from{transform:translateX(-60px)}to{transform:translateX(calc(100vw + 60px))}}
+.tarjeta.in-huye{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+@media (prefers-reduced-motion:reduce){.in-cielo{display:none}.in-paloma .ala{animation:none}}
+
 /* ================= Virgen de Guadalupe (11 y 12 de diciembre, solo con html.gu) ================= */
 html.gu{--gu-oro:#D9A441}
 html.gu #splash{background:#05060a;overflow:hidden;transition:opacity .45s ease}
@@ -1980,7 +2006,7 @@ function show(name, o = {}) {
   SCREENS.forEach(s => { $('#s-' + s).hidden = s !== name; });
   $('#nav').hidden = name === 'login';
   document.body.classList.toggle('en-chat', name === 'chat');
-  if (name === 'home') requestAnimationFrame(() => { if (typeof ajustarInicio === 'function') ajustarInicio(); if (typeof window.guCard === 'function') window.guCard(); });
+  if (name === 'home') requestAnimationFrame(() => { if (typeof ajustarInicio === 'function') ajustarInicio(); if (typeof window.guCard === 'function') window.guCard(); if (typeof window.inPaloma === 'function') window.inPaloma(); });
   document.querySelectorAll('#nav .tab').forEach(t => {
     const on = t.dataset.go === name;
     t.classList.toggle('on', on);
@@ -3053,6 +3079,11 @@ $('#chat-form').addEventListener('submit', e => { e.preventDefault(); const v = 
 async function enviarChat(raw) {
   const text = String(raw || '').trim(); if (!text) return;
   yo(text);
+  if (INO && !INO_CHAT) {   // Día de los Inocentes: la primera respuesta es una broma, luego viene la de verdad
+    INO_CHAT = true; const t0 = escribiendo(); await new Promise(r => setTimeout(r, 900)); t0.remove();
+    const B = ['Según mis cálculos te tocan 3 gallinas, un costal de azúcar y medio burro. 🐔', 'Tu saldo es de 1 millón de pesos… en billetes del Monopoly. 💸', 'El sindicato decidió que a partir de hoy trabajas los domingos gratis. 😱'];
+    bot(B[Math.floor(Math.random() * B.length)]); await new Promise(r => setTimeout(r, 1600)); bot('¡Inocente palomita! 🕊️ Ahora sí, aquí va la respuesta de verdad:'); await new Promise(r => setTimeout(r, 500));
+  }
   const q = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   if (chatStage === 'loan' || chatStage === 'loanConfirm') return pasoPrestamo(text, q);
   if (/por ?que (es |sale |son )?aproximad|por que dice aproximad|explicame lo aproximado/.test(q)) return explicarAproximado();
@@ -3825,7 +3856,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261129231117';
+const APP_VERSION = '20261129231950';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku: 3 toques al escudo de Inicio ================= */
 (() => {
@@ -4245,6 +4276,49 @@ if (RV) (() => {
     C.append(p); }
 })();
 
+/* ================= Día de los Santos Inocentes (28 de diciembre) ================= */
+const INO = document.documentElement.classList.contains('in');
+const PALOMA = (cls = '') => `<svg class="${cls}" viewBox="0 0 80 60" aria-hidden="true"><path d="M8 34 Q20 22 38 26 Q50 18 62 22 L76 16 L68 26 Q72 30 66 34 Q56 46 36 44 Q18 44 8 34Z" fill="#fff" stroke="#9fb3c8" stroke-width="1.6"/><circle cx="64" cy="24" r="1.8" fill="#223"/><path d="M76 16 L80 18 L74 21Z" fill="#F2A33A"/><path class="ala" d="M36 28 Q30 6 48 2 Q46 18 44 30Z" fill="#eef4fa" stroke="#9fb3c8" stroke-width="1.4"/></svg>`;
+function inGlobo(txt, top = '18%') { const g = el('div', 'in-globo', txt); g.style.top = top; document.body.append(g); setTimeout(() => { g.style.transition = 'opacity .4s'; g.style.opacity = '0'; setTimeout(() => g.remove(), 450); }, 2600); }
+let INO_CHAT = false;
+if (INO) (() => {
+  // pantalla de carga: «Aplicación fuera de servicio»… y luego «¡Ahh no, no te creas!»
+  const sp = $('#splash'), av = el('div', 'in-aviso mal', 'Aplicación fuera de servicio'); sp.append(av); sp.classList.add('in-falla');
+  setTimeout(() => { av.className = 'in-aviso bien'; av.innerHTML = '¡Ahh no, no te creas! 🕊️<small>¡Inocente palomita!</small>'; sp.classList.remove('in-falla'); }, 1700);
+  // tarjeta y palomitas volando en el fondo
+  const card = el('section', 'in-card'); card.innerHTML = '<b>Hoy no le prestes nada a nadie…</b><p>¡ni a la app! Feliz Día de los Santos Inocentes 🕊️</p>' + PALOMA('in-mini');
+  $('#s-home .saludo').after(card);
+  const C = el('div', 'in-cielo'); document.querySelector('.deco').after(C);
+  for (let i = 0; i < 4; i++) { const p = el('div', 'in-pv'); p.innerHTML = PALOMA(); p.style.cssText = `top:${8 + i * 22 + Math.random() * 8}%;animation-duration:${16 + Math.random() * 10}s;animation-delay:${-Math.random() * 20}s`; C.append(p); }
+  // 1) la paloma se roba el escudo de Inicio y lo regresa (una vez por sesión)
+  let robado = false;
+  window.inPaloma = () => {
+    if (robado) return; const esc = document.querySelector('#s-home .home-top img'); if (!esc || !esc.offsetParent) return; robado = true;
+    const r0 = esc.getBoundingClientRect(), pal = el('div', 'in-paloma'); pal.innerHTML = PALOMA(); document.body.append(pal);
+    const ir = (x, y, ms) => new Promise(ok => { pal.style.transition = `left ${ms}ms ease-in-out, top ${ms}ms ease-in-out`; pal.style.left = x + 'px'; pal.style.top = y + 'px'; setTimeout(ok, ms); });
+    pal.style.left = '-90px'; pal.style.top = (r0.top - 10) + 'px';
+    setTimeout(async () => {
+      await ir(r0.left + r0.width / 2 - 37, r0.top - 20, 900);
+      const copia = esc.cloneNode(); copia.style.cssText = `position:absolute;left:18px;top:34px;width:${r0.width * .55}px;height:auto`; pal.append(copia); esc.style.visibility = 'hidden';
+      await ir(window.innerWidth + 90, r0.top - 60, 1000);
+      await new Promise(ok => setTimeout(ok, 1400));
+      await ir(r0.left + r0.width / 2 - 37, r0.top - 20, 1000);
+      copia.remove(); esc.style.visibility = '';
+      inGlobo('¡Inocente palomita! 🕊️', (r0.bottom + 16) + 'px');
+      await ir(-90, r0.top - 70, 1000); pal.remove();
+    }, 700);
+  };
+  // 2) el primer toque a un recuadro de Inicio lo hace «huir»; al segundo ya se deja (una vez por día)
+  let huyo = false; try { huyo = localStorage.getItem('s80_inocente') === new Date().toDateString(); } catch (e) {}
+  document.addEventListener('click', e => {
+    const t = e.target.closest('#s-home .tarjeta'); if (!t || huyo) return;
+    e.preventDefault(); e.stopImmediatePropagation(); huyo = true; try { localStorage.setItem('s80_inocente', new Date().toDateString()); } catch (x) {}
+    t.classList.add('in-huye'); const dx = (Math.random() < .5 ? -1 : 1) * (60 + Math.random() * 50), dy = -30 - Math.random() * 40;
+    t.style.transform = `translate(${dx}px,${dy}px) rotate(${dx > 0 ? 6 : -6}deg)`;
+    setTimeout(() => { t.style.transform = ''; inGlobo('¡Inocente palomita! Ahora sí, tócalo otra vez 🕊️', '40%'); setTimeout(() => t.classList.remove('in-huye'), 400); }, 900);
+  }, true);
+})();
+
 /* ================= Virgen de Guadalupe (11 y 12 de diciembre) ================= */
 // ¿Es mujer y se llama Guadalupe (o Lupita)? Se ve por el nombre que acompaña a «Guadalupe»: José, J., Juan… es hombre; María, Ma., Cynthia… es mujer
 function lupita(nombre) {
@@ -4500,9 +4574,9 @@ const TEMP_INFO = {
 requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { try { localStorage.removeItem('s80_arranque'); } catch (e) {} }, 2500)));
 function ocultarSplash() {
   barra(100);
-  if (!HW && !DM && !RV && !NV && !AN) { setTimeout(() => { $('#splash').hidden = true; }, 260); return; }
-  // en temporada la pantalla de carga se ve al menos 1.6 s y se desvanece
-  const espera = Math.max(260, 1600 - (Date.now() - HW_T0));
+  if (!HW && !DM && !RV && !NV && !AN && !GU && !INO) { setTimeout(() => { $('#splash').hidden = true; }, 260); return; }
+  // en temporada la pantalla de carga se ve al menos 1.6 s (Inocentes: 3.4 s, para que dé tiempo a la broma) y se desvanece
+  const espera = Math.max(260, (INO ? 3400 : 1600) - (Date.now() - HW_T0));
   setTimeout(() => { const sp = $('#splash'); sp.classList.add('fuera'); setTimeout(() => { sp.hidden = true; const v = sp.querySelector('video'); if (v) v.pause(); }, 460); }, espera);
 }
 requestAnimationFrame(() => barra(35));
