@@ -721,8 +721,10 @@ html.ba #splash .sp-barra i{background:linear-gradient(90deg,#006847 0 33.3%,#ff
 .ba-texto{position:absolute;left:0;right:0;top:9%;z-index:3;text-align:center;color:#fff;font-weight:800;font-size:clamp(20px,6vw,28px);text-shadow:0 2px 14px rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.6);opacity:0;animation:guTexto 1.2s ease .6s forwards}
 .ba-texto small{display:block;font-size:.5em;font-weight:600;letter-spacing:1.6px;color:#F3E7C8;margin-top:4px}
 .ba-confeti{position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden}
-.ba-c{position:absolute;top:-14px;width:var(--t);height:calc(var(--t)*.45);border-radius:1px;opacity:.75;animation:baCae linear infinite}
-@keyframes baCae{0%{transform:translate(0,0) rotate(0) rotateX(0);opacity:0}10%{opacity:.8}100%{transform:translate(var(--dx),105vh) rotate(var(--r)) rotateX(720deg);opacity:.15}}
+.ba-c{position:absolute;top:-16px;will-change:transform;animation:baCae linear infinite}
+.ba-c i{display:block;width:var(--t);height:calc(var(--t)*.5);border-radius:1px;background:var(--c);opacity:.8;will-change:transform;animation:baGira var(--g) ease-in-out infinite alternate}
+@keyframes baCae{0%{transform:translate3d(0,0,0)}25%{transform:translate3d(calc(var(--dx)*.6),27vh,0)}50%{transform:translate3d(calc(var(--dx)*-.3),54vh,0)}75%{transform:translate3d(var(--dx),80vh,0)}100%{transform:translate3d(calc(var(--dx)*.2),108vh,0)}}
+@keyframes baGira{from{transform:rotate(var(--r)) scaleX(1)}to{transform:rotate(calc(var(--r) + 160deg)) scaleX(.35)}}
 html.ba .home-top img{filter:drop-shadow(0 0 10px rgba(255,255,255,.75)) drop-shadow(0 6px 14px rgba(0,0,0,.2))}
 .ba-card{position:relative;overflow:hidden;margin-top:12px;border-radius:16px;padding:12px 116px 12px 16px;min-height:78px;background:linear-gradient(110deg,rgba(0,104,71,.16),rgba(255,255,255,0) 50%,rgba(206,17,38,.14)),var(--rv-caja);backdrop-filter:blur(14px) saturate(150%);-webkit-backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(0,104,71,.35);box-shadow:0 8px 20px rgba(0,0,0,.10)}
 .ba-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#006847 0 33.3%,#fff 33.3% 66.6%,#CE1126 66.6%)}
@@ -3917,7 +3919,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261129235630';
+const APP_VERSION = '20261130000838';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku: 3 toques al escudo de Inicio ================= */
 (() => {
@@ -4363,7 +4365,7 @@ if (BA) (() => {
   const deco = document.querySelector('.deco'); const di = el('img', 'ba-deco'); di.src = 'ba_fondo.webp'; di.alt = ''; deco.append(di);
   const C = el('div', 'ba-confeti'); deco.after(C);
   const col = ['#006847', '#FFFFFF', '#CE1126'];
-  for (let i = 0; i < 21; i++) { const p = el('div', 'ba-c'); p.style.cssText = `left:${Math.random() * 100}%;--t:${7 + Math.random() * 6}px;--dx:${Math.random() * 80 - 40}px;--r:${Math.random() * 720 - 360}deg;background:${col[i % 3]};${i % 3 === 1 ? 'box-shadow:0 0 1px rgba(0,0,0,.35);' : ''}animation-duration:${9 + Math.random() * 8}s;animation-delay:${-Math.random() * 15}s`; C.append(p); }
+  for (let i = 0; i < 16; i++) { const p = el('div', 'ba-c'); p.style.cssText = `left:${Math.random() * 100}%;--t:${8 + Math.random() * 5}px;--dx:${Math.random() * 50 - 25}px;--r:${Math.random() * 360}deg;--g:${0.9 + Math.random() * 1.1}s;--c:${col[i % 3]};animation-duration:${11 + Math.random() * 7}s;animation-delay:${-Math.random() * 16}s`; const q = el('i'); if (i % 3 === 1) q.style.boxShadow = '0 0 1px rgba(0,0,0,.35)'; p.append(q); C.append(p); }
 })();
 
 /* ================= Día de los Santos Inocentes (28 de diciembre) ================= */
