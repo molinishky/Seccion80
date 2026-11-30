@@ -1980,7 +1980,7 @@ function show(name, o = {}) {
   SCREENS.forEach(s => { $('#s-' + s).hidden = s !== name; });
   $('#nav').hidden = name === 'login';
   document.body.classList.toggle('en-chat', name === 'chat');
-  if (name === 'home') requestAnimationFrame(() => { if (typeof ajustarInicio === 'function') ajustarInicio(); });
+  if (name === 'home') requestAnimationFrame(() => { if (typeof ajustarInicio === 'function') ajustarInicio(); if (typeof window.guCard === 'function') window.guCard(); });
   document.querySelectorAll('#nav .tab').forEach(t => {
     const on = t.dataset.go === name;
     t.classList.toggle('on', on);
@@ -3825,7 +3825,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261129230614';
+const APP_VERSION = '20261129231117';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku: 3 toques al escudo de Inicio ================= */
 (() => {
@@ -4246,6 +4246,18 @@ if (RV) (() => {
 })();
 
 /* ================= Virgen de Guadalupe (11 y 12 de diciembre) ================= */
+// ¿Es mujer y se llama Guadalupe (o Lupita)? Se ve por el nombre que acompaña a «Guadalupe»: José, J., Juan… es hombre; María, Ma., Cynthia… es mujer
+function lupita(nombre) {
+  const t = String(nombre || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\./g, ' ').split(/\s+/).filter(Boolean);
+  if (t.includes('LUPITA')) return true;
+  const i = t.indexOf('GUADALUPE'); if (i < 0) return false;
+  const HOM = /^(J|JOSE|JUAN|JESUS|HARIC|MANUEL|LUIS|CARLOS|JORGE|PEDRO|FRANCISCO|ANTONIO|MIGUEL|RAMON|RAUL|VICTOR|JOAQUIN|MARCO|MARCOS|ANGEL)$/;
+  const MUJ = /^(MA|MARIA|ANA|CYNTHIA|MONSERRAT|MONSERRATH|VERONICA|ROSA|ALMA|LAURA|PAOLA|DIANA|SANDRA|CLAUDIA|KARLA|KAREN|JESSICA|NANCY|YESICA|MAYRA|BRENDA|ELIZABETH)$/;
+  const vecinos = [t[i - 1], t[i + 1]].filter(Boolean);
+  if (vecinos.some(w => HOM.test(w))) return false;
+  if (vecinos.some(w => MUJ.test(w))) return true;
+  return !!(t[i - 1] && /A$/.test(t[i - 1]) && !/(GARCIA|GARZA|OCHOA|PADILLA|MEJIA|ZAVALA|PEREA)$/.test(t[i - 1]));   // nombre de mujer terminado en A antes de Guadalupe
+}
 const GU = document.documentElement.classList.contains('gu');
 if (GU) (() => {
   // pantalla de carga: la imagen con acercamiento lento, estrellas que titilan, el saludo y el escudo
@@ -4256,8 +4268,15 @@ if (GU) (() => {
   for (let i = 0; i < 26; i++) { const e = el('div', 'gu-estrella'); e.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 70}%;--t:${3 + Math.random() * 6}px;animation-duration:${1.6 + Math.random() * 2.6}s;animation-delay:${-Math.random() * 3}s`; sp.append(e); }
   // tarjeta en Inicio
   const card = el('section', 'gu-card');
-  card.innerHTML = '<b>Feliz día de la Virgen de Guadalupe</b><p>12 de diciembre · Que la Morenita bendiga a cada trabajador y a su familia.</p><img src="gu_card.webp" alt="">';
   $('#s-home .saludo').after(card);
+  // a las Lupitas (mujeres que se llaman Guadalupe) se les felicita por su nombre; a los demás, el mensaje general
+  window.guCard = () => {
+    let d = null; try { d = session && session.data; } catch (e) {}
+    const esLupita = d && lupita(d.nombreNomina || d.nombre || '');
+    card.innerHTML = esLupita ? '<b>¡Felicidades, Lupita! Hoy es tu día</b><p>12 de diciembre · Que la Virgen de Guadalupe te bendiga a ti y a tu familia.</p><img src="gu_card.webp" alt="">'
+      : '<b>¡Feliz día a todas las Lupitas!</b><p>12 de diciembre · Día de la Virgen de Guadalupe.</p><img src="gu_card.webp" alt="">';
+  };
+  guCard();
   // fondo: la imagen detrás de todo y pétalos de rosa cayendo
   const deco = document.querySelector('.deco'); const di = el('img', 'gu-deco'); di.src = 'gu_virgen.webp'; di.alt = ''; deco.append(el('div', 'gu-luz'), di);
   const C = el('div', 'gu-petalos'); deco.after(C);
