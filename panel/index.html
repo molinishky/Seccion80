@@ -49,6 +49,40 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .ch-barra input{flex:1;min-width:0;height:50px;border-radius:25px;border:1px solid var(--borde);background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--sombra);padding:0 18px;font-size:16px;color:var(--tx);outline:none}
 .ch-barra button{flex:none;width:50px;height:50px;border-radius:50%;border:0;background:var(--azul);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 18px rgba(0,104,184,.28)}
 #s-saldos{padding-bottom:calc(170px + var(--sab))}
+/* asistente del chat (el mismo personaje 3D de la app) */
+.ch-fila{display:flex;align-items:flex-end;gap:4px;align-self:stretch}
+.ch-fila .ch-el{width:auto;flex:1;min-width:0;max-width:none}
+.ch-fila .pj-av{width:auto;height:132px;border-radius:0!important;background:none!important;box-shadow:none!important;display:flex;align-items:flex-end;justify-content:center;min-width:52px;margin-bottom:-4px;animation:pjEntra .5s cubic-bezier(.3,1.45,.5,1) both}
+.pj-av.sigue{animation:none}
+.pj-av.vieja{display:none}
+.pj{position:relative;height:132px;width:auto;max-width:100px;transform-origin:50% 100%;filter:drop-shadow(0 6px 8px rgba(0,30,70,.25));animation:pjRespira 3.6s ease-in-out infinite;-webkit-user-select:none;user-select:none;pointer-events:none}
+.pj img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pj-ca,.pj-ca2{position:absolute;inset:0}
+.pj-ca{animation:pjCabeza 7s ease-in-out infinite}
+.pj-pa{position:absolute;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:var(--c);background:radial-gradient(ellipse at 50% 30%,var(--c),color-mix(in srgb,var(--c) 82%,#5a2d14));border-bottom:1.4px solid rgba(70,35,18,.8);transform:scaleY(0);transform-origin:50% 0;animation:pjParpadea 4.8s linear infinite}
+.pj.habla .pj-ca2{animation:pjHabla .36s ease-in-out 4}
+.pj-saluda{animation:pjSaluda 1.1s ease-in-out 3,pjRespira 3.6s ease-in-out 3.3s infinite}
+.pj-saluda .pj-ca{animation:pjCabezaSaluda 1.1s ease-in-out 3,pjCabeza 7s ease-in-out 3.3s infinite}
+.pj-senala{animation:pjInclina 3.4s ease-in-out infinite}
+.pj-ok .pj-ca{animation:pjAsiente 1.6s ease-in-out 2,pjCabeza 7s ease-in-out 3.2s infinite}
+.pj-piensa .pj-ca{animation:pjPiensa 5s ease-in-out infinite}
+.pj-lamenta .pj-ca{animation:pjNiega 1.4s ease-in-out 1,pjCabeza 7s ease-in-out 1.4s infinite}
+.pj-lamenta{animation:pjHombros 2.8s ease-in-out infinite}
+.pj-dinero{animation:pjBrinca 1.8s ease-in-out 2,pjRespira 3.6s ease-in-out 3.6s infinite}
+@keyframes pjEntra{from{opacity:0;transform:translateY(12px) scale(.86)}to{opacity:1;transform:none}}
+@keyframes pjRespira{0%,100%{transform:scale(1,1)}50%{transform:scale(1.006,1.014)}}
+@keyframes pjCabeza{0%,100%{transform:rotate(0)}18%{transform:rotate(-2.4deg)}38%{transform:rotate(-1.2deg)}55%{transform:rotate(1.6deg)}75%{transform:rotate(.4deg)}}
+@keyframes pjHabla{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(-1.4deg) translateY(.8px)}}
+@keyframes pjParpadea{0%,90%,100%{transform:scaleY(0)}92.5%{transform:scaleY(1)}95%{transform:scaleY(0)}}
+@keyframes pjSaluda{0%,100%{transform:rotate(0)}50%{transform:rotate(2.2deg) translateY(-1px)}}
+@keyframes pjCabezaSaluda{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+@keyframes pjInclina{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg)}}
+@keyframes pjAsiente{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-1deg) translateY(1.8px)}60%{transform:rotate(.6deg) translateY(-.6px)}}
+@keyframes pjPiensa{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(-4deg) translateY(-.6px)}}
+@keyframes pjNiega{0%,100%{transform:rotate(0)}20%{transform:rotate(-3.5deg)}45%{transform:rotate(3deg)}70%{transform:rotate(-2deg)}}
+@keyframes pjHombros{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px) scale(1.004,1.01)}}
+@keyframes pjBrinca{0%,100%{transform:translateY(0)}35%{transform:translateY(-3px)}55%{transform:translateY(0)}70%{transform:translateY(-1.2px)}}
+@media (prefers-reduced-motion:reduce){.pj,.pj *{animation:none!important}}
 /* fondo: retrato con degradado, como la app */
 .deco{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--fondo)}
 .deco img{position:absolute;left:50%;transform:translateX(-50%);bottom:-14%;height:80%;max-width:none;width:auto}
@@ -400,7 +434,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261130203000';
+const PANEL_V = '20261130204500';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1622,14 +1656,41 @@ $('#f-pin').addEventListener('submit', e => { e.preventDefault(); $('#buscar-ibm
 let tPin; $('#buscar-ibm').addEventListener('input', () => { clearTimeout(tPin); tPin = setTimeout(buscarPin, 350); });
 
 /* ======================= Chat de saldos: fondo de ahorro y préstamos de todos (estado/saldos.json del repositorio privado) ======================= */
+const PJ_POSES = ['relaja', 'saluda', 'explica', 'senala', 'ok', 'piensa', 'lamenta', 'dinero'];
+const PJ_META = {"relaja":{"w":120,"h":299,"px":48.88,"py":32.13,"ojos":[{"x":40.17,"y":21.15,"rx":6.46,"ry":2.26,"c":"#d7a87e"},{"x":64.61,"y":21.27,"rx":6.46,"ry":2.26,"c":"#d7a87e"}]},"saluda":{"w":176,"h":299,"px":48.46,"py":32.13,"ojos":[{"x":42.31,"y":21.04,"rx":4.42,"ry":2.26,"c":"#d8aa81"},{"x":59.23,"y":21.27,"rx":4.42,"ry":2.26,"c":"#d8aa81"}]},"explica":{"w":155,"h":299,"px":34.78,"py":32.05,"ojos":[{"x":28.7,"y":20.99,"rx":5.0,"ry":2.26,"c":"#dbae84"},{"x":46.52,"y":21.22,"rx":5.0,"ry":2.26,"c":"#dbae84"}]},"senala":{"w":141,"h":298,"px":31.25,"py":31.52,"ojos":[{"x":28.85,"y":21.09,"rx":5.53,"ry":2.27,"c":"#d8ad83"},{"x":48.08,"y":20.41,"rx":5.53,"ry":2.27,"c":"#d8ad83"}]},"ok":{"w":120,"h":299,"px":48.31,"py":31.67,"ojos":[{"x":39.27,"y":21.27,"rx":6.5,"ry":2.26,"c":"#daab81"},{"x":62.71,"y":21.72,"rx":6.5,"ry":2.26,"c":"#daab81"}]},"piensa":{"w":91,"h":299,"px":47.76,"py":31.6,"ojos":[{"x":38.81,"y":20.99,"rx":8.58,"ry":2.26,"c":"#d4aa89"},{"x":69.4,"y":20.99,"rx":8.58,"ry":2.26,"c":"#d4aa89"}]},"lamenta":{"w":199,"h":297,"px":49.49,"py":32.73,"ojos":[{"x":44.56,"y":21.36,"rx":3.91,"ry":2.27,"c":"#d4a57c"},{"x":58.5,"y":21.48,"rx":3.91,"ry":2.27,"c":"#d4a57c"}]},"dinero":{"w":111,"h":299,"px":46.97,"py":32.13,"ojos":[{"x":35.15,"y":21.27,"rx":6.97,"ry":2.26,"c":"#d3a177"},{"x":61.52,"y":21.27,"rx":6.97,"ry":2.26,"c":"#d3a177"}]}};
+function svgPJ(pose) {
+  const P = PJ_POSES.includes(pose) ? pose : 'explica', m = PJ_META[P], d = (Math.random() * 3).toFixed(2);
+  const pa = m.ojos.map(o => `<i class="pj-pa" style="left:${(o.x - o.rx * .95).toFixed(2)}%;top:${(o.y - o.ry * 1.05).toFixed(2)}%;width:${(o.rx * 1.9).toFixed(2)}%;height:${(o.ry * 2.05).toFixed(2)}%;--c:${o.c};animation-delay:${d}s"></i>`).join('');
+  return `<div class="pj pj-${P} habla" style="aspect-ratio:${m.w}/${m.h}"><img class="pj-cu" src="../asist_${P}_cuerpo.webp" alt="" draggable="false"><div class="pj-ca" style="transform-origin:${m.px}% ${m.py}%"><div class="pj-ca2" style="transform-origin:${m.px}% ${m.py}%"><img src="../asist_${P}_cabeza.webp" alt="" draggable="false">${pa}</div></div></div>`;
+}
+let pjPre = false;
+function precargarPJ() { if (pjPre) return; pjPre = true; PJ_POSES.forEach(p => ['cuerpo', 'cabeza'].forEach(k => { const i = new Image(); i.src = `../asist_${p}_${k}.webp`; })); }
+// pose según la respuesta: si muestra botones, los señala (igual que en la app)
+function chPose(b) {
+  const t = chSin(b.textContent);
+  if (b.classList.contains('ch-piensa')) return 'piensa';
+  if (/NO ENCONTRE|NO PUDE|TODAVIA NO|NO ESTAN|ERROR/.test(t) || b.querySelector('.err')) return 'lamenta';
+  if (/^¡?HOLA/.test(t)) return 'saluda';
+  if (/^LISTO/.test(t)) return 'ok';
+  if (b.querySelector('button, tr[style*="cursor"]')) return 'senala';
+  if (/\$\s?[\d,]+\.\d\d/.test(t)) return 'dinero';
+  return 'explica';
+}
 let SAL = null, SAL_ERR = '', SAL_ULT = null, SAL_CARGA = null;
 const chSin = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
 const chIbm = soc => +soc - 10000;
 function chBurbuja(quien, nodo) {
   const b = el('div', 'ch-b ' + (quien === 'yo' ? 'ch-yo' : 'ch-el'));
   if (typeof nodo === 'string') b.textContent = nodo; else b.append(...[].concat(nodo));
-  $('#ch-lista').append(b);
-  requestAnimationFrame(() => b.scrollIntoView({ behavior: 'smooth', block: quien === 'yo' ? 'end' : 'start' }));
+  const L = $('#ch-lista'); let fila = b;
+  if (quien !== 'yo') {   // el asistente aparece junto a la respuesta más nueva; en las anteriores se esconde
+    precargarPJ(); L.querySelectorAll('.pj-av:not(.vieja)').forEach(x => x.classList.add('vieja'));
+    L.querySelectorAll('.ch-piensa').forEach(x => x.closest('.ch-fila').remove());
+    fila = el('div', 'ch-fila'); const av = el('div', 'pj-av'); av.innerHTML = svgPJ(chPose(b)); fila.append(av, b);
+    setTimeout(() => { const pj = av.querySelector('.pj'); if (pj) pj.classList.remove('habla'); }, 1500);
+  }
+  L.append(fila);
+  requestAnimationFrame(() => fila.scrollIntoView({ behavior: 'smooth', block: quien === 'yo' ? 'end' : 'start' }));
   return b;
 }
 const chP = (t, c) => el('p', c, t);
@@ -1659,7 +1720,8 @@ function chAyuda() {
 async function abrirSaldos() {
   const L = $('#ch-lista');
   if (!L.childElementCount) chBurbuja('el', [el('h3', null, '¡Hola!'), ...chAyuda()]);
-  try { await cargarSaldos(); SAL_ERR = ''; }
+  if (!SAL) { const b = chBurbuja('el', chP('Un momento, estoy juntando los saldos de todos…')); b.classList.add('ch-piensa'); b.previousElementSibling.innerHTML = svgPJ('piensa'); }
+  try { await cargarSaldos(); SAL_ERR = ''; $('#ch-lista').querySelectorAll('.ch-piensa').forEach(x => x.closest('.ch-fila').remove()); const u = [...$('#ch-lista').querySelectorAll('.pj-av')].pop(); if (u) u.classList.remove('vieja'); }
   catch (e) { SAL_ERR = e.message; chBurbuja('el', chP(e.message, 'err')); }
 }
 function chBuscar(q) {
