@@ -38,7 +38,7 @@ a{color:var(--azul)}
 .ch-el p+p{margin-top:6px}.ch-el .mu{color:var(--mu);font-size:12.5px}
 .ch-sec{margin-top:10px;padding-top:8px;border-top:1px solid var(--borde)}
 .ch-sec>b{display:block;font-size:13px;margin-bottom:4px;color:var(--azul)}
-.ch-f{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}.ch-f span:first-child{color:var(--mu)}.ch-f span:last-child{font-weight:700;text-align:right;white-space:nowrap}
+.ch-f{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}.ch-f span:first-child{color:var(--mu)}.ch-f span:last-child{font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere}.ch-f span:first-child{flex:none}
 .ch-grande{font-size:22px;font-weight:800;color:var(--verde)}.ch-deuda{color:var(--rojo)}
 .ch-tabla{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.ch-tabla th{text-align:left;font-weight:700;color:var(--mu);font-size:11.5px;padding:3px 4px;border-bottom:1px solid var(--borde)}
 .ch-tabla td{padding:4px;border-bottom:1px solid var(--borde);white-space:nowrap}.ch-tabla td.n,.ch-tabla th.n{text-align:right}.ch-tabla tr.tot td{font-weight:800;border-bottom:0}
@@ -434,7 +434,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261130210500';
+const PANEL_V = '20261130213000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1714,7 +1714,7 @@ async function cargarSaldos() {
   return SAL_CARGA;
 }
 function chAyuda() {
-  return [chP('Escríbeme el IBM o el nombre de un compañero y te doy su saldo del fondo de ahorro y de sus préstamos. Si una publicación falla, te digo qué pasó y lo arreglo desde aquí. También puedes pedirme:'),
+  return [chP('Escríbeme el IBM o el nombre de un compañero y lo que necesitas: su fondo de ahorro, préstamos, vacaciones, aguinaldo, recreación, útiles, bono, gratificación, faltas, desglose de nómina de una semana, escalafón o su PIN, y te doy el reporte en PDF igual que en la app. Por ejemplo: «vacaciones del 5006» o «desglose 5006 semana 46». Si una publicación falla, te digo qué pasó y lo arreglo desde aquí. También puedes pedirme:'),
     chChips([['Total del fondo de ahorro', chTotalFondo], ['Préstamos pendientes', chTotalPrest], ['Mayores saldos del fondo', () => chTop('fondo')], ['Mayores adeudos', () => chTop('prest')], ['Reporte del fondo (PDF)', chPdfFondo], ['Reporte de préstamos (PDF)', chPdfPrest], ['Revisar publicaciones', () => chEstadoPub(false)]])];
 }
 async function abrirSaldos() {
@@ -1756,6 +1756,7 @@ function chTarjeta(t) {
   if (t.f && t.f.movs.length) ch.push(['Movimientos del fondo', () => chMovFondo(t)]);
   if (ps.length) ch.push(['Abonos de préstamos', () => chAbonos(t)]);
   ch.push(['PDF de ' + t.n.split(' ')[0], () => chPdfUno(t)]);
+  ch.push(['Vacaciones', () => chTemaPara('vacaciones', t, '')], ['Aguinaldo', () => chTemaPara('aguinaldo', t, '')], ['Faltas', () => chTemaPara('faltas', t, '')], ['Última nómina', () => chTemaPara('desglose', t, '')], ['Escalafón', () => chTemaPara('escalafon', t, '')]);
   out.push(chChips(ch));
   return out;
 }
@@ -1818,19 +1819,20 @@ async function chHacer(texto, fn) {   // «Preparando…» mientras se arma, lue
   try { await fn(); chBurbuja('el', chP('Listo: ' + texto + '.')); }
   catch (e) { chBurbuja('el', chP('No pude generar el PDF: ' + e.message, 'err')); }
 }
-function chPdfUno(t) {
-  return chHacer(`reporte de ${t.n}`, async () => {
-    const ibm = chIbm(t.s), P = await pdfSeccion({ titulo: 'Fondo de ahorro y préstamos', sub: `Saldos y movimientos al ${chHoy()}`, nombre: t.n, ibm: `IBM ${ibm}`, escudo: '../escudo.png', docTitulo: `Fondo de ahorro y préstamos - ${t.n}` });
+function chPdfUno(t, que = 'todo') {
+  const TIT = { todo: 'Fondo de ahorro y préstamos', fondo: 'Fondo de ahorro', prest: 'Préstamos' }[que];
+  return chHacer(`${TIT.toLowerCase()} de ${t.n}`, async () => {
+    const ibm = chIbm(t.s), P = await pdfSeccion({ titulo: TIT, sub: `Saldos y movimientos al ${chHoy()}`, nombre: t.n, ibm: `IBM ${ibm}`, escudo: '../escudo.png', docTitulo: `${TIT} - ${t.n}` });
     P.cabecera();
     const deuda = t.p.reduce((a, p) => a + (p.saldo > 0 ? p.saldo : 0), 0);
-    if (t.f) P.total(`Saldo del fondo de ahorro al ${fechaCorta(t.f.act)}`, chM(t.f.saldo)); else if (deuda) P.total('Saldo pendiente de préstamos', chM(deuda), P.C.ROJO);
-    if (t.f && t.f.movs.length) {
+    if (t.f && que !== 'prest') P.total(`Saldo del fondo de ahorro al ${fechaCorta(t.f.act)}`, chM(t.f.saldo)); else if (deuda && que !== 'fondo') P.total('Saldo pendiente de préstamos', chM(deuda), P.C.ROJO);
+    if (que === 'prest') {} else if (t.f && t.f.movs.length) {
       let s = 0; const tr = t.f.movs.reduce((a, m) => a + m[3], 0), pa = t.f.movs.reduce((a, m) => a + m[4], 0);
       P.tabla('Fondo de ahorro · aportaciones', [['Semana', 150], ['Trabajador', 70, 'r'], ['Patronal', 70, 'r'], ['Total', 70, 'r'], ['Saldo', 75, 'r']],
         t.f.movs.map(m => { s += m[2]; return [semCorta(m[5], m[0]), chM(m[3]), chM(m[4]), chM(m[2]), chM(s)]; }), { compacto: true, total: ['Total', chM(tr), chM(pa), chM(tr + pa), ''] });
     } else P.filas('Fondo de ahorro', [['No está en el fondo de ahorro', '']]);
-    const ps = t.p.filter(p => p.saldo > 0 || p.pagos.length);
-    if (!ps.length) P.filas('Préstamos', [['No tiene préstamos', '']]);
+    const ps = que === 'fondo' ? [] : t.p.filter(p => p.saldo > 0 || p.pagos.length);
+    if (!ps.length && que !== 'fondo') P.filas('Préstamos', [['No tiene préstamos', '']]);
     ps.forEach(p => {
       const a = chSemana(p), ab = a.reduce((x, y) => x + y[2], 0), f = [['Saldo pendiente', p.saldo > 0 ? chM(p.saldo) : 'Liquidado', { color: p.saldo > 0 ? 'neg' : 'ok', negrita: true }]];
       if (p.ini) f.push(['Monto inicial', chM(p.ini)]);
@@ -1839,7 +1841,7 @@ function chPdfUno(t) {
       P.filas(chTit(p.i), f);
       if (a.length) P.tabla(`Últimos abonos · ${chTit(p.i)}`, [['Semana', 80], ['Año', 60], ['Abono', 80, 'r'], ['Nota', 180]], a.slice(0, 5).map(x => [`Sem ${x[0]}`, String(x[1]), chM(x[2]), x[3] || '']), { compacto: true, normal: true });
     });
-    guardarPDF(await P.cerrar(), chArchivo(`Fondo y prestamos ${t.n} IBM ${ibm}`));
+    guardarPDF(await P.cerrar(), chArchivo(`${TIT} ${t.n} IBM ${ibm}`));
   });
 }
 // Listas largas: varias hojas con el mismo formato, unidas en un solo PDF
@@ -1984,34 +1986,170 @@ function chVigilar() {   // revisa cada 20 s hasta que termine (máximo 15 min) 
   };
   chVig = setTimeout(paso, 20000);
 }
+/* ---------- Temas: el chat entrega el reporte que se pide (los mismos de la app y del panel) ---------- */
+const TEMAS = [
+  ['pin', /\bPIN\b|CONTRASE|CLAVE DE ACCESO/],
+  ['desglose', /DESGLOSE|RECIBO|NOMINA|SEMANA\s*\d/],
+  ['faltas', /FALTA|ASISTENCIA|INCAPACIDAD|PERMISO/],
+  ['aguinaldo', /AGUINALDO/],
+  ['recreacion', /RECREACION/],
+  ['utiles', /UTILES/],
+  ['bono', /BONO|PRODUCTIVIDAD/],
+  ['gratificacion', /GRATIFICACION|3\.5|TRES Y MEDIO/],
+  ['vacaciones', /VACACION|PRIMA VACACIONAL/],
+  ['escalafon', /ESCALAFON|PLANTA|PLAZA|ANTIGUEDAD/],
+  ['prestamos', /PRESTAMO|ABONO|DEBE|ADEUD|DESCUENTO/],
+  ['fondo', /FONDO|AHORRO|APORTACION/]
+];
+const chTema = Q => (TEMAS.find(([, r]) => r.test(Q)) || [null])[0];
+const PALABRAS = /\b(DAME|QUIERO|VER|MANDA|MANDAME|PASAME|REPORTE|PDF|EXCEL|DESCARGAR?|IMPRIM\w*|CALCULO|CUANTO|CUANTOS|TIENE|LE|TOCA|DE|DEL|LA|LAS|EL|LOS|SU|SUS|Y|IBM|COMPANERO|COMPANERA|POR FAVOR|SALDO|SALDOS|MOVIMIENTOS?|ABONOS?|PAGOS?|FONDO|AHORRO|PRESTAMOS?|VACACION\w*|PRIMA|AGUINALDO|RECREACION|FAMILIAR|UTILES|ESCOLARES|BONO|PRODUCTIVIDAD|GRATIFICACION|FALTAS?|ASISTENCIA|INCAPACIDAD\w*|PERMISOS?|DESGLOSE|RECIBO|NOMINA|SEMANA|ULTIMA|ESCALAFON\w*|PLANTA|PLAZA|ANTIGUEDAD|PIN|ZAFRA|REPARACION|CICLO|ESTE|ESTA|ANO|\d+)\b/g;
+let NOMS = null;
+async function chQuien(q, num) {   // el compañero: por IBM (aunque no tenga fondo ni préstamos) o por nombre
+  if (num) {
+    const soc = normSocio(num), x = SAL && SAL.trab.find(t => t.s === soc); if (x) return [x];
+    if (!NOMS) NOMS = await leerJSON('nombres.json').catch(() => ({})) || {};
+    return NOMS[soc] ? [{ s: soc, n: NOMS[soc], f: null, p: [] }] : [];
+  }
+  const limpio = chSin(q).replace(PALABRAS, ' ').replace(/\s+/g, ' ').trim();
+  return limpio ? chBuscar(limpio) : [];
+}
+let VAC_IDS = null;
+async function chCiclosPrest() { if (!VAC_IDS) VAC_IDS = (await (await gh(`/repos/${REPO}/contents/vacaciones?t=${Date.now()}`)).json()).filter(f => /\.json$/.test(f.name) && f.name !== 'ingreso.json').map(f => f.name.slice(0, -5)); return VAC_IDS; }
+const anioDe = id => { const m = id.match(/(\d{4})|(\d{2})-(\d{2})$/); return m ? (m[1] ? +m[1] : 2000 + +m[3]) : 0; };
+async function chElegirCiclo(tema, Q) {
+  const ids = await chCiclosPrest();
+  let c = tema === 'vacaciones' ? ids.filter(i => /^(zafra|reparacion)-/.test(i)) : ids.filter(i => i.startsWith({ gratificacion: 'gratificacion', bono: 'bono', utiles: 'utiles', recreacion: 'recreacion', aguinaldo: 'aguinaldo' }[tema]));
+  if (/ZAFRA/.test(Q)) c = c.filter(i => /zafra/.test(i)) .length ? c.filter(i => /zafra/.test(i)) : c;
+  if (/REPARACION/.test(Q)) c = c.filter(i => /reparacion/.test(i)).length ? c.filter(i => /reparacion/.test(i)) : c;
+  const y = (Q.match(/\b(20\d\d)\b/) || [])[1]; if (y) { const f = c.filter(i => i.includes(y) || i.includes(y.slice(2) + '-') || i.includes('-' + y.slice(2))); if (f.length) c = f; }
+  c.sort((a, b) => anioDe(b) - anioDe(a));
+  for (const id of c) { if (!VACS[id]) VACS[id] = await leerJSON(`vacaciones/${id}.json`); if (!VACS[id].vacio) return id; }
+  return c[0] || null;
+}
+function chMover(box) { const d = el('div'); d.append(...box.childNodes); return d; }   // lo que pintó la pantalla del panel pasa al chat (con sus botones)
+const chBtn = () => { const b = el('button'); b.append(el('span', null, '')); return b; };
+async function chPrestacion(tema, t, Q) {
+  const id = await chElegirCiclo(tema, Q);
+  if (!id) return chBurbuja('el', chP(`Todavía no hay cálculo de ${tema === 'vacaciones' ? 'vacaciones' : tema}.`));
+  await elegirVac(id); $('#vac-ibm').value = String(chIbm(t.s)); buscarVac();
+  const box = $('#vac-res'), info = vacDatos(id), x = VAC.trabajadores.find(w => w.socio === t.s);
+  if (!x) return chBurbuja('el', [chP(VAC.vacio ? `Todavía no hay nóminas de ${info.titulo.replace(/^Vacaciones /, 'la ')}: el cálculo empieza con la primera nómina del ciclo.` : `${t.n} (IBM ${chIbm(t.s)}) no tiene días en ${info.titulo}.`), ...chOtrosCiclos(tema, id, t)]);
+  const nota = $('#s-vac .nota').textContent, cuerpo = chMover(box);
+  const pdf = () => chHacer(`${info.titulo} de ${t.n}`, async () => { await elegirVac(id); $('#vac-ibm').value = String(chIbm(t.s)); buscarVac(); await pdfCalculo(chBtn()); });
+  chBurbuja('el', [el('h3', null, info.titulo), el('div', 'ibm', info.sub), cuerpo, chP(nota, 'mu'), chChips([[`PDF de ${info.titulo}`, pdf], ...chOtrosCiclos(tema, id, t, true)])]);
+  if (/PDF|REPORTE|DESCARG|IMPRIM/.test(Q)) await pdf();
+}
+function chOtrosCiclos(tema, id, t, soloChips) {   // los otros ciclos de la misma prestación
+  const otros = (VAC_IDS || []).filter(i => i !== id && (tema === 'vacaciones' ? /^(zafra|reparacion)-/.test(i) : i.startsWith(id.split('-')[0])));
+  const L = otros.map(i => [vacDatos(i).titulo, () => chPrestacionId(i, t)]);
+  return soloChips ? L : L.length ? [chChips(L)] : [];
+}
+async function chPrestacionId(id, t) { const q = chSin(id.replace(/-/g, ' ')); await chPrestacion(/^(zafra|reparacion)/.test(id) ? 'vacaciones' : id.split('-')[0], t, q + ' ' + (id.match(/\d{4}/) || [''])[0]); }
+async function chFaltas(t, Q) {
+  if (!FALC) FALC = ((await leerJSON('faltas/ciclos.json')) || { ciclos: [] }).ciclos.slice().reverse();
+  let c = FALC; if (/ZAFRA/.test(Q)) c = c.filter(x => x.tipo === 'zafra'); if (/REPARACION/.test(Q)) c = c.filter(x => x.tipo === 'reparacion');
+  const cic = c[0] || FALC[0]; if (!cic) return chBurbuja('el', chP('Todavía no hay reportes de faltas.'));
+  await elegirFaltas(cic.id);
+  if (!FAL || !FAL.trabajadores.some(x => x.socio === t.s)) return chBurbuja('el', chP(`${t.n} (IBM ${chIbm(t.s)}) no aparece en ninguna nómina de ${cic.nombre}, así que no hay reporte de faltas de ese ciclo.`));
+  $('#fal-ibm').value = String(chIbm(t.s)); buscarFaltas();
+  const cuerpo = chMover($('#fal-res')), ibm = chIbm(t.s);
+  const pdf = () => chHacer(`reporte de faltas de ${t.n}`, async () => { const r = await gh(`/repos/${REPO}/contents/${encodeURI(`faltas/pdf/${cic.id}/${ibm}.pdf`)}?t=${Date.now()}`, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }); guardarPDF(new Uint8Array(await r.arrayBuffer()), `Asistencia ${cic.nombre} - IBM ${ibm} ${t.n}.pdf`); });
+  chBurbuja('el', [el('h3', null, 'Faltas · ' + cic.nombre), cuerpo, chP('Toca el ícono de cada semana para su desglose de nómina.', 'mu'), chChips([['PDF de faltas', pdf]])]);
+  if (/PDF|REPORTE|DESCARG|IMPRIM/.test(Q)) await pdf();
+}
+async function chDesglose(t, Q) {
+  const n = +((Q.match(/SEMANA\s*(\d{1,2})/) || Q.match(/\bS(\d{1,2})\b/) || [])[1] || 0);
+  let w = n;
+  if (!w) { const u = await leerJSON('estado/ultimo.json').catch(() => null); w = (u && u.app && u.app.nomina) || 0; }
+  if (!w) return chBurbuja('el', chP('¿De qué semana? Escríbeme por ejemplo «desglose 5006 semana 46».'));
+  let ok = true;
+  await chHacer(`desglose de la semana ${w} de ${t.n}`, async () => {
+    const b = chBtn(), viejo = window.alert; let err = null; window.alert = m => { err = m; };
+    try { await desgloseSemana(w, { socio: t.s, nombre: t.n, semanas: [] }, b); } finally { window.alert = viejo; }
+    if (err) { ok = false; throw new Error(err); }
+  });
+  if (ok) chBurbuja('el', chChips([[`Semana ${w - 1}`, () => chDesglose(t, 'SEMANA ' + (w - 1))], ['Sus faltas', () => chFaltas(t, '')]]));
+}
+async function chPin(t) {
+  $('#buscar-ibm').value = String(chIbm(t.s)); await buscarPin();
+  chBurbuja('el', [el('h3', null, 'PIN de acceso a la app'), chMover($('#pin-res')), chP('No lo compartas con nadie más que con el compañero.', 'mu')]);
+}
+/* Escalafón: el departamento del compañero (zafra y reparación) en PDF con el formato de la Sección 80 */
+let ESCP = null;
+async function chEscalafon(t, Q) {
+  if (!ESCP) ESCP = await leerJSON('esc/esc.json');
+  const ibm = chIbm(t.s), ciclos = /ZAFRA/.test(Q) ? ['zafra'] : /REPARACION/.test(Q) ? ['reparacion'] : ['zafra', 'reparacion'];
+  const hay = ciclos.map(k => [k, ESCP[k].deps.filter(d => d.puestos.some(p => p.trab.some(x => x.ibm === ibm)))]).filter(([, d]) => d.length);
+  const an = ESCP.antig && ESCP.antig.anios.find(a => a.trab.some(x => x.ibm === ibm));
+  if (!hay.length) return chBurbuja('el', chP(`${t.n} (IBM ${ibm}) no tiene planta en el escalafón${ciclos.length === 1 ? ' de ' + (ciclos[0] === 'zafra' ? 'zafra' : 'reparación') : ''}${an ? `; en antigüedades está en ${an.anio || ''}` : ''}.`));
+  const out = [el('h3', null, 'Escalafón'), el('div', 'ibm', `${t.n} · IBM ${ibm}`)], ch = [];
+  hay.forEach(([k, ds]) => ds.forEach(d => {
+    const p = d.puestos.find(p => p.trab.some(x => x.ibm === ibm)), x = p.trab.find(x => x.ibm === ibm);
+    const s = el('div', 'ch-sec'); s.append(el('b', null, `${k === 'zafra' ? 'Zafra' : 'Reparación'} · ${titulo(d.nombre)}`), chFila('Puesto', titulo(p.nombre.replace(/^\d+\.-\s*/, ''))), chFila('Lugar', `${x.n} de ${p.trab.length}`), ...(p.salario ? [chFila('Salario', chM(p.salario))] : []));
+    out.push(s); ch.push([`PDF ${k === 'zafra' ? 'zafra' : 'reparación'} · ${titulo(d.nombre)}`, () => chPdfEsc(k, d, ibm)]);
+  }));
+  if (an) out.push(chP(`Antigüedad: escalafón de ${an.anio}.`, 'mu'));
+  out.push(chChips(ch)); chBurbuja('el', out);
+  if (/PDF|REPORTE|DESCARG|IMPRIM/.test(Q) && ch.length) await ch[0][1]();
+}
+function chPdfEsc(k, d, ibm) {
+  const ciclo = k === 'zafra' ? 'Zafra' : 'Reparación';
+  return chHacer(`escalafón de ${titulo(d.nombre)}`, async () => {
+    const hojas = [[]]; let n = 0;   // puestos repartidos en hojas (~44 renglones por hoja) para que se lea bien
+    d.puestos.forEach(p => { const c = p.trab.length + 3; if (n + c > 44 && hojas[hojas.length - 1].length) { hojas.push([]); n = 0; } hojas[hojas.length - 1].push(p); n += c; });
+    const docs = [];
+    for (let i = 0; i < hojas.length; i++) {
+      const P = await pdfSeccion({ titulo: `Escalafón de ${ciclo}` + (i ? ' (continúa)' : ''), sub: `Departamento ${d.num ? d.num + ' · ' : ''}${titulo(d.nombre)} · hoja ${i + 1} de ${hojas.length}`, escudo: '../escudo.png', docTitulo: `Escalafón ${ciclo} ${titulo(d.nombre)}` });
+      P.cabecera();
+      hojas[i].forEach(p => P.tabla(`${titulo(p.nombre.replace(/^\d+\.-\s*/, ''))}${p.cat ? ' · cat. ' + p.cat : ''}${p.salario ? ' · ' + chM(p.salario) : ''}`, [['No.', 30], ['Nombre', 260], ['IBM', 50, 'r'], ['Clas.', 40, 'c'], ['Año', 50, 'r']],
+        p.trab.map(x => [String(x.n), titulo(x.nombre), String(x.ibm), x.clas || '', x.anio ? String(x.anio) : '']), { compacto: true, normal: true, tonos: p.trab.map(x => x.ibm === ibm ? 'inc' : null) }));
+      docs.push(await P.cerrar());
+    }
+    const { PDFDocument } = window.PDFLib, out = await PDFDocument.create();
+    for (const x of docs) { const src = await PDFDocument.load(x); (await out.copyPages(src, src.getPageIndices())).forEach(pg => out.addPage(pg)); }
+    out.setTitle(`Escalafón ${ciclo} ${titulo(d.nombre)}`); out.setAuthor('Sección 80');
+    guardarPDF(await out.save(), chArchivo(`Escalafon ${ciclo} ${d.nombre}`));
+  });
+}
+async function chTemaPara(tema, t, Q) {
+  SAL_ULT = t;
+  if (tema === 'fondo') { if (/MOVIMIENT|APORTACION|HISTORIAL/.test(Q) && t.f) return chMovFondo(t); if (/PDF|REPORTE|DESCARG|IMPRIM/.test(Q)) return chPdfUno(t, 'fondo'); return chBurbuja('el', chTarjeta(t, 'fondo')); }
+  if (tema === 'prestamos') { if (/PDF|REPORTE|DESCARG|IMPRIM/.test(Q)) return chPdfUno(t, 'prest'); return chAbonos(t); }
+  if (tema === 'faltas') return chFaltas(t, Q);
+  if (tema === 'desglose') return chDesglose(t, Q);
+  if (tema === 'pin') return chPin(t);
+  if (tema === 'escalafon') return chEscalafon(t, Q);
+  return chPrestacion(tema, t, Q);
+}
 /* ---------- Entender la pregunta ---------- */
 async function chResponder(q) {
   if (!SAL) { try { await cargarSaldos(); } catch (e) { chBurbuja('el', chP(e.message, 'err')); return; } }
-  const Q = chSin(q), num = (q.match(/\d{1,5}/) || [])[0];
-  const quiereMov = /MOVIMIENT|APORTACION|HISTORIAL|DETALLE/.test(Q), quiereAb = /ABONO|PAGO|DESCUENTO/.test(Q), quiereXls = /EXCEL|PDF|REPORTE|DESCARG|BAJAR|IMPRIM/.test(Q);
+  const Q = chSin(q), num = (Q.replace(/SEMANA\s*\d+|\bS\d{1,2}\b|\b20\d\d\b|\b\d+[-\/]\d+\b|3\.5/g, ' ').match(/\b\d{1,5}\b/) || [])[0];
+  const quiereMov = /MOVIMIENT|APORTACION|HISTORIAL|DETALLE/.test(Q), quiereAb = /ABONO|PAGO|DESCUENTO/.test(Q), quierePdf = /EXCEL|PDF|REPORTE|DESCARG|BAJAR|IMPRIM/.test(Q);
+  const tema = chTema(Q);
   if (/AYUDA|QUE PUEDES|COMO FUNCIONA|^HOLA/.test(Q)) return chBurbuja('el', chAyuda());
   if (!num && /ERROR|PUBLICA|FALL[OA]|NO SE (SUBIO|PUBLICO)|REINTENT|ARREGL|SOLUCION|PROBLEMA|COMO VA|NO CUADR/.test(Q)) return chEstadoPub(false);
   if (!num) {
-    if (quiereXls && /TODOS|TODAS|GENERAL/.test(Q)) return /PRESTAM|ADEUD|DEBE/.test(Q) ? chPdfPrest() : chPdfFondo();
+    if (quierePdf && /TODOS|TODAS|GENERAL/.test(Q)) return /PRESTAM|ADEUD|DEBE/.test(Q) ? chPdfPrest() : chPdfFondo();
     if (/MAYOR|MAS ALTO|TOP|QUIEN(ES)? (DEBE|TIENE)/.test(Q)) return chTop(/DEBE|ADEUD|PRESTAM/.test(Q) ? 'prest' : 'fondo');
     if (/TOTAL|TODOS|GENERAL|CUANTO HAY|SUMA/.test(Q)) return /PRESTAM|ADEUD|DEBE/.test(Q) ? chTotalPrest() : chTotalFondo();
-    if (/^(Y )?(SUS |LOS |EL |SU )?(MOVIMIENTOS|APORTACIONES|ABONOS|PAGOS|EXCEL|PDF|REPORTE)/.test(Q) && SAL_ULT) {
-      if (quiereXls) return chPdfUno(SAL_ULT); if (quiereAb) return chAbonos(SAL_ULT); return chMovFondo(SAL_ULT);
-    }
     if (/^PRESTAMOS?$|PRESTAMOS PENDIENTES/.test(Q)) return chTotalPrest();
   }
-  const limpio = num ? num : Q.replace(/\b(SALDO|SALDOS|DE|DEL|LA|EL|LOS|FONDO|AHORRO|PRESTAMOS?|MOVIMIENTOS?|ABONOS?|PAGOS?|EXCEL|PDF|REPORTE|DESCARGAR?|DAME|QUIERO|VER|CUANTO|TIENE|DEBE|IBM|COMPANERO|COMPANERA|SUS|SU|Y|POR FAVOR)\b/g, ' ').trim();
-  const L = limpio ? chBuscar(limpio) : [];
+  let L = await chQuien(q, num);
+  if (!L.length && !num && SAL_ULT && (tema || quierePdf || quiereMov || quiereAb) && !chSin(q).replace(PALABRAS, ' ').trim()) L = [SAL_ULT];   // «y sus vacaciones», «su PDF»: el último compañero
   if (!L.length) return chBurbuja('el', [chP(num ? `No encontré el IBM ${num}.` : `No encontré a nadie con «${q}».`), ...chAyuda()]);
   if (L.length > 1) {
     const extra = L.length > 10 ? ` (te muestro 10; escribe más del nombre)` : '';
-    return chBurbuja('el', [chP(`Encontré ${L.length} compañeros${extra}. ¿Cuál?`), chChips(L.slice(0, 10).map(t => [`${chIbm(t.s)} · ${t.n}`, () => chBurbuja('el', chTarjeta(t))]))]);
+    return chBurbuja('el', [chP(`Encontré ${L.length} compañeros${extra}. ¿Cuál?`), chChips(L.slice(0, 10).map(t => [`${chIbm(t.s)} · ${t.n}`, () => tema ? chTemaPara(tema, t, Q) : chBurbuja('el', chTarjeta(t))]))]);
   }
-  const t = L[0];
-  if (quiereXls) return chPdfUno(t);
-  if (quiereMov && t.f) { SAL_ULT = t; return chMovFondo(t); }
-  if (quiereAb) { SAL_ULT = t; return chAbonos(t); }
-  chBurbuja('el', chTarjeta(t));
+  const t = L[0]; SAL_ULT = t;
+  try {
+    if (tema) return await chTemaPara(tema, t, Q);
+    if (quierePdf) return chPdfUno(t);
+    if (quiereMov && t.f) return chMovFondo(t);
+    if (quiereAb) return chAbonos(t);
+    chBurbuja('el', chTarjeta(t));
+  } catch (e) { chBurbuja('el', chP('No pude: ' + e.message, 'err')); }
 }
 $('#ch-barra').addEventListener('submit', e => {
   e.preventDefault(); const i = $('#ch-msg'), q = i.value.trim(); if (!q) return;
