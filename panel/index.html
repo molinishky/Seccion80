@@ -260,7 +260,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <button class="vidrio tarjeta" data-vac="1"><span class="f1"><span class="circ" style="background:#E8A317"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Prestaciones</b><span class="sub">Aguinaldo, vacaciones, recreación, útiles y gratificación</span></button>
       <button class="vidrio tarjeta" data-pfondo="1"><span class="f1"><span class="circ" style="background:#2E9E4B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10.5c0-3.6-3.4-6-7.5-6S4 6.9 4 10.5c0 2 1 3.6 2.5 4.7V19h3v-2h4v2h3v-3.6c1-.6 1.8-1.5 2.2-2.4H21v-3h-1.6c-.1-.5-.2-1-.4-1.5"/><path d="M9.5 8h4"/><path d="M15 2.5l2 2-2 2"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Préstamo del fondo de ahorro</b><span class="sub">Tope del 80 %, oficio en PDF y registro</span></button>
       <button class="vidrio tarjeta" data-faltas="1"><span class="f1"><span class="circ" style="background:#D32F2F"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9.5 14l5 5M14.5 14l-5 5"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Faltas</b><span class="sub">Faltas, incapacidades y permisos de cada ciclo, con PDF</span></button>
-      <button class="vidrio tarjeta" data-saldos="1"><span class="f1"><span class="circ" style="background:#6A4FC8"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 13.5h4"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Chat</b><span class="sub">Saldos y movimientos del fondo y de los préstamos de todos</span></button>
+      <button class="vidrio tarjeta" data-saldos="1"><span class="f1"><span class="circ" style="background:#6A4FC8"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 13.5h4"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Chat</b><span class="sub">Saldos y movimientos de todos, y arregla errores de publicación</span></button>
     </div>
   </div>
 </main>
@@ -434,7 +434,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261130205000';
+const PANEL_V = '20261130210500';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1714,13 +1714,14 @@ async function cargarSaldos() {
   return SAL_CARGA;
 }
 function chAyuda() {
-  return [chP('Escríbeme el IBM o el nombre de un compañero y te doy su saldo del fondo de ahorro y de sus préstamos. También puedes pedirme:'),
-    chChips([['Total del fondo de ahorro', chTotalFondo], ['Préstamos pendientes', chTotalPrest], ['Mayores saldos del fondo', () => chTop('fondo')], ['Mayores adeudos', () => chTop('prest')], ['Excel de todos', chExcelTodos]])];
+  return [chP('Escríbeme el IBM o el nombre de un compañero y te doy su saldo del fondo de ahorro y de sus préstamos. Si una publicación falla, te digo qué pasó y lo arreglo desde aquí. También puedes pedirme:'),
+    chChips([['Total del fondo de ahorro', chTotalFondo], ['Préstamos pendientes', chTotalPrest], ['Mayores saldos del fondo', () => chTop('fondo')], ['Mayores adeudos', () => chTop('prest')], ['Reporte del fondo (PDF)', chPdfFondo], ['Reporte de préstamos (PDF)', chPdfPrest], ['Revisar publicaciones', () => chEstadoPub(false)]])];
 }
 async function abrirSaldos() {
   const L = $('#ch-lista');
   if (!L.childElementCount) chBurbuja('el', [el('h3', null, '¡Hola!'), ...chAyuda()]);
   if (!SAL) { const b = chBurbuja('el', chP('Un momento, estoy juntando los saldos de todos…')); b.classList.add('ch-piensa'); b.previousElementSibling.innerHTML = svgPJ('piensa'); }
+  if (!window._chPubVisto) { window._chPubVisto = true; chEstadoPub(true); }
   try { await cargarSaldos(); SAL_ERR = ''; $('#ch-lista').querySelectorAll('.ch-piensa').forEach(x => x.closest('.ch-fila').remove()); const u = [...$('#ch-lista').querySelectorAll('.pj-av')].pop(); if (u) u.classList.remove('vieja'); }
   catch (e) { SAL_ERR = e.message; chBurbuja('el', chP(e.message, 'err')); }
 }
@@ -1754,7 +1755,7 @@ function chTarjeta(t) {
   const ch = [];
   if (t.f && t.f.movs.length) ch.push(['Movimientos del fondo', () => chMovFondo(t)]);
   if (ps.length) ch.push(['Abonos de préstamos', () => chAbonos(t)]);
-  ch.push(['Excel de ' + t.n.split(' ')[0], () => chExcelUno(t)]);
+  ch.push(['PDF de ' + t.n.split(' ')[0], () => chPdfUno(t)]);
   out.push(chChips(ch));
   return out;
 }
@@ -1766,7 +1767,7 @@ function chMovFondo(t) {
   const tr = t.f.movs.reduce((a, m) => a + m[3], 0), pa = t.f.movs.reduce((a, m) => a + m[4], 0);
   const tot = ['Total', dinero(tr), dinero(pa), dinero(tr + pa), '']; tot.tot = true;
   chBurbuja('el', [el('h3', null, 'Fondo de ahorro'), el('div', 'ibm', `${t.n} · IBM ${chIbm(t.s)}`), chTabla(['Semana', 'Trab.', 'Patronal', 'Total', 'Saldo'], [...filas, tot], [1, 2, 3, 4]),
-    chChips([['Excel de ' + t.n.split(' ')[0], () => chExcelUno(t)]])]);
+    chChips([['PDF de ' + t.n.split(' ')[0], () => chPdfUno(t)]])]);
 }
 function chAbonos(t) {
   const out = [el('h3', null, 'Abonos de préstamos'), el('div', 'ibm', `${t.n} · IBM ${chIbm(t.s)}`)];
@@ -1776,10 +1777,10 @@ function chAbonos(t) {
     if (p.ini) sec.append(chFila('Monto inicial', dinero(p.ini)));
     sec.append(chFila(`Abonado (${a.length} abonos)`, dinero(tot)));
     if (a.length) sec.append(chTabla(['Semana', 'Abono', 'Nota'], a.slice(0, 12).map(x => [`Sem ${x[0]} / ${x[1]}`, dinero(x[2]), x[3] || '']), [1]));
-    if (a.length > 12) sec.append(chP(`Y ${a.length - 12} abonos más: están todos en el Excel.`, 'mu'));
+    if (a.length > 12) sec.append(chP(`Y ${a.length - 12} abonos anteriores.`, 'mu'));
     out.push(sec);
   });
-  out.push(chChips([['Excel de ' + t.n.split(' ')[0], () => chExcelUno(t)]]));
+  out.push(chChips([['PDF de ' + t.n.split(' ')[0], () => chPdfUno(t)]]));
   chBurbuja('el', out);
 }
 function chTotalFondo() {
@@ -1787,7 +1788,7 @@ function chTotalFondo() {
   const ult = T.reduce((a, t) => { const m = t.f.movs[t.f.movs.length - 1]; return m && m[0] === act ? a + m[2] : a; }, 0);
   chBurbuja('el', [el('h3', null, 'Fondo de ahorro de todos'), el('div', 'ch-grande', dinero(s)), chP(`${T.length} compañeros · saldo al ${fechaCorta(act)}`, 'mu'),
     chFila('Aportado en la última semana', dinero(ult)), chFila('Saldo promedio', dinero(s / (T.length || 1))),
-    chChips([['Mayores saldos del fondo', () => chTop('fondo')], ['Excel de todos', chExcelTodos]])]);
+    chChips([['Mayores saldos del fondo', () => chTop('fondo')], ['Reporte del fondo (PDF)', chPdfFondo]])]);
 }
 function chTotalPrest() {
   const out = [el('h3', null, 'Préstamos pendientes')];
@@ -1797,7 +1798,7 @@ function chTotalPrest() {
     if (P.sem) sec.append(chP(`Corte semana ${P.sem}${P.anio ? ' de ' + P.anio : ''}`, 'mu'));
     out.push(sec);
   });
-  out.push(chChips([['Mayores adeudos', () => chTop('prest')], ['Excel de todos', chExcelTodos]]));
+  out.push(chChips([['Mayores adeudos', () => chTop('prest')], ['Reporte de préstamos (PDF)', chPdfPrest]]));
   chBurbuja('el', out);
 }
 function chTop(tipo) {
@@ -1806,54 +1807,200 @@ function chTop(tipo) {
   const top = L.slice(0, 15), tb = chTabla(['IBM', 'Nombre', tipo === 'fondo' ? 'Saldo' : 'Debe'], top.map(([t, v]) => [String(chIbm(t.s)), t.n, dinero(v)]), [2]);
   tb.querySelectorAll('tr').forEach((r, i) => { if (!i) return; r.style.cursor = 'pointer'; r.onclick = () => { const t = top[i - 1][0]; chBurbuja('yo', `IBM ${chIbm(t.s)}`); chBurbuja('el', chTarjeta(t)); }; });
   tb.querySelectorAll('td:nth-child(2)').forEach(td => { td.style.whiteSpace = 'normal'; });
-  chBurbuja('el', [el('h3', null, tipo === 'fondo' ? 'Mayores saldos del fondo' : 'Mayores adeudos de préstamos'), chP('Toca un renglón para ver al compañero.', 'mu'), tb]);
+  chBurbuja('el', [el('h3', null, tipo === 'fondo' ? 'Mayores saldos del fondo' : 'Mayores adeudos de préstamos'), chP('Toca un renglón para ver al compañero.', 'mu'), tb, chChips([['PDF de esta lista', () => chPdfTop(tipo, top)]])]);
 }
-/* ---------- Excel ---------- */
-function chBajar(wb, nombre) {
-  const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-  if (enApk(blob, nombre)) return;
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+/* ---------- Reportes en PDF con el formato de la Sección 80 (los mismos de la app) ---------- */
+const chM = v => '$' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const chHoy = () => new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+const chArchivo = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[\\/:*?"<>|]/g, '') + '.pdf';
+async function chHacer(texto, fn) {   // «Preparando…» mientras se arma, luego lo descarga y confirma
+  const b = chBurbuja('el', chP('Preparando el PDF…')); b.classList.add('ch-piensa'); b.previousElementSibling.innerHTML = svgPJ('piensa');
+  try { await fn(); chBurbuja('el', chP('Listo: ' + texto + '.')); }
+  catch (e) { chBurbuja('el', chP('No pude generar el PDF: ' + e.message, 'err')); }
 }
-const chHoja = (filas, anchos) => { const h = XLSX.utils.aoa_to_sheet(filas); h['!cols'] = anchos.map(w => ({ wch: w })); return h; };
-function chExcelTodos() {
-  const P = SAL.prestamos, cab = ['IBM', 'Nombre', 'Fondo de ahorro', ...P.map(p => p.t + ' (saldo)')];
-  const filas = SAL.trab.map(t => [chIbm(t.s), t.n, t.f ? t.f.saldo : 0, ...P.map((_, i) => { const p = t.p.find(x => x.i === i); return p ? p.saldo : 0; })]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, chHoja([cab, ...filas], [7, 36, 15, ...P.map(() => 22)]), 'Saldos');
-  const mov = [['IBM', 'Nombre', 'Fecha', 'Semana', 'Trabajador', 'Patronal', 'Total']];
-  SAL.trab.forEach(t => t.f && t.f.movs.forEach(m => mov.push([chIbm(t.s), t.n, m[0], m[5], m[3], m[4], m[2]])));
-  XLSX.utils.book_append_sheet(wb, chHoja(mov, [7, 36, 11, 40, 12, 12, 12]), 'Fondo movimientos');
-  const ab = [['IBM', 'Nombre', 'Préstamo', 'Semana', 'Año', 'Abono', 'Nota']];
-  SAL.trab.forEach(t => t.p.forEach(p => chSemana(p).forEach(x => ab.push([chIbm(t.s), t.n, chTit(p.i), x[0], x[1], x[2], x[3] || '']))));
-  XLSX.utils.book_append_sheet(wb, chHoja(ab, [7, 36, 26, 8, 6, 12, 14]), 'Abonos de préstamos');
-  chBajar(wb, `Saldos de todos ${new Date().toISOString().slice(0, 10)}.xlsx`);
-  chBurbuja('el', chP(`Listo: Excel con ${filas.length} compañeros (saldos, movimientos del fondo y abonos de préstamos).`));
+function chPdfUno(t) {
+  return chHacer(`reporte de ${t.n}`, async () => {
+    const ibm = chIbm(t.s), P = await pdfSeccion({ titulo: 'Fondo de ahorro y préstamos', sub: `Saldos y movimientos al ${chHoy()}`, nombre: t.n, ibm: `IBM ${ibm}`, escudo: '../escudo.png', docTitulo: `Fondo de ahorro y préstamos - ${t.n}` });
+    P.cabecera();
+    const deuda = t.p.reduce((a, p) => a + (p.saldo > 0 ? p.saldo : 0), 0);
+    if (t.f) P.total(`Saldo del fondo de ahorro al ${fechaCorta(t.f.act)}`, chM(t.f.saldo)); else if (deuda) P.total('Saldo pendiente de préstamos', chM(deuda), P.C.ROJO);
+    if (t.f && t.f.movs.length) {
+      let s = 0; const tr = t.f.movs.reduce((a, m) => a + m[3], 0), pa = t.f.movs.reduce((a, m) => a + m[4], 0);
+      P.tabla('Fondo de ahorro · aportaciones', [['Semana', 150], ['Trabajador', 70, 'r'], ['Patronal', 70, 'r'], ['Total', 70, 'r'], ['Saldo', 75, 'r']],
+        t.f.movs.map(m => { s += m[2]; return [semCorta(m[5], m[0]), chM(m[3]), chM(m[4]), chM(m[2]), chM(s)]; }), { compacto: true, total: ['Total', chM(tr), chM(pa), chM(tr + pa), ''] });
+    } else P.filas('Fondo de ahorro', [['No está en el fondo de ahorro', '']]);
+    const ps = t.p.filter(p => p.saldo > 0 || p.pagos.length);
+    if (!ps.length) P.filas('Préstamos', [['No tiene préstamos', '']]);
+    ps.forEach(p => {
+      const a = chSemana(p), ab = a.reduce((x, y) => x + y[2], 0), f = [['Saldo pendiente', p.saldo > 0 ? chM(p.saldo) : 'Liquidado', { color: p.saldo > 0 ? 'neg' : 'ok', negrita: true }]];
+      if (p.ini) f.push(['Monto inicial', chM(p.ini)]);
+      if (p.desc) f.push(['Descuento por semana', chM(p.desc)]);
+      f.push([`Abonado (${a.length} abonos)`, chM(ab)]);
+      P.filas(chTit(p.i), f);
+      if (a.length) P.tabla(`Últimos abonos · ${chTit(p.i)}`, [['Semana', 80], ['Año', 60], ['Abono', 80, 'r'], ['Nota', 180]], a.slice(0, 5).map(x => [`Sem ${x[0]}`, String(x[1]), chM(x[2]), x[3] || '']), { compacto: true, normal: true });
+    });
+    guardarPDF(await P.cerrar(), chArchivo(`Fondo y prestamos ${t.n} IBM ${ibm}`));
+  });
 }
-function chExcelUno(t) {
-  const wb = XLSX.utils.book_new(); let s = 0;
-  const res = [['Nombre', t.n], ['IBM', chIbm(t.s)], [], ['Fondo de ahorro', t.f ? t.f.saldo : 0], ...t.p.map(p => [chTit(p.i), p.saldo])];
-  XLSX.utils.book_append_sheet(wb, chHoja(res, [30, 16]), 'Resumen');
-  if (t.f) XLSX.utils.book_append_sheet(wb, chHoja([['Fecha', 'Semana', 'Trabajador', 'Patronal', 'Total', 'Saldo'], ...t.f.movs.map(m => { s += m[2]; return [m[0], m[5], m[3], m[4], m[2], Math.round(s * 100) / 100]; })], [11, 40, 12, 12, 12, 12]), 'Fondo de ahorro');
-  t.p.forEach(p => { if (p.pagos.length) XLSX.utils.book_append_sheet(wb, chHoja([['Semana', 'Año', 'Abono', 'Nota'], ...chSemana(p).map(x => [x[0], x[1], x[2], x[3] || ''])], [8, 6, 12, 14]), chTit(p.i).replace(/[\\/?*[\]:]/g, '').slice(0, 31)); });
-  chBajar(wb, `${t.n} IBM ${chIbm(t.s)}.xlsx`.normalize('NFD').replace(/[̀-ͯ]/g, ''));
-  chBurbuja('el', chP(`Listo: Excel de ${t.n}.`));
+// Listas largas: varias hojas con el mismo formato, unidas en un solo PDF
+async function chPdfLista({ titulo, sub, total, cols, filas, totalFila, archivo }) {
+  const hojas = [], primera = total ? 32 : 40, resto = 42;
+  for (let i = 0, n = 0; i < filas.length || n === 0; n++) { const k = n ? resto : primera; hojas.push(filas.slice(i, i + k)); i += k; }
+  const docs = [];
+  for (let n = 0; n < hojas.length; n++) {
+    const P = await pdfSeccion({ titulo: titulo + (n ? ' (continúa)' : ''), sub: `${sub} · hoja ${n + 1} de ${hojas.length}`, escudo: '../escudo.png', docTitulo: titulo });
+    P.cabecera();
+    if (!n && total) P.total(total[0], total[1], total[2] === 'rojo' ? P.C.ROJO : total[2]);
+    P.tabla(titulo, cols, hojas[n], { compacto: true, normal: true, total: n === hojas.length - 1 ? totalFila : null });
+    docs.push(await P.cerrar());
+  }
+  const { PDFDocument } = window.PDFLib, out = await PDFDocument.create();
+  for (const d of docs) { const src = await PDFDocument.load(d); (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p)); }
+  out.setTitle(titulo); out.setAuthor('Sección 80');
+  guardarPDF(await out.save(), chArchivo(archivo));
+}
+function chPdfFondo() {
+  return chHacer('reporte del fondo de ahorro de todos', async () => {
+    const T = SAL.trab.filter(t => t.f), s = T.reduce((a, t) => a + t.f.saldo, 0), act = T.map(t => t.f.act).sort().pop();
+    await chPdfLista({ titulo: 'Fondo de ahorro de todos', sub: `${T.length} compañeros · saldos al ${fechaCorta(act)}`, total: [`Total del fondo de ahorro al ${fechaCorta(act)}`, chM(s)],
+      cols: [['IBM', 40], ['Nombre', 230], ['Aportaciones', 70, 'r'], ['Última aportación', 85, 'r'], ['Saldo', 85, 'r']],
+      filas: T.map(t => { const u = t.f.movs[t.f.movs.length - 1]; return [String(chIbm(t.s)), t.n, String(t.f.movs.length), u ? chM(u[2]) : '', chM(t.f.saldo)]; }),
+      totalFila: ['', `Total · ${T.length} compañeros`, '', '', chM(s)], archivo: `Fondo de ahorro de todos ${act}` });
+  });
+}
+function chPdfPrest() {
+  return chHacer('reporte de préstamos pendientes', async () => {
+    const PR = SAL.prestamos, L = SAL.trab.map(t => [t, PR.map((_, i) => { const p = t.p.find(x => x.i === i); return p && p.saldo > 0 ? p.saldo : 0; })]).filter(([, v]) => v.some(x => x > 0));
+    const sum = PR.map((_, i) => L.reduce((a, [, v]) => a + v[i], 0)), tot = sum.reduce((a, b) => a + b, 0);
+    const corto = t => t.replace(/^Préstamo\s+/i, '');
+    await chPdfLista({ titulo: 'Préstamos pendientes', sub: `${L.length} compañeros con saldo · ${chHoy()}`, total: ['Total pendiente de préstamos', chM(tot), 'rojo'],
+      cols: [['IBM', 40], ['Nombre', 200], ...PR.map(p => [corto(p.t), 80, 'r']), ['Total', 85, 'r']],
+      filas: L.map(([t, v]) => [String(chIbm(t.s)), t.n, ...v.map(x => x ? chM(x) : '—'), chM(v.reduce((a, b) => a + b, 0))]),
+      totalFila: ['', `Total · ${L.length} compañeros`, ...sum.map(chM), chM(tot)], archivo: `Prestamos pendientes ${new Date().toISOString().slice(0, 10)}` });
+  });
+}
+function chPdfTop(tipo, top) {
+  const f = tipo === 'fondo';
+  return chHacer(f ? 'reporte de mayores saldos del fondo' : 'reporte de mayores adeudos', () => chPdfLista({ titulo: f ? 'Mayores saldos del fondo de ahorro' : 'Mayores adeudos de préstamos', sub: chHoy(),
+    cols: [['#', 25], ['IBM', 45], ['Nombre', 280], [f ? 'Saldo' : 'Debe', 100, 'r']], filas: top.map(([t, v], i) => [String(i + 1), String(chIbm(t.s)), t.n, chM(v)]),
+    archivo: (f ? 'Mayores saldos del fondo ' : 'Mayores adeudos ') + new Date().toISOString().slice(0, 10) }));
+}
+/* ---------- Publicaciones: el chat revisa la última, explica el error y lo arregla cuando se puede desde aquí ---------- */
+const chHora = iso => { const d = new Date(iso); return d.toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); };
+const CH_PASOS = {   // pasos del proceso en GitHub: qué significa que fallen
+  'Herramientas': ['GitHub no pudo preparar sus herramientas (falla de su lado, casi siempre pasajera).', 'reintentar'],
+  'Run actions/checkout@v4': ['GitHub no pudo abrir el repositorio (falla pasajera).', 'reintentar'],
+  'Run actions/setup-python@v5': ['GitHub no pudo preparar Python (falla pasajera).', 'reintentar'],
+  'Run actions/setup-node@v4': ['GitHub no pudo preparar Node (falla pasajera).', 'reintentar'],
+  'Traer la app publicada': ['No pude abrir la app publicada: la llave PUBLICO_TOKEN falta o ya venció. Hay que renovarla en GitHub (Seccion80-sistema › Settings › Secrets › Actions › PUBLICO_TOKEN) y luego volver a intentar.', 'token'],
+  'Publicar en la app': ['Todo cuadró pero no se pudo subir a la app: la llave PUBLICO_TOKEN necesita permiso «Contents: Read and write» en el repositorio Seccion80. Corrígela en GitHub y vuelve a intentar.', 'token'],
+  'Guardar respaldo y estado': ['Se publicó, pero GitHub no pudo guardar el respaldo (choque con otro cambio al mismo tiempo).', 'reintentar']
+};
+function chDiag(t) {   // el motivo que escribió el proceso → explicación y qué hacer
+  t = String(t || '');
+  if (/PUBLICO_TOKEN/.test(t)) return ['La llave PUBLICO_TOKEN no tiene permiso para subir a la app. Corrígela en GitHub (permiso «Contents: Read and write» en Seccion80) y vuelve a intentar.', 'token'];
+  if (/cambiar[ií]a PINs/.test(t)) return ['El archivo haría cambiar PINs que ya tienen los compañeros, y eso nunca se permite. No se publicó nada para protegerlos. Esto lo tiene que revisar Claude.', 'avisar'];
+  if (/ModuleNotFoundError|No module named/.test(t)) return ['A GitHub le faltó una herramienta para leer el archivo. Ya puede estar corregido: vuelve a procesarlo.', 'reprocesar'];
+  if (/Traceback|Error inesperado|Falló python3/.test(t)) return ['El programa que lee el archivo se detuvo con un error. Vuelve a procesarlo; si vuelve a fallar, hay que corregir el programa (avísale a Claude con una captura).', 'reprocesar'];
+  if (/no coincide|no cuadra|diferencia/i.test(t)) return ['Los totales del archivo no coinciden entre sí, así que no se publicó. Revisa que sea el archivo completo y súbelo otra vez.', 'subir'];
+  if (/no reconozco|no parece|no encontr[eé]/i.test(t)) return ['El archivo no es del tipo que esperaba. Revisa que sea el correcto y súbelo otra vez.', 'subir'];
+  if (/ya (estaba|est[aá]) publicad|repetid|anterior a la publicada/i.test(t)) return ['Ese archivo ya estaba publicado o es más viejo que el publicado: no hace falta volver a subirlo.', 'nada'];
+  return ['Este es el motivo que dejó el proceso. Puedes volver a procesarlo o subir el archivo otra vez.', 'reprocesar'];
+}
+let chVig = 0;
+async function chEstadoPub(auto) {
+  let runs, u;
+  try { [runs, u] = await Promise.all([corridas(), leerJSON('estado/ultimo.json')]); }
+  catch (e) { if (!auto) chBurbuja('el', chP('No pude revisar las publicaciones: ' + e.message, 'err')); return; }
+  const r = runs[0];
+  if (r && r.status !== 'completed') {
+    if (!auto) { chBurbuja('el', chP(`Se está publicando ahora mismo (empezó ${chHora(r.created_at)}). Te aviso aquí cuando termine.`)); chVigilar(); }
+    return;
+  }
+  let paso = null;
+  if (r && r.conclusion && r.conclusion !== 'success') {
+    try { const j = (await (await gh(`/repos/${REPO}/actions/runs/${r.id}/jobs`)).json()).jobs || []; for (const jb of j) for (const s of jb.steps || []) if (s.conclusion === 'failure' && !paso) paso = s.name; } catch (e) {}
+    if (r.conclusion === 'cancelled') paso = paso || 'cancelada';
+  }
+  const malos = ((u && u.movimientos) || []).filter(m => m.resultado === 'revisar');
+  const pasoReal = paso && paso !== 'Avisar si algo no cuadró' && paso !== 'Procesar y revisar';
+  if (!pasoReal && !malos.length) {
+    if (!auto) { const ok = ((u && u.movimientos) || []).map(m => m.titulo).join(', '); chBurbuja('el', chP(`Todo bien: la última publicación (${u ? chHora(u.fecha) : '—'}) salió sin errores${ok ? ': ' + ok : ''}.`)); }
+    return;
+  }
+  const out = [el('h3', null, auto ? 'Ojo: la última publicación tuvo un problema' : 'Revisé la última publicación'), el('div', 'ibm', r ? `Proceso del ${chHora(r.created_at)}` : '')];
+  const acciones = new Set();
+  if (pasoReal) {
+    const [txt, acc] = paso === 'cancelada' ? ['El proceso se canceló antes de terminar.', 'reintentar'] : CH_PASOS[paso] || [`Falló el paso «${paso}» del proceso en GitHub.`, 'reintentar'];
+    const s = el('div', 'ch-sec'); s.append(el('b', null, 'Qué pasó'), chP(txt)); out.push(s); acciones.add(acc);
+  }
+  malos.forEach(m => {
+    const [txt, acc] = chDiag((m.detalle || []).join(' ')), s = el('div', 'ch-sec');
+    s.append(el('b', null, m.titulo || m.archivo), chP(txt), chP('Motivo: ' + (m.detalle || []).join(' ').slice(0, 300), 'mu'));
+    out.push(s); acciones.add(acc); if (acc === 'reprocesar') m._re = true;
+  });
+  const ch = [];
+  if (malos.some(m => m._re)) ch.push(['Volver a procesar', () => chReprocesar(malos.filter(m => m._re))]);
+  if (acciones.has('reintentar') || acciones.has('token')) ch.push(['Volver a intentar', chReintentar]);
+  if (acciones.has('subir')) ch.push(['Ir a Subir', () => irA('subir')]);
+  ch.push(['Ver el proceso en GitHub', () => window.open(r ? r.html_url : `https://github.com/${REPO}/actions`, '_blank', 'noopener')]);
+  if (acciones.has('avisar') || acciones.has('reprocesar')) out.push(chP('Si después de volver a intentar sigue fallando, es un error del programa: mándale captura de este mensaje a Claude para que lo corrija.', 'mu'));
+  out.push(chChips(ch));
+  chBurbuja('el', out);
+}
+async function chReintentar() {   // un cambio en entrada/ vuelve a arrancar el proceso con lo que haya pendiente
+  try { await subirArchivo('entrada/.reintentar', new TextEncoder().encode(new Date().toISOString()), 'Panel: volver a intentar la publicación'); }
+  catch (e) { return chBurbuja('el', chP('No pude volver a arrancar el proceso: ' + e.message, 'err')); }
+  chBurbuja('el', chP('Listo, volví a arrancar la publicación. Tarda unos minutos; te aviso aquí cuando termine.')); chVigilar();
+}
+async function chReprocesar(lista) {   // el archivo rechazado regresa a entrada/ y se procesa otra vez
+  let n = 0;
+  for (const m of lista) {
+    try {
+      const dir = `rechazados/${m.tipo}`, fs = await (await gh(`/repos/${REPO}/contents/${dir}?t=${Date.now()}`)).json();
+      const f = (Array.isArray(fs) ? fs : []).filter(x => x.name.endsWith('_' + m.archivo)).sort((a, b) => a.name < b.name ? 1 : -1)[0];
+      if (!f) { chBurbuja('el', chP(`No encontré guardado «${m.archivo}». Súbelo otra vez desde Subir.`, 'err')); continue; }
+      const buf = await (await gh(`/repos/${REPO}/contents/${encodeURI(f.path)}`, { headers: { Accept: 'application/vnd.github.raw+json' } })).arrayBuffer();
+      await subirArchivo(`entrada/${m.tipo}/${m.archivo}`, buf, `Panel: volver a procesar ${m.archivo}`);
+      await gh(`/repos/${REPO}/contents/${encodeURI(f.path)}`, { method: 'DELETE', body: JSON.stringify({ message: `Panel: ${m.archivo} regresa a procesarse`, sha: f.sha }) });
+      n++;
+    } catch (e) { chBurbuja('el', chP(`No pude volver a procesar «${m.archivo}»: ${e.message}`, 'err')); }
+  }
+  if (n) { chBurbuja('el', chP(`Listo, mandé ${n === 1 ? 'el archivo' : n + ' archivos'} a procesar otra vez. Tarda unos minutos; te aviso aquí cuando termine.`)); chVigilar(); }
+}
+function chVigilar() {   // revisa cada 20 s hasta que termine (máximo 15 min) y entonces da el resultado
+  clearTimeout(chVig); const t0 = Date.now();
+  const b = chBurbuja('el', chP('Publicando… sigo pendiente.')); b.classList.add('ch-piensa'); b.previousElementSibling.innerHTML = svgPJ('piensa');
+  const paso = async () => {
+    let r; try { r = (await corridas())[0]; } catch (e) {}
+    if (r && r.status === 'completed' && Date.now() - new Date(r.created_at) < 20 * 60000 && Date.now() - t0 > 15000) {
+      $('#ch-lista').querySelectorAll('.ch-piensa').forEach(x => x.closest('.ch-fila').remove());
+      SAL = null;   // los saldos pudieron cambiar
+      if (r.conclusion === 'success') chBurbuja('el', chP('Listo: la publicación terminó bien y la app ya está al día.')); else await chEstadoPub(false);
+      return;
+    }
+    if (Date.now() - t0 < 15 * 60000) chVig = setTimeout(paso, 20000);
+    else { $('#ch-lista').querySelectorAll('.ch-piensa').forEach(x => x.closest('.ch-fila').remove()); chBurbuja('el', chP('Ya pasaron 15 minutos y sigue sin terminar. Pregúntame «¿cómo va la publicación?» en un rato.')); }
+  };
+  chVig = setTimeout(paso, 20000);
 }
 /* ---------- Entender la pregunta ---------- */
 async function chResponder(q) {
   if (!SAL) { try { await cargarSaldos(); } catch (e) { chBurbuja('el', chP(e.message, 'err')); return; } }
   const Q = chSin(q), num = (q.match(/\d{1,5}/) || [])[0];
-  const quiereMov = /MOVIMIENT|APORTACION|HISTORIAL|DETALLE/.test(Q), quiereAb = /ABONO|PAGO|DESCUENTO/.test(Q), quiereXls = /EXCEL|DESCARG|BAJAR/.test(Q);
+  const quiereMov = /MOVIMIENT|APORTACION|HISTORIAL|DETALLE/.test(Q), quiereAb = /ABONO|PAGO|DESCUENTO/.test(Q), quiereXls = /EXCEL|PDF|REPORTE|DESCARG|BAJAR|IMPRIM/.test(Q);
   if (/AYUDA|QUE PUEDES|COMO FUNCIONA|^HOLA/.test(Q)) return chBurbuja('el', chAyuda());
+  if (!num && /ERROR|PUBLICA|FALL[OA]|NO SE (SUBIO|PUBLICO)|REINTENT|ARREGL|SOLUCION|PROBLEMA|COMO VA|NO CUADR/.test(Q)) return chEstadoPub(false);
   if (!num) {
-    if (quiereXls && /TODOS|TODAS|GENERAL/.test(Q)) return chExcelTodos();
+    if (quiereXls && /TODOS|TODAS|GENERAL/.test(Q)) return /PRESTAM|ADEUD|DEBE/.test(Q) ? chPdfPrest() : chPdfFondo();
     if (/MAYOR|MAS ALTO|TOP|QUIEN(ES)? (DEBE|TIENE)/.test(Q)) return chTop(/DEBE|ADEUD|PRESTAM/.test(Q) ? 'prest' : 'fondo');
     if (/TOTAL|TODOS|GENERAL|CUANTO HAY|SUMA/.test(Q)) return /PRESTAM|ADEUD|DEBE/.test(Q) ? chTotalPrest() : chTotalFondo();
-    if (/^(Y )?(SUS |LOS |EL )?(MOVIMIENTOS|APORTACIONES|ABONOS|PAGOS|EXCEL)/.test(Q) && SAL_ULT) {
-      if (quiereXls) return chExcelUno(SAL_ULT); if (quiereAb) return chAbonos(SAL_ULT); return chMovFondo(SAL_ULT);
+    if (/^(Y )?(SUS |LOS |EL |SU )?(MOVIMIENTOS|APORTACIONES|ABONOS|PAGOS|EXCEL|PDF|REPORTE)/.test(Q) && SAL_ULT) {
+      if (quiereXls) return chPdfUno(SAL_ULT); if (quiereAb) return chAbonos(SAL_ULT); return chMovFondo(SAL_ULT);
     }
     if (/^PRESTAMOS?$|PRESTAMOS PENDIENTES/.test(Q)) return chTotalPrest();
   }
-  const limpio = num ? num : Q.replace(/\b(SALDO|SALDOS|DE|DEL|LA|EL|LOS|FONDO|AHORRO|PRESTAMOS?|MOVIMIENTOS?|ABONOS?|PAGOS?|EXCEL|DESCARGAR?|DAME|QUIERO|VER|CUANTO|TIENE|DEBE|IBM|COMPANERO|COMPANERA|SUS|SU|Y|POR FAVOR)\b/g, ' ').trim();
+  const limpio = num ? num : Q.replace(/\b(SALDO|SALDOS|DE|DEL|LA|EL|LOS|FONDO|AHORRO|PRESTAMOS?|MOVIMIENTOS?|ABONOS?|PAGOS?|EXCEL|PDF|REPORTE|DESCARGAR?|DAME|QUIERO|VER|CUANTO|TIENE|DEBE|IBM|COMPANERO|COMPANERA|SUS|SU|Y|POR FAVOR)\b/g, ' ').trim();
   const L = limpio ? chBuscar(limpio) : [];
   if (!L.length) return chBurbuja('el', [chP(num ? `No encontré el IBM ${num}.` : `No encontré a nadie con «${q}».`), ...chAyuda()]);
   if (L.length > 1) {
@@ -1861,7 +2008,7 @@ async function chResponder(q) {
     return chBurbuja('el', [chP(`Encontré ${L.length} compañeros${extra}. ¿Cuál?`), chChips(L.slice(0, 10).map(t => [`${chIbm(t.s)} · ${t.n}`, () => chBurbuja('el', chTarjeta(t))]))]);
   }
   const t = L[0];
-  if (quiereXls) return chExcelUno(t);
+  if (quiereXls) return chPdfUno(t);
   if (quiereMov && t.f) { SAL_ULT = t; return chMovFondo(t); }
   if (quiereAb) { SAL_ULT = t; return chAbonos(t); }
   chBurbuja('el', chTarjeta(t));
