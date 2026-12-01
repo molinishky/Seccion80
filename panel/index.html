@@ -28,6 +28,27 @@ html,body{background:var(--fondo);color:var(--tx);font-family:Inter,system-ui,-a
 body{min-height:100dvh;background:transparent}
 button,input,select{font:inherit;color:inherit}
 a{color:var(--azul)}
+/* chat de saldos */
+.ch-lista{display:flex;flex-direction:column;gap:10px;margin-top:16px;padding-bottom:70px}
+.ch-b{max-width:92%;padding:11px 14px;border-radius:18px;font-size:14.5px;line-height:1.42;animation:chEntra .25s ease}
+@keyframes chEntra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ch-yo{align-self:flex-end;background:var(--azul);color:#fff;border-bottom-right-radius:6px}
+.ch-el{align-self:flex-start;background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--sombra);border:1px solid var(--borde);border-bottom-left-radius:6px;width:92%}
+.ch-el h3{font-size:16px;margin-bottom:2px}.ch-el .ibm{font-size:12.5px;color:var(--mu)}
+.ch-el p+p{margin-top:6px}.ch-el .mu{color:var(--mu);font-size:12.5px}
+.ch-sec{margin-top:10px;padding-top:8px;border-top:1px solid var(--borde)}
+.ch-sec>b{display:block;font-size:13px;margin-bottom:4px;color:var(--azul)}
+.ch-f{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}.ch-f span:first-child{color:var(--mu)}.ch-f span:last-child{font-weight:700;text-align:right;white-space:nowrap}
+.ch-grande{font-size:22px;font-weight:800;color:var(--verde)}.ch-deuda{color:var(--rojo)}
+.ch-tabla{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.ch-tabla th{text-align:left;font-weight:700;color:var(--mu);font-size:11.5px;padding:3px 4px;border-bottom:1px solid var(--borde)}
+.ch-tabla td{padding:4px;border-bottom:1px solid var(--borde);white-space:nowrap}.ch-tabla td.n,.ch-tabla th.n{text-align:right}.ch-tabla tr.tot td{font-weight:800;border-bottom:0}
+.ch-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ch-chips button{border:1px solid var(--azul);color:var(--azul);background:var(--azul-cl);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.ch-barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sab));width:calc(100% - 24px);max-width:496px;display:flex;gap:8px;z-index:40;transition:bottom .25s ease}
+body.kb .ch-barra{bottom:calc(10px + var(--sab))}
+.ch-barra input{flex:1;min-width:0;height:50px;border-radius:25px;border:1px solid var(--borde);background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--sombra);padding:0 18px;font-size:16px;color:var(--tx);outline:none}
+.ch-barra button{flex:none;width:50px;height:50px;border-radius:50%;border:0;background:var(--azul);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 18px rgba(0,104,184,.28)}
+#s-saldos{padding-bottom:calc(170px + var(--sab))}
 /* fondo: retrato con degradado, como la app */
 .deco{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--fondo)}
 .deco img{position:absolute;left:50%;transform:translateX(-50%);bottom:-14%;height:80%;max-width:none;width:auto}
@@ -206,6 +227,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <button class="vidrio tarjeta" data-pfondo="1"><span class="f1"><span class="circ" style="background:#2E9E4B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10.5c0-3.6-3.4-6-7.5-6S4 6.9 4 10.5c0 2 1 3.6 2.5 4.7V19h3v-2h4v2h3v-3.6c1-.6 1.8-1.5 2.2-2.4H21v-3h-1.6c-.1-.5-.2-1-.4-1.5"/><path d="M9.5 8h4"/><path d="M15 2.5l2 2-2 2"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Préstamo del fondo de ahorro</b><span class="sub">Tope del 80 %, oficio en PDF y registro</span></button>
     </div>
     <button class="vidrio tarjeta vac-tarj" data-faltas="1"><span class="f1"><span class="circ" style="background:#D32F2F"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9.5 14l5 5M14.5 14l-5 5"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Faltas de los trabajadores</b><span class="sub">Faltas, incapacidades y permisos de cada trabajador en cada ciclo, semana por semana, con reporte en PDF</span></button>
+    <button class="vidrio tarjeta vac-tarj" data-saldos="1"><span class="f1"><span class="circ" style="background:#6A4FC8"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 13.5h4"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Chat de saldos</b><span class="sub">Pregunta por IBM o nombre: saldo y movimientos del fondo de ahorro y de los préstamos de todos los compañeros</span></button>
   </div>
 </main>
 
@@ -304,6 +326,14 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
   </div>
 </main>
 
+<!-- ============ CHAT DE SALDOS ============ -->
+<main id="s-saldos" class="app" hidden>
+  <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Chat de saldos</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
+  <div class="franjas"><i></i><i></i><i></i><i></i></div>
+  <div class="ch-lista" id="ch-lista" aria-live="polite"></div>
+</main>
+<form id="ch-barra" class="ch-barra" autocomplete="off" hidden><input id="ch-msg" enterkeyhint="send" placeholder="IBM o nombre… (ej. 5158 o Fernando Godínez)" aria-label="Escribe tu pregunta"><button aria-label="Enviar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button></form>
+
 <nav id="nav" hidden aria-label="Navegación del panel">
   <button data-ir="inicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
   <button data-ir="subir"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>Subir</button>
@@ -359,8 +389,8 @@ async function subirArchivo(ruta, buf, msg) {
 async function corridas() { const r = await gh(`/repos/${REPO}/actions/workflows/actualizar.yml/runs?per_page=5&t=${Date.now()}`); return (await r.json()).workflow_runs || []; }
 
 /* ======================= Pantallas ======================= */
-const PANT = ['entrar', 'llave', 'inicio', 'subir', 'proceso', 'historial', 'pin', 'vac', 'faltas', 'pfondo'];
-const ORDEN = { entrar: 0, llave: 0, inicio: 0, subir: 1, historial: 2, proceso: 2, pin: 4, vac: 1, faltas: 1, pfondo: 1 };
+const PANT = ['entrar', 'llave', 'inicio', 'subir', 'proceso', 'historial', 'pin', 'vac', 'faltas', 'pfondo', 'saldos'];
+const ORDEN = { entrar: 0, llave: 0, inicio: 0, subir: 1, historial: 2, proceso: 2, pin: 4, vac: 1, faltas: 1, pfondo: 1, saldos: 1 };
 const NAV = $('#nav'), BURB = el('span', 'burbuja'); NAV.prepend(BURB);
 const TABS = [...NAV.querySelectorAll('button')];
 let actual = null;
@@ -370,7 +400,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261130201500';
+const PANEL_V = '20261130203000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -395,6 +425,8 @@ function ir(p, dir) {
   if (p === 'vac') { cerrarVacDet(); cargarVac(); }
   if (p === 'faltas') { limpiarFaltas(); cargarFaltas(); }
   if (p === 'pfondo') { limpiarPF(); cargarPF(); setTimeout(() => $('#pf-ibm').focus(), 300); }
+  $('#ch-barra').hidden = p !== 'saldos';
+  if (p === 'saldos') abrirSaldos();
 }
 window.addEventListener('resize', () => marcarBurbuja(actual, true));
 function irA(p) { if (p === 'subir') elegirTipo('auto'); ir(p); }
@@ -406,6 +438,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-vac]')) ir('vac');
   if (e.target.closest('[data-faltas]')) ir('faltas');
   if (e.target.closest('[data-pfondo]')) ir('pfondo');
+  if (e.target.closest('[data-saldos]')) ir('saldos');
 });
 // Arrastrar la burbuja por la barra de abajo
 (() => {
@@ -434,9 +467,9 @@ document.addEventListener('click', e => {
 (() => {
   const SECC = ['inicio', 'subir', 'historial', 'pin'];
   let g = null;
-  const vecino = (p, lado) => { if (p === 'proceso' || p === 'vac') return lado < 0 ? 'inicio' : null; if (p === 'faltas') return lado < 0 ? 'inicio' : null; if (p === 'pfondo') return lado < 0 ? 'inicio' : null; const i = SECC.indexOf(p); return i < 0 ? null : SECC[i + lado] || null; };
+  const vecino = (p, lado) => { if (p === 'proceso' || p === 'vac' || p === 'saldos') return lado < 0 ? 'inicio' : null; if (p === 'faltas') return lado < 0 ? 'inicio' : null; if (p === 'pfondo') return lado < 0 ? 'inicio' : null; const i = SECC.indexOf(p); return i < 0 ? null : SECC[i + lado] || null; };
   document.addEventListener('touchstart', e => {
-    if (!llave || e.touches.length !== 1 || !SECC.concat('proceso', 'vac', 'faltas', 'pfondo').includes(actual) || e.target.closest('nav, input, .soltar, select, textarea')) { g = null; return; }
+    if (!llave || e.touches.length !== 1 || !SECC.concat('proceso', 'vac', 'faltas', 'pfondo', 'saldos').includes(actual) || e.target.closest('nav, input, .soltar, select, textarea')) { g = null; return; }
     const t = e.touches[0]; g = { x0: t.clientX, y0: t.clientY, t0: performance.now(), modo: null, scr: $('#s-' + actual) };
   }, { passive: true });
   document.addEventListener('touchmove', e => {
@@ -1588,6 +1621,194 @@ async function buscarPin() {
 $('#f-pin').addEventListener('submit', e => { e.preventDefault(); $('#buscar-ibm').blur(); buscarPin(); });
 let tPin; $('#buscar-ibm').addEventListener('input', () => { clearTimeout(tPin); tPin = setTimeout(buscarPin, 350); });
 
+/* ======================= Chat de saldos: fondo de ahorro y préstamos de todos (estado/saldos.json del repositorio privado) ======================= */
+let SAL = null, SAL_ERR = '', SAL_ULT = null, SAL_CARGA = null;
+const chSin = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+const chIbm = soc => +soc - 10000;
+function chBurbuja(quien, nodo) {
+  const b = el('div', 'ch-b ' + (quien === 'yo' ? 'ch-yo' : 'ch-el'));
+  if (typeof nodo === 'string') b.textContent = nodo; else b.append(...[].concat(nodo));
+  $('#ch-lista').append(b);
+  requestAnimationFrame(() => b.scrollIntoView({ behavior: 'smooth', block: quien === 'yo' ? 'end' : 'start' }));
+  return b;
+}
+const chP = (t, c) => el('p', c, t);
+const chFila = (a, b, cls) => { const d = el('div', 'ch-f'); d.append(el('span', null, a), el('span', cls, b)); return d; };
+function chChips(lista) {
+  const d = el('div', 'ch-chips');
+  lista.forEach(([txt, fn]) => { const b = el('button', null, txt); b.type = 'button'; b.onclick = () => { chBurbuja('yo', txt); fn(); }; d.append(b); });
+  return d;
+}
+function chTabla(cab, filas, num = []) {
+  const t = el('table', 'ch-tabla'), tr = el('tr');
+  cab.forEach((c, i) => { const th = el('th', num.includes(i) ? 'n' : null, c); tr.append(th); }); t.append(tr);
+  filas.forEach(f => { const r = el('tr', f.tot ? 'tot' : null); f.forEach((c, i) => r.append(el('td', num.includes(i) ? 'n' : null, c))); t.append(r); });
+  return t;
+}
+const chSemana = p => { const a = [...p.pagos].sort((x, y) => (y[1] - x[1]) || (y[0] - x[0])); return a; };
+const chTit = i => (SAL.prestamos[i] || {}).t || 'Préstamo';
+async function cargarSaldos() {
+  if (SAL) return SAL;
+  if (!SAL_CARGA) SAL_CARGA = leerJSON('estado/saldos.json').then(d => { if (!d) throw new Error('Todavía no están los saldos: se arman con la próxima nómina o fondo que se suba.'); SAL = d; return d; }).finally(() => { SAL_CARGA = null; });
+  return SAL_CARGA;
+}
+function chAyuda() {
+  return [chP('Escríbeme el IBM o el nombre de un compañero y te doy su saldo del fondo de ahorro y de sus préstamos. También puedes pedirme:'),
+    chChips([['Total del fondo de ahorro', chTotalFondo], ['Préstamos pendientes', chTotalPrest], ['Mayores saldos del fondo', () => chTop('fondo')], ['Mayores adeudos', () => chTop('prest')], ['Excel de todos', chExcelTodos]])];
+}
+async function abrirSaldos() {
+  const L = $('#ch-lista');
+  if (!L.childElementCount) chBurbuja('el', [el('h3', null, '¡Hola!'), ...chAyuda()]);
+  try { await cargarSaldos(); SAL_ERR = ''; }
+  catch (e) { SAL_ERR = e.message; chBurbuja('el', chP(e.message, 'err')); }
+}
+function chBuscar(q) {
+  const T = SAL.trab, n = q.replace(/\D/g, '');
+  if (/^\d{1,5}$/.test(q.trim())) { const soc = normSocio(n); const x = T.find(t => t.s === soc); return x ? [x] : []; }
+  const pal = chSin(q).split(/[^A-Z0-9Ñ]+/).filter(w => w.length > 1);
+  if (!pal.length) return [];
+  return T.filter(t => { const nm = chSin(t.n); return pal.every(w => nm.split(' ').some(p => p.startsWith(w))); });
+}
+function chTarjeta(t) {
+  SAL_ULT = t;
+  const out = [el('h3', null, t.n), el('div', 'ibm', `IBM ${chIbm(t.s)}`)];
+  const f = el('div', 'ch-sec'); f.append(el('b', null, 'Fondo de ahorro'));
+  if (t.f) {
+    const g = el('div', 'ch-grande', dinero(t.f.saldo)); f.append(g, chP(`Saldo al ${fechaCorta(t.f.act)} · ${t.f.movs.length} aportaciones`, 'mu'));
+    const ult = t.f.movs.slice(-3).reverse();
+    if (ult.length) f.append(chTabla(['Semana', 'Trab.', 'Patronal', 'Total'], ult.map(m => [semCorta(m[5], m[0]), dinero(m[3]), dinero(m[4]), dinero(m[2])]), [1, 2, 3]));
+  } else f.append(chP('No está en el fondo de ahorro.', 'mu'));
+  out.push(f);
+  const ps = t.p.filter(p => p.saldo > 0 || p.pagos.length);
+  const pr = el('div', 'ch-sec'); pr.append(el('b', null, 'Préstamos'));
+  if (!ps.length) pr.append(chP('No tiene préstamos.', 'mu'));
+  ps.forEach(p => {
+    const u = chSemana(p)[0];
+    pr.append(chFila(chTit(p.i), p.saldo > 0 ? dinero(p.saldo) : 'Liquidado', p.saldo > 0 ? 'ch-deuda' : null));
+    const det = [p.ini ? `inicial ${dinero(p.ini)}` : '', p.desc ? `descuento ${dinero(p.desc)} por semana` : '', `${p.pagos.length} abonos`, u ? `último: sem ${u[0]}/${u[1]} ${dinero(u[2])}` : ''].filter(Boolean).join(' · ');
+    pr.append(chP(det, 'mu'));
+  });
+  out.push(pr);
+  const ch = [];
+  if (t.f && t.f.movs.length) ch.push(['Movimientos del fondo', () => chMovFondo(t)]);
+  if (ps.length) ch.push(['Abonos de préstamos', () => chAbonos(t)]);
+  ch.push(['Excel de ' + t.n.split(' ')[0], () => chExcelUno(t)]);
+  out.push(chChips(ch));
+  return out;
+}
+const MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const fechaCorta = iso => { if (!iso) return '—'; const [y, m, d] = iso.split('-'); return `${+d} ${MES3[+m - 1]} ${y}`; };
+const semCorta = (c, f) => { const m = /Semana\s+(\d+)/.exec(c || ''); return m ? `Sem ${m[1]} · ${fechaCorta(f).replace(/ \d{4}$/, '')}` : fechaCorta(f); };
+function chMovFondo(t) {
+  let s = 0; const filas = t.f.movs.map(m => { s += m[2]; return [semCorta(m[5], m[0]), dinero(m[3]), dinero(m[4]), dinero(m[2]), dinero(s)]; });
+  const tr = t.f.movs.reduce((a, m) => a + m[3], 0), pa = t.f.movs.reduce((a, m) => a + m[4], 0);
+  const tot = ['Total', dinero(tr), dinero(pa), dinero(tr + pa), '']; tot.tot = true;
+  chBurbuja('el', [el('h3', null, 'Fondo de ahorro'), el('div', 'ibm', `${t.n} · IBM ${chIbm(t.s)}`), chTabla(['Semana', 'Trab.', 'Patronal', 'Total', 'Saldo'], [...filas, tot], [1, 2, 3, 4]),
+    chChips([['Excel de ' + t.n.split(' ')[0], () => chExcelUno(t)]])]);
+}
+function chAbonos(t) {
+  const out = [el('h3', null, 'Abonos de préstamos'), el('div', 'ibm', `${t.n} · IBM ${chIbm(t.s)}`)];
+  t.p.filter(p => p.saldo > 0 || p.pagos.length).forEach(p => {
+    const sec = el('div', 'ch-sec'), a = chSemana(p), tot = a.reduce((x, y) => x + y[2], 0);
+    sec.append(el('b', null, chTit(p.i)), chFila('Saldo pendiente', p.saldo > 0 ? dinero(p.saldo) : 'Liquidado', p.saldo > 0 ? 'ch-deuda' : null));
+    if (p.ini) sec.append(chFila('Monto inicial', dinero(p.ini)));
+    sec.append(chFila(`Abonado (${a.length} abonos)`, dinero(tot)));
+    if (a.length) sec.append(chTabla(['Semana', 'Abono', 'Nota'], a.slice(0, 12).map(x => [`Sem ${x[0]} / ${x[1]}`, dinero(x[2]), x[3] || '']), [1]));
+    if (a.length > 12) sec.append(chP(`Y ${a.length - 12} abonos más: están todos en el Excel.`, 'mu'));
+    out.push(sec);
+  });
+  out.push(chChips([['Excel de ' + t.n.split(' ')[0], () => chExcelUno(t)]]));
+  chBurbuja('el', out);
+}
+function chTotalFondo() {
+  const T = SAL.trab.filter(t => t.f), s = T.reduce((a, t) => a + t.f.saldo, 0), act = T.map(t => t.f.act).sort().pop();
+  const ult = T.reduce((a, t) => { const m = t.f.movs[t.f.movs.length - 1]; return m && m[0] === act ? a + m[2] : a; }, 0);
+  chBurbuja('el', [el('h3', null, 'Fondo de ahorro de todos'), el('div', 'ch-grande', dinero(s)), chP(`${T.length} compañeros · saldo al ${fechaCorta(act)}`, 'mu'),
+    chFila('Aportado en la última semana', dinero(ult)), chFila('Saldo promedio', dinero(s / (T.length || 1))),
+    chChips([['Mayores saldos del fondo', () => chTop('fondo')], ['Excel de todos', chExcelTodos]])]);
+}
+function chTotalPrest() {
+  const out = [el('h3', null, 'Préstamos pendientes')];
+  SAL.prestamos.forEach((P, i) => {
+    const L = SAL.trab.map(t => t.p.find(p => p.i === i)).filter(p => p && p.saldo > 0), s = L.reduce((a, p) => a + p.saldo, 0);
+    const sec = el('div', 'ch-sec'); sec.append(el('b', null, P.t), chFila('Pendiente', dinero(s), 'ch-deuda'), chFila('Compañeros con saldo', String(L.length)));
+    if (P.sem) sec.append(chP(`Corte semana ${P.sem}${P.anio ? ' de ' + P.anio : ''}`, 'mu'));
+    out.push(sec);
+  });
+  out.push(chChips([['Mayores adeudos', () => chTop('prest')], ['Excel de todos', chExcelTodos]]));
+  chBurbuja('el', out);
+}
+function chTop(tipo) {
+  const L = tipo === 'fondo' ? SAL.trab.filter(t => t.f).map(t => [t, t.f.saldo]) : SAL.trab.map(t => [t, t.p.reduce((a, p) => a + (p.saldo > 0 ? p.saldo : 0), 0)]).filter(x => x[1] > 0);
+  L.sort((a, b) => b[1] - a[1]);
+  const top = L.slice(0, 15), tb = chTabla(['IBM', 'Nombre', tipo === 'fondo' ? 'Saldo' : 'Debe'], top.map(([t, v]) => [String(chIbm(t.s)), t.n, dinero(v)]), [2]);
+  tb.querySelectorAll('tr').forEach((r, i) => { if (!i) return; r.style.cursor = 'pointer'; r.onclick = () => { const t = top[i - 1][0]; chBurbuja('yo', `IBM ${chIbm(t.s)}`); chBurbuja('el', chTarjeta(t)); }; });
+  tb.querySelectorAll('td:nth-child(2)').forEach(td => { td.style.whiteSpace = 'normal'; });
+  chBurbuja('el', [el('h3', null, tipo === 'fondo' ? 'Mayores saldos del fondo' : 'Mayores adeudos de préstamos'), chP('Toca un renglón para ver al compañero.', 'mu'), tb]);
+}
+/* ---------- Excel ---------- */
+function chBajar(wb, nombre) {
+  const buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' }), blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  if (enApk(blob, nombre)) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+const chHoja = (filas, anchos) => { const h = XLSX.utils.aoa_to_sheet(filas); h['!cols'] = anchos.map(w => ({ wch: w })); return h; };
+function chExcelTodos() {
+  const P = SAL.prestamos, cab = ['IBM', 'Nombre', 'Fondo de ahorro', ...P.map(p => p.t + ' (saldo)')];
+  const filas = SAL.trab.map(t => [chIbm(t.s), t.n, t.f ? t.f.saldo : 0, ...P.map((_, i) => { const p = t.p.find(x => x.i === i); return p ? p.saldo : 0; })]);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, chHoja([cab, ...filas], [7, 36, 15, ...P.map(() => 22)]), 'Saldos');
+  const mov = [['IBM', 'Nombre', 'Fecha', 'Semana', 'Trabajador', 'Patronal', 'Total']];
+  SAL.trab.forEach(t => t.f && t.f.movs.forEach(m => mov.push([chIbm(t.s), t.n, m[0], m[5], m[3], m[4], m[2]])));
+  XLSX.utils.book_append_sheet(wb, chHoja(mov, [7, 36, 11, 40, 12, 12, 12]), 'Fondo movimientos');
+  const ab = [['IBM', 'Nombre', 'Préstamo', 'Semana', 'Año', 'Abono', 'Nota']];
+  SAL.trab.forEach(t => t.p.forEach(p => chSemana(p).forEach(x => ab.push([chIbm(t.s), t.n, chTit(p.i), x[0], x[1], x[2], x[3] || '']))));
+  XLSX.utils.book_append_sheet(wb, chHoja(ab, [7, 36, 26, 8, 6, 12, 14]), 'Abonos de préstamos');
+  chBajar(wb, `Saldos de todos ${new Date().toISOString().slice(0, 10)}.xlsx`);
+  chBurbuja('el', chP(`Listo: Excel con ${filas.length} compañeros (saldos, movimientos del fondo y abonos de préstamos).`));
+}
+function chExcelUno(t) {
+  const wb = XLSX.utils.book_new(); let s = 0;
+  const res = [['Nombre', t.n], ['IBM', chIbm(t.s)], [], ['Fondo de ahorro', t.f ? t.f.saldo : 0], ...t.p.map(p => [chTit(p.i), p.saldo])];
+  XLSX.utils.book_append_sheet(wb, chHoja(res, [30, 16]), 'Resumen');
+  if (t.f) XLSX.utils.book_append_sheet(wb, chHoja([['Fecha', 'Semana', 'Trabajador', 'Patronal', 'Total', 'Saldo'], ...t.f.movs.map(m => { s += m[2]; return [m[0], m[5], m[3], m[4], m[2], Math.round(s * 100) / 100]; })], [11, 40, 12, 12, 12, 12]), 'Fondo de ahorro');
+  t.p.forEach(p => { if (p.pagos.length) XLSX.utils.book_append_sheet(wb, chHoja([['Semana', 'Año', 'Abono', 'Nota'], ...chSemana(p).map(x => [x[0], x[1], x[2], x[3] || ''])], [8, 6, 12, 14]), chTit(p.i).replace(/[\\/?*[\]:]/g, '').slice(0, 31)); });
+  chBajar(wb, `${t.n} IBM ${chIbm(t.s)}.xlsx`.normalize('NFD').replace(/[̀-ͯ]/g, ''));
+  chBurbuja('el', chP(`Listo: Excel de ${t.n}.`));
+}
+/* ---------- Entender la pregunta ---------- */
+async function chResponder(q) {
+  if (!SAL) { try { await cargarSaldos(); } catch (e) { chBurbuja('el', chP(e.message, 'err')); return; } }
+  const Q = chSin(q), num = (q.match(/\d{1,5}/) || [])[0];
+  const quiereMov = /MOVIMIENT|APORTACION|HISTORIAL|DETALLE/.test(Q), quiereAb = /ABONO|PAGO|DESCUENTO/.test(Q), quiereXls = /EXCEL|DESCARG|BAJAR/.test(Q);
+  if (/AYUDA|QUE PUEDES|COMO FUNCIONA|^HOLA/.test(Q)) return chBurbuja('el', chAyuda());
+  if (!num) {
+    if (quiereXls && /TODOS|TODAS|GENERAL/.test(Q)) return chExcelTodos();
+    if (/MAYOR|MAS ALTO|TOP|QUIEN(ES)? (DEBE|TIENE)/.test(Q)) return chTop(/DEBE|ADEUD|PRESTAM/.test(Q) ? 'prest' : 'fondo');
+    if (/TOTAL|TODOS|GENERAL|CUANTO HAY|SUMA/.test(Q)) return /PRESTAM|ADEUD|DEBE/.test(Q) ? chTotalPrest() : chTotalFondo();
+    if (/^(Y )?(SUS |LOS |EL )?(MOVIMIENTOS|APORTACIONES|ABONOS|PAGOS|EXCEL)/.test(Q) && SAL_ULT) {
+      if (quiereXls) return chExcelUno(SAL_ULT); if (quiereAb) return chAbonos(SAL_ULT); return chMovFondo(SAL_ULT);
+    }
+    if (/^PRESTAMOS?$|PRESTAMOS PENDIENTES/.test(Q)) return chTotalPrest();
+  }
+  const limpio = num ? num : Q.replace(/\b(SALDO|SALDOS|DE|DEL|LA|EL|LOS|FONDO|AHORRO|PRESTAMOS?|MOVIMIENTOS?|ABONOS?|PAGOS?|EXCEL|DESCARGAR?|DAME|QUIERO|VER|CUANTO|TIENE|DEBE|IBM|COMPANERO|COMPANERA|SUS|SU|Y|POR FAVOR)\b/g, ' ').trim();
+  const L = limpio ? chBuscar(limpio) : [];
+  if (!L.length) return chBurbuja('el', [chP(num ? `No encontré el IBM ${num}.` : `No encontré a nadie con «${q}».`), ...chAyuda()]);
+  if (L.length > 1) {
+    const extra = L.length > 10 ? ` (te muestro 10; escribe más del nombre)` : '';
+    return chBurbuja('el', [chP(`Encontré ${L.length} compañeros${extra}. ¿Cuál?`), chChips(L.slice(0, 10).map(t => [`${chIbm(t.s)} · ${t.n}`, () => chBurbuja('el', chTarjeta(t))]))]);
+  }
+  const t = L[0];
+  if (quiereXls) return chExcelUno(t);
+  if (quiereMov && t.f) { SAL_ULT = t; return chMovFondo(t); }
+  if (quiereAb) { SAL_ULT = t; return chAbonos(t); }
+  chBurbuja('el', chTarjeta(t));
+}
+$('#ch-barra').addEventListener('submit', e => {
+  e.preventDefault(); const i = $('#ch-msg'), q = i.value.trim(); if (!q) return;
+  i.value = ''; chBurbuja('yo', q); chResponder(q);
+});
+
 /* ======================= Arranque ======================= */
 elegirTipo('auto');
 try { $('#ibm').value = localStorage.getItem('s80_panel_ibm') || ''; } catch (x) {}
@@ -1601,7 +1822,7 @@ retomarSesion().then(si => si ? ir('inicio') : pantallaEntrar());
   document.addEventListener('focusin', e => { if (esCampo(e.target)) { clearTimeout(tKb); document.body.classList.add('kb'); } });
   document.addEventListener('focusout', () => { clearTimeout(tKb); tKb = setTimeout(() => { if (!esCampo(document.activeElement)) document.body.classList.remove('kb'); }, 80); });
   let y0 = null, x0 = null;
-  document.addEventListener('touchstart', e => { const a = document.activeElement; y0 = x0 = null; if (!esCampo(a) || a.id === 'mensaje' || e.target === a || e.target.closest('label')) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchstart', e => { const a = document.activeElement; y0 = x0 = null; if (!esCampo(a) || a.id === 'mensaje' || a.id === 'ch-msg' || e.target === a || e.target.closest('label')) return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (y0 == null) return;
     const dy = e.touches[0].clientY - y0, dx = e.touches[0].clientX - x0;
