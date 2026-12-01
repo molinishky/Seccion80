@@ -370,7 +370,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261126193800';
+const PANEL_V = '20261130201500';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1105,8 +1105,16 @@ async function entregarPDF(bytes, nom) {
 }
 /* Todos los PDF del panel se abren igual que el desglose de nómina de la app: el PDF se abre en el visor del teléfono
    (desde ahí se comparte o se guarda) y en la computadora se descarga. */
+/* dentro de la APK del panel el WebView no descarga blobs: el archivo se le pasa a Android para guardarlo en Descargas */
+function enApk(blob, nombre) {
+  if (!(window.AndroidApp && AndroidApp.guardarArchivo)) return false;
+  const fr = new FileReader();
+  fr.onload = () => AndroidApp.guardarArchivo(String(fr.result).split(',')[1], nombre, blob.type || 'application/octet-stream');
+  fr.readAsDataURL(blob); return true;
+}
 function guardarPDF(bytes, nom) {
   nom = String(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (enApk(new Blob([bytes], { type: 'application/pdf' }), nom)) return;
   const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
   const a = document.createElement('a'); a.href = url; a.download = nom; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -1306,6 +1314,7 @@ $('#vac-excel').addEventListener('click', async () => {
     const r = await gh(`/repos/${REPO}/contents/vacaciones/excel/${VAC.ciclo}.xlsx?t=${Date.now()}`, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
     const blob = new Blob([await r.arrayBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const nombre = (VAC.tipo === 'aguinaldo' ? VAC.nombre : VAC.tipo === 'generico' ? VAC.nombre + ' a la fecha' : 'Vacaciones ' + VAC.nombre) + '.xlsx';
+    if (enApk(blob, nombre)) return;
     const file = new File([blob], nombre, { type: blob.type }), solo = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (solo && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: nombre }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
@@ -1374,6 +1383,7 @@ async function bajarArchivo(ruta, nombre, tipo, btn) {
     const buf = await r.arrayBuffer();
     if (tipo === 'application/pdf') { guardarPDF(new Uint8Array(buf), nombre); return; }
     const blob = new Blob([buf], { type: tipo });
+    if (enApk(blob, nombre)) return;
     const file = new File([blob], nombre, { type: tipo }), solo = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (solo && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: nombre }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([blob], { type: 'application/octet-stream' })); a.download = nombre; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);

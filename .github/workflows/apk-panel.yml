@@ -1,0 +1,40 @@
+name: APK del panel
+on:
+  push:
+    paths: ['android-panel/**', '.github/workflows/apk-panel.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Compilar
+        working-directory: android-panel
+        run: gradle assembleRelease --no-daemon
+      - name: Renombrar con la versión
+        id: ver
+        run: |
+          V=$(grep -oP "versionName '\K[^']+" android-panel/app/build.gradle)
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          cp android-panel/app/build/outputs/apk/release/app-release.apk "PanelSeccion80-v$V.apk"
+          cp android-panel/app/build/outputs/apk/release/app-release.apk PanelSeccion80.apk
+      - name: Quitar versiones anteriores del release
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          gh release view panel-apk-latest --json assets -q '.assets[].name' 2>/dev/null | grep -E '^PanelSeccion80-v.*\.apk$' | grep -v "^PanelSeccion80-v${{ steps.ver.outputs.v }}\.apk$" | while read a; do gh release delete-asset panel-apk-latest "$a" -y; done || true
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: panel-apk-latest
+          name: Panel Sección 80 para Android
+          body: "Versión ${{ steps.ver.outputs.v }} del panel. Descarga PanelSeccion80.apk e instálala en tu teléfono Android."
+          files: |
+            PanelSeccion80-v${{ steps.ver.outputs.v }}.apk
+            PanelSeccion80.apk
+          make_latest: false
