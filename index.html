@@ -566,6 +566,25 @@ html.dm .deco .dm-deco{display:block;left:50%;right:auto;transform:translateX(-5
 #home-caja{position:relative}
 #home-caja>.sub-det{margin:0}
 #home-caja>.sub-base.debajo-sub{left:0;right:0}
+#juegos-caja{position:relative}
+#juegos-caja>.sub-det{margin:0}
+#juegos-caja>.sub-base.debajo-sub{left:0;right:0}
+body.jugando #s-juegos>.top{display:none!important}
+/* Juegos: recuadro largo en Inicio y recuadros 1x1 con imagen retro */
+.tarjeta.larga{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;gap:12px}
+.tarjeta.larga .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.tarjeta.larga .ch{margin-top:0;flex:none}
+.jg-circ{background:linear-gradient(135deg,#7A2BC2,#E0287A);flex:none}
+.jg-minis{display:flex;gap:4px;flex:none}
+.jg-minis img{width:30px;height:30px;border-radius:6px;image-rendering:pixelated;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+@media (max-width:380px){.jg-minis img:nth-child(n+3){display:none}}
+.jg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.jg-t{min-height:0;gap:8px;padding:12px}
+.jg-img{width:100%;aspect-ratio:1;border-radius:12px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;box-shadow:0 4px 0 rgba(0,0,0,.18),0 0 0 3px #111 inset;background:#111}
+.jg-t b{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.5px;font-size:15px}
+.jg-t:active .jg-img{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.jg-nota{text-align:center;font-size:12.5px;color:var(--mu);margin:16px 0 8px}
+@media (min-width:700px){.jg-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .sdk-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .sdk-cab h2{flex:1;font-size:22px;font-weight:800;letter-spacing:-.01em}
 .sdk-salir{border:0;background:none;color:var(--azul);padding:4px;margin-left:-6px;cursor:pointer;display:grid;place-items:center}
@@ -1286,7 +1305,34 @@ html{overscroll-behavior:none}
         <span class="fila1"><span class="circ" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg></span><svg class="ch" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
         <b>Chat</b><span class="sub">Resuelve tus dudas sobre la ley y el Contrato Ley</span>
       </button>
+      <button class="tarjeta larga" data-go="juegos">
+        <span class="circ jg-circ" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.5l-.9 3.8a2.6 2.6 0 0 1-4.6 1L14.5 16h-5l-1.4 2.3a2.6 2.6 0 0 1-4.6-1l-.9-3.8A4.5 4.5 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11" r=".6" fill="#fff"/><circle cx="17.5" cy="13" r=".6" fill="#fff"/></svg></span>
+        <span class="tx"><b>Juegos</b><span class="sub">4 juegos para pasar el rato</span></span>
+        <span class="jg-minis" aria-hidden="true"><img src="jg_sudoku.png" alt=""><img src="jg_estiba.png" alt=""><img src="jg_culebra.png" alt=""><img src="jg_rintin.png" alt=""></span>
+        <svg class="ch" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
     </div>
+  </div>
+  </div>
+</main>
+
+<!-- ============ JUEGOS ============ -->
+<main id="s-juegos" class="scr" hidden>
+  <header class="top">
+    <button class="volver" data-go="home" aria-label="Volver al inicio"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <h1>Juegos</h1>
+    <img src="escudo.png" alt="Escudo del sindicato">
+  </header>
+  <div class="franjas" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div id="juegos-caja">
+  <div class="pad">
+    <div class="jg-grid">
+      <button type="button" class="tarjeta jg-t" data-juego="sudoku"><img src="jg_sudoku.png" alt="" class="jg-img"><b>Sudoku</b><span class="sub">Números del 1 al 9</span></button>
+      <button type="button" class="tarjeta jg-t" data-juego="estiba"><img src="jg_estiba.png" alt="" class="jg-img"><b>Estiba</b><span class="sub">Acomoda los bloques</span></button>
+      <button type="button" class="tarjeta jg-t" data-juego="culebra"><img src="jg_culebra.png" alt="" class="jg-img"><b>Culebra</b><span class="sub">Come los cubos de azúcar</span></button>
+      <button type="button" class="tarjeta jg-t" data-juego="rintin"><img src="jg_rintin.png" alt="" class="jg-img"><b>Rintin Blast</b><span class="sub">Junta 3 o más figuras</span></button>
+    </div>
+    <p class="jg-nota">Tus récords se guardan solo en este teléfono.</p>
   </div>
   </div>
 </main>
@@ -2165,7 +2211,7 @@ const ICON = {
 };
 
 /* ================= Pantallas ================= */
-const SCREENS = ['login', 'home', 'fondo', 'desglose', 'chat', 'prestamos'];
+const SCREENS = ['login', 'home', 'fondo', 'desglose', 'chat', 'prestamos', 'juegos'];
 const ORDEN = ['home', 'desglose', 'fondo', 'prestamos', 'chat'];
 let actual = 'login', ignorarPop = false;
 const vibrar = () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
@@ -2176,6 +2222,7 @@ function show(name, o = {}) {
   SCREENS.forEach(s => { $('#s-' + s).hidden = s !== name; });
   $('#nav').hidden = name === 'login';
   document.body.classList.toggle('en-chat', name === 'chat');
+  if (name === 'home') setTimeout(() => { if (typeof ajustarInicio === 'function') ajustarInicio(); }, 450);   // otra vez al terminar la animación de entrada
   if (name === 'home') requestAnimationFrame(() => { if (typeof ajustarInicio === 'function') ajustarInicio(); if (typeof window.guCard === 'function') window.guCard(); if (typeof window.inPaloma === 'function') window.inPaloma(); });
   document.querySelectorAll('#nav .tab').forEach(t => {
     const on = t.dataset.go === name;
@@ -4027,9 +4074,9 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202103939';
+const APP_VERSION = '20261202114442';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
-/* ================= Sudoku: 3 toques al escudo de Inicio ================= */
+/* ================= Sudoku (sección Juegos) ================= */
 (() => {
   const ALM = 's80_sudoku', REC = 's80_sudoku_rec';
   const NIVEL = { facil: { pistas: 40, nom: 'Fácil' }, medio: { pistas: 32, nom: 'Medio' }, dificil: { pistas: 26, nom: 'Difícil' } };
@@ -4082,7 +4129,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       <div class="sdk-nums">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-n="${n}">${n}</button>`).join('')}</div>`;
     const tab = v.querySelector('.sdk-tab');
     for (let i = 0; i < 81; i++) { const c = el('div', 'sdk-c'); c.dataset.i = i; c.setAttribute('role', 'gridcell'); tab.append(c); }
-    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('home'); });
+    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('juegos'); });
     tab.addEventListener('click', e => { const c = e.target.closest('.sdk-c'); if (!c) return; sel = +c.dataset.i; pintar(); });
     v.querySelector('.sdk-nums').addEventListener('click', e => { const b = e.target.closest('button'); if (b) poner(+b.dataset.n); });
     v.querySelector('.sdk-niv').addEventListener('click', e => { const b = e.target.closest('button'); if (b && J && b.dataset.niv !== J.nivel) iniciar(b.dataset.niv); });
@@ -4097,7 +4144,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function iniciar(nivel) { J = nuevoTablero(nivel); sel = -1; salvar(); pintar(); arrancar(); }
   function salvar() { guardar(ALM, J); }
-  function arrancar() { clearInterval(reloj); reloj = setInterval(() => { if (!J || J.fin || document.hidden || !SUB.home) return; J.seg++; const t = vista && vista.querySelector('.sdk-t'); if (t) t.textContent = fmt(J.seg); if (J.seg % 5 === 0) salvar(); }, 1000); }
+  function arrancar() { clearInterval(reloj); reloj = setInterval(() => { if (!J || J.fin || document.hidden || !SUB.juegos) return; J.seg++; const t = vista && vista.querySelector('.sdk-t'); if (t) t.textContent = fmt(J.seg); if (J.seg % 5 === 0) salvar(); }, 1000); }
   function poner(n) {
     if (!J || J.fin || sel < 0 || J.fija[sel]) return; vibrar();
     if (lapiz) { if (!J.val[sel]) J.notas[sel] ^= 1 << n; }
@@ -4143,37 +4190,17 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     vista.querySelector('.sdk-t').textContent = fmt(J.seg);
   }
   function abrirSudoku() {
-    const base = $('#home-caja > .pad'); if (!base || SUB.home) return;
+    const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
     vista = construir();
     J = leer(ALM); if (!J || J.fin || !J.sol) { J = nuevoTablero((J && NIVEL[J.nivel]) ? J.nivel : 'facil'); salvar(); }
     sel = -1; lapiz = false;
     document.body.classList.add('jugando');   // sin barra de abajo para que el tablero se vea más grande
-    abrirSub('home', base, vista); pintar(); arrancar();
-    try { history.pushState({ s: 'home', sub: 1 }, ''); } catch (e) {}
+    abrirSub('juegos', base, vista); pintar(); arrancar();
+    try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
   }
   // teclado físico (computadora)
-  document.addEventListener('keydown', e => { if (!SUB.home || !J) return; if (/^[1-9]$/.test(e.key)) poner(+e.key); else if (e.key === 'Backspace' || e.key === 'Delete') { if (sel >= 0 && !J.fija[sel] && !J.fin) { J.val[sel] = 0; pintar(); salvar(); } } else if (e.key.startsWith('Arrow') && sel >= 0) { const d = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key]; sel = (sel + d + 81) % 81; pintar(); } });
-  // 3 toques al escudo
-  const esc = document.querySelector('.home-top img'); let toques = [];
-  const tocar = () => {
-    const t = Date.now(); toques = toques.filter(x => t - x < 1000); toques.push(t);
-    esc.classList.remove('toque'); void esc.offsetWidth; esc.classList.add('toque');
-    if (toques.length >= 3) { toques = []; vibrar(); elegirJuego(); }
-  };
-  // en iPhone el doble toque hace zoom: el toque se cuenta en touchend y se cancela el gesto del navegador
-  esc.addEventListener('touchend', e => { if (e.changedTouches.length !== 1) return; e.preventDefault(); tocar(); }, { passive: false });
-  esc.addEventListener('click', tocar);
+  document.addEventListener('keydown', e => { if (!SUB.juegos || !J) return; if (/^[1-9]$/.test(e.key)) poner(+e.key); else if (e.key === 'Backspace' || e.key === 'Delete') { if (sel >= 0 && !J.fija[sel] && !J.fin) { J.val[sel] = 0; pintar(); salvar(); } } else if (e.key.startsWith('Arrow') && sel >= 0) { const d = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key]; sel = (sel + d + 81) % 81; pintar(); } });
   window.__abrirSudoku = abrirSudoku;
-  // 3 toques al escudo: elegir juego
-  function elegirJuego() {
-    if (SUB.home) return;
-    hoja('Juegos', 'Elige uno. Tus récords se guardan solo en este teléfono.', [
-      ['Sudoku', 'btn-pri sm', abrirSudoku],
-      ['Estiba (bloques)', 'btn-pri sm', () => window.__abrirEstiba && window.__abrirEstiba()],
-      ['Culebra', 'btn-pri sm', () => window.__abrirCulebra && window.__abrirCulebra()],
-      ['Rintin Blast', 'btn-pri sm', () => window.__abrirSB && window.__abrirSB()],
-      ['Cancelar', 'link', null]]);
-  }
 })();
 /* ================= Rintin Blast: junta 3 o más figuras (reglamento de la Sección 80) ================= */
 (() => {
@@ -4689,7 +4716,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       <div class="sb-tab"><canvas class="sb-cv" aria-label="Tablero de Rintin Blast"></canvas></div>
       <p class="sb-lema">¡Combina, explota y disfruta!</p>`;
     cv = v.querySelector('.sb-cv'); cx = cv.getContext('2d');
-    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('home'); });
+    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('juegos'); });
     v.querySelector('.sb-acc').addEventListener('click', ev => { const x = ev.target.closest('button'); if (!x) return; vibrar(); if (x.dataset.x === 'reglas') return reglas(); if (anim) return; v.querySelectorAll('.sb-tab .sb-fin').forEach(f => f.remove()); if (x.dataset.x === 'mapa') mapa(); else nuevoNivel(G.n); });
     let p0 = null;
     const casilla = e => { const b = cv.getBoundingClientRect(), s = b.width / N; return [Math.floor((e.clientY - b.top) / s), Math.floor((e.clientX - b.left) / s)]; };
@@ -4723,14 +4750,14 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
   function abrirSB() {
-    const base = $('#home-caja > .pad'); if (!base || SUB.home) return;
+    const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
     document.body.classList.add('jugando', 'sbj');
-    vista = construir(); abrirSub('home', base, vista);
+    vista = construir(); abrirSub('juegos', base, vista);
     anim = false; sel = null; pista = null; chispas = []; texto = []; efectos = []; G = null;
     const d = leer();
     cargarImgs().then(() => requestAnimationFrame(() => { medir(); nuevoNivel(Math.max(1, d.max || 1)); }));
     if (!bucle) bucle = requestAnimationFrame(paso);
-    try { history.pushState({ s: 'home', sub: 1 }, ''); } catch (e) {}
+    try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
   }
   addEventListener('resize', () => { if (vista && vista.isConnected && G) { medir(); setTimeout(() => { if (vista && vista.isConnected) medir(); }, 350); } });
   window.__abrirSB = abrirSB;
@@ -4857,7 +4884,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
         <button type="button" data-e="izq" aria-label="Izquierda">${ICO.izq}</button><button type="button" data-e="arriba" aria-label="Arriba">${ICO.arriba}</button><button type="button" data-e="abajo" aria-label="Abajo">${ICO.abajo}</button><button type="button" data-e="der" aria-label="Derecha">${ICO.der}</button>
       </div>`;
     cv = v.querySelector('.est-cv'); cx = cv.getContext('2d');
-    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('home'); });
+    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('juegos'); });
     v.querySelectorAll('.cul-ctrl button, [data-e=pausa]').forEach(b => b.addEventListener('pointerdown', ev => {
       ev.preventDefault(); const e = b.dataset.e;
       if (e === 'pausa') { if (G && !G.fin) { G.pausa = !G.pausa; G.listo = false; acum = 0; salvar(); vibrar(); pintar(); } } else girar(e);
@@ -4889,15 +4916,15 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function salir() { if (G && !G.fin) { G.pausa = true; salvar(); } document.body.classList.remove('jugando'); document.querySelectorAll('body > .cul-ctrl').forEach(x => x.remove()); }
   function abrirCulebra() {
-    const base = $('#home-caja > .pad'); if (!base || SUB.home) return;
+    const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
     document.body.classList.add('jugando');
-    vista = construir(); abrirSub('home', base, vista);
+    vista = construir(); abrirSub('juegos', base, vista);
     document.querySelectorAll('body > .cul-ctrl').forEach(x => x.remove()); document.body.append(vista.querySelector('.cul-ctrl'));
     let g = null; try { g = JSON.parse(localStorage.getItem(ALM) || 'null'); } catch (e) {}
     if (g && !g.fin && g.c && g.c.length) { G = g; G.pausa = true; G.ant = null; cola = []; acum = 0; } else nuevo();   // partida guardada: sigue en pausa
     requestAnimationFrame(() => requestAnimationFrame(medir));
     if (!bucle) bucle = requestAnimationFrame(paso);
-    try { history.pushState({ s: 'home', sub: 1 }, ''); } catch (e) {}
+    try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
   }
   addEventListener('resize', () => { if (vista && vista.isConnected) medir(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && !G.fin && vista && vista.isConnected) { G.pausa = true; salvar(); pintar(); } });
@@ -5034,7 +5061,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
         <button type="button" data-e="caer" class="est-sec" aria-label="Soltar hasta abajo">${ICO.caer}</button><button type="button" data-e="girar" class="est-pri" aria-label="Girar">${ICO.girar}</button>
       </div>`;
     cv = v.querySelector('.est-cv'); cx = cv.getContext('2d'); nx = v.querySelector('.est-nx');
-    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('home'); });
+    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('juegos'); });
     // botones: se pueden mantener presionados (izquierda, derecha y bajar se repiten)
     v.querySelectorAll('.est-ctrl button, [data-e=pausa]').forEach(b => {
       let rep = null, ini = null; const e = b.dataset.e;
@@ -5069,15 +5096,15 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   // al salir (flecha, deslizar a la derecha o botón atrás) la partida queda guardada
   function salir() { if (G && !G.fin) { G.pausa = true; salvar(); } document.body.classList.remove('jugando'); document.querySelectorAll('body > .est-ctrl').forEach(x => x.remove()); }
   function abrirEstiba() {
-    const base = $('#home-caja > .pad'); if (!base || SUB.home) return;
+    const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
     document.body.classList.add('jugando');
-    vista = construir(); abrirSub('home', base, vista);
+    vista = construir(); abrirSub('juegos', base, vista);
     document.querySelectorAll('body > .est-ctrl').forEach(x => x.remove()); document.body.append(vista.querySelector('.est-ctrl'));
     let g = null; try { g = JSON.parse(localStorage.getItem(ALM) || 'null'); } catch (e) {}
     if (g && !g.fin && g.t && g.p) { G = g; G.pausa = true; acum = 0; if (G.anim) quitarFilas(); } else nuevo();   // partida guardada: sigue en pausa hasta tocar ▶
     requestAnimationFrame(() => requestAnimationFrame(medir));
     if (!bucle) bucle = requestAnimationFrame(paso);
-    try { history.pushState({ s: 'home', sub: 1 }, ''); } catch (e) {}
+    try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
   }
   addEventListener('resize', () => { if (vista && vista.isConnected) medir(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && !G.fin && vista && vista.isConnected) { G.pausa = true; salvar(); pintar(); } });
@@ -5088,6 +5115,12 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   });
   window.__abrirEstiba = abrirEstiba;
 })();
+/* ================= Juegos: recuadros 1x1 con imagen retro; cada juego se abre dentro de esta sección ================= */
+document.querySelector('#s-juegos .jg-grid').addEventListener('click', e => {
+  const b = e.target.closest('[data-juego]'); if (!b || SUB.juegos) return; vibrar();
+  const f = { sudoku: window.__abrirSudoku, estiba: window.__abrirEstiba, culebra: window.__abrirCulebra, rintin: window.__abrirSB }[b.dataset.juego];
+  if (f) f();
+});
 
 
 /* ================= Halloween (se apaga solo después del 31 de octubre) ================= */
