@@ -714,6 +714,8 @@ body.sbj .sb.sb-h .sb-cab,body.sbj .sb.sb-h .sb-datos,body.sbj .sb.sb-h .sb-obj{
 .sb-est3 i{font-style:normal;color:#D9D2E3;-webkit-text-stroke:1.5px #A99DBD}
 .sb-est3 i.on{color:#FFC81A;-webkit-text-stroke:1.5px #B07A00;animation:sbEst .5s ease both}
 @keyframes sbEst{from{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.35)}to{transform:none}}
+.sb-mas{display:block;width:100%;margin:10px 0 4px}
+.sb-ayuda{font-size:12.5px;opacity:.85;margin-top:8px}
 .sb-fin-bts{display:flex;gap:8px;justify-content:center;margin-top:12px}
 .sb-bt,.sb-bt2{border:0;border-radius:999px;padding:10px 16px;font-weight:900;font-size:14px;cursor:pointer}
 .sb-bt{background:linear-gradient(180deg,#B35BF0,#7A2BC2);color:#fff;box-shadow:0 3px 0 #4A0E70}
@@ -4074,7 +4076,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202140627';
+const APP_VERSION = '20261202140715';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -4209,6 +4211,10 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   const COL = [['#FF8FA0', '#E8203A', '#9E0F22'], ['#FFF4A0', '#FFC81A', '#C88A00'], ['#A6E4FF', '#1E90F0', '#0B4FA0'],
     ['#A8F0A0', '#2DB83A', '#16701F'], ['#F2B6FF', '#B040E0', '#6A1A90'], ['#FFD49A', '#FF8A00', '#B85A00']];
   const PTS = { cohete: 150, barril: 200, bomba: 300, estrella: 350, rayo: 250, combo: 500 };
+  // cada figura que revienta un poder vale más que en una línea normal (10): según el poder, y más si se juntan dos poderes
+  const PFIG = { cohete: 30, barril: 35, rayo: 35, bomba: 45, estrella: 45, combo: 60 };
+  // el poder vale más mientras más figuras se juntaron para hacerlo (4 → base, cada figura de más +60)
+  const valorPoder = (tp, n) => PTS[tp] + 60 * Math.max(0, (n || 4) - 4);
   let G = null, vista = null, cv = null, cx = null, S = 40, bucle = null, anim = false, sel = null, piezas = {}, chispas = [], texto = [], efectos = [], quieto = 0, pista = null;
   const leer = () => { try { return JSON.parse(localStorage.getItem(ALM) || 'null') || { max: 1, est: {}, rec: 0 }; } catch (e) { return { max: 1, est: {}, rec: 0 }; } };
   const guardar = d => { try { localStorage.setItem(ALM, JSON.stringify(d)); } catch (e) {} };
@@ -4221,36 +4227,38 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   const combinable = x => x && x.t >= 0 && x.p !== 'bomba' && x.p !== 'estrella';
 
   /* ---------- niveles ---------- */
+  // dificultad accesible: más movimientos, metas más cortas y obstáculos que crecen despacio
   function definir(n) {
     R = azar(n * 7919 + 13);
     const tipo = ['recoger', 'puntos', 'gelatina', 'obst'][(n - 1) % 4], vuelta = Math.floor((n - 1) / 4);
-    const L = { n, tipo, mov: Math.max(16, 25 - vuelta), jel: [], hielo: [], caja: [], cad: [], need: null, meta: 0 };
+    const extra = { recoger: 0, puntos: 0, gelatina: 4, obst: 3 }[tipo];
+    const L = { n, tipo, mov: Math.max(24, 32 - vuelta) + extra, jel: [], hielo: [], caja: [], cad: [], need: null, meta: 0 };
     if (tipo === 'recoger') {
-      const ts = n === 1 ? [0, 1, 3] : [0, 1, 2, 3, 4, 5].sort(() => R() - .5).slice(0, vuelta >= 2 ? 3 : 2 + (n % 2));
-      L.need = {}; ts.forEach(t => { L.need[t] = 15 + vuelta * 3; });
+      const ts = n === 1 ? [0, 1] : [0, 1, 2, 3, 4, 5].sort(() => R() - .5).slice(0, vuelta >= 3 ? 3 : 2);
+      L.need = {}; ts.forEach(t => { L.need[t] = Math.min(20, 10 + vuelta * 2); });
     }
-    if (tipo === 'puntos') L.meta = 5000 + vuelta * 2500;
+    if (tipo === 'puntos') L.meta = Math.min(9000, 3000 + vuelta * 1000);
     if (tipo === 'gelatina') {
-      const a = Math.min(6, 4 + vuelta), b = Math.min(8, 4 + vuelta), r0 = Math.floor((N - a) / 2) + 1, c0 = Math.floor((N - b) / 2);
-      for (let r = r0; r < Math.min(N, r0 + a); r++) for (let c = c0; c < c0 + b; c++) L.jel.push([r, c, vuelta >= 2 && (r + c) % 3 === 0 ? 2 : 1]);
+      const a = Math.min(5, 3 + vuelta), b = Math.min(7, 4 + vuelta), r0 = Math.floor((N - a) / 2) + 1, c0 = Math.floor((N - b) / 2);
+      for (let r = r0; r < Math.min(N, r0 + a); r++) for (let c = c0; c < c0 + b; c++) L.jel.push([r, c, vuelta >= 3 && (r + c) % 4 === 0 ? 2 : 1]);
     }
     if (tipo === 'obst') {
-      const libres = []; for (let r = 3; r < N; r++) for (let c = 0; c < N; c++) libres.push([r, c]);
+      const libres = []; for (let r = 4; r < N; r++) for (let c = 0; c < N; c++) libres.push([r, c]);
       libres.sort(() => R() - .5);
-      const nh = 6 + vuelta * 2, nc = vuelta ? 3 + vuelta * 2 : 0;
+      const nh = Math.min(10, 4 + vuelta), nc = vuelta >= 2 ? Math.min(5, vuelta) : 0;
       L.hielo = libres.splice(0, nh); L.caja = libres.splice(0, nc);
-      L.cad = libres.splice(0, 3 + vuelta * 2);
-    } else if (n >= 5) {   // de vez en cuando también hay cadenas en los otros niveles
-      for (let i = 0; i < Math.min(6, vuelta + 1); i++) L.cad.push([3 + Math.floor(R() * 5), Math.floor(R() * N)]);
+      L.cad = libres.splice(0, Math.min(5, 1 + vuelta));
+    } else if (n >= 9) {   // de vez en cuando también hay cadenas en los otros niveles
+      for (let i = 0; i < Math.min(4, vuelta - 1); i++) L.cad.push([4 + Math.floor(R() * 4), Math.floor(R() * N)]);
     }
-    L.s2 = tipo === 'puntos' ? Math.round(L.meta * 1.4) : 3500 + vuelta * 1500;
-    L.s3 = tipo === 'puntos' ? Math.round(L.meta * 1.9) : 7000 + vuelta * 2500;
+    L.s2 = tipo === 'puntos' ? Math.round(L.meta * 1.35) : 2500 + vuelta * 800;
+    L.s3 = tipo === 'puntos' ? Math.round(L.meta * 1.8) : 4500 + vuelta * 1400;
     R = Math.random;
     return L;
   }
   function nuevoNivel(n) {
-    const L = definir(n);
-    G = { n, L, mov: L.mov, pts: 0, fin: false, combo: 0, prog: {}, g: [], fx: [] };
+    const L = definir(n), ayuda = Math.min(9, 3 * ((leer().fal || {})[n] || 0));   // cada vez que pierdes el nivel te da 3 movimientos más (hasta 9)
+    G = { n, L, mov: L.mov + ayuda, ayuda, pts: 0, fin: false, combo: 0, prog: {}, g: [], fx: [], extra: false };
     for (let r = 0; r < N; r++) { G.g.push([]); G.fx.push([]); for (let c = 0; c < N; c++) { G.g[r].push(null); G.fx[r].push({ jel: 0, blk: null }); } }
     L.jel.forEach(([r, c, v]) => { G.fx[r][c].jel = v; });
     L.hielo.forEach(([r, c]) => { G.fx[r][c].blk = { k: 'hielo', hp: 1 }; });
@@ -4264,7 +4272,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     L.cad.forEach(([r, c]) => { if (G.g[r][c]) G.g[r][c].lock = true; });
     if (L.need) Object.keys(L.need).forEach(t => { G.prog[t] = 0; });
     G.g.forEach((f, r) => f.forEach(x => { if (x) x.y = -(N - r + 1); }));
-    anim = true; caer(true).then(() => { anim = false; quieto = performance.now(); });
+    anim = true; caer(true).then(() => { anim = false; quieto = performance.now(); if (G.ayuda) texto.push({ x: N / 2, y: N / 2 - .5, t: `+${G.ayuda} movimientos de ayuda`, v: 1.4 }); });
     pintarDatos();
   }
   const restante = () => {
@@ -4342,9 +4350,9 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (esp1) {   // bomba de color o estrella mágica cambiada con una figura
       G.mov--; vibrar(); const otro = esp1 === A ? B : A, pos = esp1 === A ? b : a;
       const tipo = esp1.p === 'bomba' ? otro.t : esp1.t;
-      sumar(PTS[esp1.p], pos[1], pos[0]);
-      const hits = [pos]; todos(tipo).forEach(p => { hits.push(p); efectos.push({ k: 'chispazo', x0: pos[1], y0: pos[0], x1: p[1], y1: p[0], v: 1, c: COL[tipo][1] }); });
-      esp1.hecho = true; await golpear(hits, false); await cascada(); return cerrarJugada();
+      sumar(valorPoder(esp1.p, esp1.n), pos[1], pos[0]);
+      const hits = [pos]; todos(tipo).forEach(p => { hits.push([p[0], p[1], PFIG[esp1.p]]); efectos.push({ k: 'chispazo', x0: pos[1], y0: pos[0], x1: p[1], y1: p[0], v: 1, c: COL[tipo][1] }); });
+      esp1.hecho = true; await golpear(hits, false, [], PFIG[esp1.p]); await cascada(); return cerrarJugada();
     }
     const gr = buscar(g, [a, b]);
     if (!gr.length) {   // no forma combinación: regresan y no cuenta el movimiento
@@ -4362,7 +4370,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const tipo = x => x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p, a = tipo(A), b = tipo(B), par = [a, b].sort().join('+');
     const con = k => (a === k ? A : B), hits = [];
     A.hecho = B.hecho = true;
-    sumar(PTS.combo, c, r, '¡Combinación! +' + PTS.combo);
+    const vc = PTS.combo + valorPoder(a, A.n) + valorPoder(b, B.n);   // la combinación suma lo que vale cada poder
+    sumar(vc, c, r, '¡Combinación! +' + vc);
     const lineas = (rs, cs) => { rs.forEach(i => { if (i >= 0 && i < N) { hits.push(...fila(i)); efectos.push({ k: 'fila', r: i, v: 1 }); } }); cs.forEach(j => { if (j >= 0 && j < N) { hits.push(...col(j)); efectos.push({ k: 'col', c: j, v: 1 }); } }); };
     const convertir = (t, poder) => todos(t).map(p => { const x = G.g[p[0]][p[1]]; x.p = poder === 'cohete' ? (R() < .5 ? 'ch' : 'cv') : poder; efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); return p; });
     if (par === 'cohete+cohete') lineas([r], [c]);
@@ -4378,38 +4387,41 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     else if (par === 'cohete+estrella') { todos(con('estrella').t).forEach(p => hits.push(p)); lineas([r], [c]); }
     else if (par === 'estrella+rayo') { todos(con('estrella').t).forEach(p => hits.push(p)); lineas([r], [c]); }
     hits.push([r, c], pa);
-    await golpear(hits, false); await cascada();
+    await golpear(hits, false, [], PFIG.combo); await cascada();
   }
   // golpe a casillas: rompe obstáculos, quita figuras y dispara los poderes que alcanza (reacción en cadena)
-  async function golpear(hits, porCombinacion, nuevos = []) {
-    const g = G.g, quitar = new Set(), cola = hits.slice(), visto = new Set(), adyacentes = new Set();
+  async function golpear(hits, porCombinacion, nuevos = [], vIni = 10) {
+    // cada casilla lleva lo que vale su figura: [fila, columna, puntos]; las de una línea normal ya se pagaron en cascada()
+    const g = G.g, quitar = new Set(), cola = hits.map(h => [h[0], h[1], h[2] != null ? h[2] : (porCombinacion ? 0 : vIni)]), visto = new Set(), adyacentes = new Set();
+    let ptsFig = 0, donde = null;
     const conservar = new Set(nuevos.map(([[r, c]]) => r * N + c));
     while (cola.length) {
-      const [r, c] = cola.shift(), k = r * N + c; if (!dentro(r, c) || visto.has(k)) continue; visto.add(k);
+      const [r, c, v] = cola.shift(), k = r * N + c; if (!dentro(r, c) || visto.has(k)) continue; visto.add(k);
       const f = G.fx[r][c], x = g[r][c];
       if (f.blk) { if (!porCombinacion) danar(r, c); continue; }
       if (!x) continue;
       if (x.lock) { x.lock = false; chispa(r, c, 7, '#9AA5B1'); continue; }   // la cadena se rompe y la figura se queda
       if (conservar.has(k)) continue;
-      quitar.add(k);
+      quitar.add(k); ptsFig += v;
       if (porCombinacion) [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b]) => { if (dentro(r + a, c + b) && G.fx[r + a][c + b].blk) adyacentes.add((r + a) * N + c + b); });
       if (x.p && !x.hecho) {
-        x.hecho = true; const tp = x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p; sumar(PTS[tp], c, r);
-        if (x.p === 'ch') { cola.push(...fila(r)); efectos.push({ k: 'fila', r, v: 1, cohete: 1 }); }
-        if (x.p === 'cv') { cola.push(...col(c)); efectos.push({ k: 'col', c, v: 1, cohete: 1 }); }
-        if (x.p === 'rayo') { cola.push(...fila(r), ...col(c)); efectos.push({ k: 'fila', r, v: 1 }, { k: 'col', c, v: 1 }); }
-        if (x.p === 'barril') { cola.push(...area(r, c, 1)); efectos.push({ k: 'anillo', x: c, y: r, rad: 1.6, v: 1 }); }
-        if (x.p === 'bomba' || x.p === 'estrella') { const t = x.p === 'estrella' ? x.t : masComun(); todos(t).forEach(p => { cola.push(p); efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); }); }
+        x.hecho = true; const tp = x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p, vp = PFIG[tp], tag = L => L.map(([i, j]) => [i, j, vp]);
+        sumar(valorPoder(tp, x.n), c, r); if (!donde) donde = [r, c];
+        if (x.p === 'ch') { cola.push(...tag(fila(r))); efectos.push({ k: 'fila', r, v: 1, cohete: 1 }); }
+        if (x.p === 'cv') { cola.push(...tag(col(c))); efectos.push({ k: 'col', c, v: 1, cohete: 1 }); }
+        if (x.p === 'rayo') { cola.push(...tag(fila(r)), ...tag(col(c))); efectos.push({ k: 'fila', r, v: 1 }, { k: 'col', c, v: 1 }); }
+        if (x.p === 'barril') { cola.push(...tag(area(r, c, 1))); efectos.push({ k: 'anillo', x: c, y: r, rad: 1.6, v: 1 }); }
+        if (x.p === 'bomba' || x.p === 'estrella') { const t = x.p === 'estrella' ? x.t : masComun(); todos(t).forEach(p => { cola.push([p[0], p[1], vp]); efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); }); }
       }
     }
     adyacentes.forEach(k => danar(Math.floor(k / N), k % N));
-    if (!porCombinacion && quitar.size) G.pts += quitar.size * 10;
+    if (ptsFig) { if (!donde) donde = [hits[0][0], hits[0][1]]; sumar(ptsFig, donde[1], donde[0] + .7, '+' + ptsFig + ' figuras'); }
     quitar.forEach(k => { const r = Math.floor(k / N), c = k % N, x = g[r][c]; if (x.t >= 0 && G.prog[x.t] !== undefined) G.prog[x.t]++; if (G.fx[r][c].jel) { G.fx[r][c].jel--; chispa(r, c, 6, '#FF7AB6'); } chispa(r, c, 7, (COL[x.t] || COL[1])[1]); });
     pintarDatos();
     await animar(190, p => quitar.forEach(k => { const x = g[Math.floor(k / N)][k % N]; x.k = 1 - p * .9; x.a = 1 - p; }));
     quitar.forEach(k => { g[Math.floor(k / N)][k % N] = null; });
     // el poder nuevo crece en su lugar; se anima la pieza misma (no la casilla), así queda de tamaño normal aunque caiga
-    const nacen = nuevos.map(([[r, c], poder, t]) => { const x = pieza(poder === 'bomba' ? -1 : t); x.p = poder; x.k = .3; g[r][c] = x; return x; });
+    const nacen = nuevos.map(([[r, c], poder, t, n]) => { const x = pieza(poder === 'bomba' ? -1 : t); x.p = poder; x.n = n; x.k = .3; g[r][c] = x; return x; });
     if (nacen.length) animar(240, p => nacen.forEach(x => { x.k = p < 1 ? .3 + .7 * p + Math.sin(p * Math.PI) * .25 : 1; }));
     await caer();
   }
@@ -4426,7 +4438,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
         const n = gr.cel.length, base = n >= 5 ? 200 + (n - 5) * 40 : n === 4 ? 100 : 60, extra = (G.combo - 1) * 50;
         const m = gr.cel[Math.floor(n / 2)]; sumar(base + extra, m[1], m[0], '+' + (base + extra) + (G.combo > 1 ? ' ¡cascada!' : ''));
         hits.push(...gr.cel);
-        if (gr.poder) nuevos.push([gr.donde, gr.poder, gr.t]);
+        if (gr.poder) nuevos.push([gr.donde, gr.poder, gr.t, n]);
       });
       await golpear(hits, true, nuevos); movidos = null;
     }
@@ -4471,14 +4483,19 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   const estrellas = () => (restante() ? 0 : 1) + (G.pts >= G.L.s2 ? 1 : 0) + (G.pts >= G.L.s3 ? 1 : 0);
   function terminar(gano) {
     const d = leer(), e = gano ? estrellas() : 0, nuevoRec = G.pts > (d.rec || 0);
-    if (gano) { d.est[G.n] = Math.max(d.est[G.n] || 0, e); d.max = Math.max(d.max || 1, G.n + 1); }
+    if (gano) { d.est[G.n] = Math.max(d.est[G.n] || 0, e); d.max = Math.max(d.max || 1, G.n + 1); if (d.fal) delete d.fal[G.n]; }
+    else if (!G.extra) { d.fal = d.fal || {}; d.fal[G.n] = (d.fal[G.n] || 0) + 1; }
     if (nuevoRec) d.rec = G.pts; guardar(d);
     try { navigator.vibrate && navigator.vibrate(gano ? [30, 40, 30, 40, 80] : [60, 50, 60]); } catch (e) {}
     const f = el('div', 'sb-fin'), caja = el('div', 'sb-fin-caja');
     const st = [1, 2, 3].map(i => `<i class="${i <= e ? 'on' : ''}" style="animation-delay:${i * .25}s">★</i>`).join('');
     caja.innerHTML = `<img class="sb-pj" src="sb_pay_${gano ? 'baila' : 'sentado'}.webp" alt="">` + (gano ? `<b>¡Nivel ${G.n} superado!</b><div class="sb-est3">${st}</div><p><strong>${G.pts.toLocaleString('es-MX')}</strong> puntos${nuevoRec ? ' · ¡nuevo récord!' : ''}</p><div class="sb-fin-bts"><button type="button" class="sb-bt2" data-a="otra">Repetir</button><button type="button" class="sb-bt" data-a="sig">Siguiente nivel</button></div>`
-      : `<b>Te quedaste sin movimientos</b><p>${faltaTxt()}</p><div class="sb-fin-bts"><button type="button" class="sb-bt2" data-a="mapa">Niveles</button><button type="button" class="sb-bt" data-a="otra">Intentar otra vez</button></div>`);
-    caja.addEventListener('click', ev => { const a = ev.target.dataset.a; if (!a) return; f.remove(); if (a === 'mapa') return mapa(); nuevoNivel(a === 'sig' ? G.n + 1 : G.n); });
+      : `<b>Te quedaste sin movimientos</b><p>${faltaTxt()}</p>${G.extra ? '' : '<button type="button" class="sb-bt sb-mas" data-a="mas">+5 movimientos y sigue jugando</button>'}<div class="sb-fin-bts"><button type="button" class="sb-bt2" data-a="mapa">Niveles</button><button type="button" class="sb-bt${G.extra ? '' : '2'}" data-a="otra">Intentar otra vez</button></div>${G.extra ? '<p class="sb-ayuda">La próxima vez tendrás 3 movimientos más.</p>' : ''}`);
+    caja.addEventListener('click', ev => {
+      const a = ev.target.dataset.a; if (!a) return; f.remove();
+      if (a === 'mas') { G.extra = true; G.fin = false; G.mov += 5; pintarDatos(); quieto = performance.now(); return; }   // una vez por intento
+      if (a === 'mapa') return mapa(); nuevoNivel(a === 'sig' ? G.n + 1 : G.n);
+    });
     f.append(caja); vista.querySelector('.sb-tab').append(f);
     if (gano) for (let i = 0; i < 50; i++) chispa(Math.random() * N, Math.random() * N, 1, COL[i % 6][1]);
   }
@@ -4696,7 +4713,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       <b class="sb-rg-cinta">★ Combinaciones avanzadas ★</b>
       <div class="sb-rg-av">${av.map(([a, b, t, d]) => `<div><span>${ic(a)}<i>+</i>${ic(b)}</span><b>${t}</b><p>${d}</p></div>`).join('')}</div>
       <p class="sb-rg-nota">Para combinar poderes, cambia de lugar dos que estén juntos (de cualquier color o tipo): cuenta como un solo movimiento. Si un poder alcanza a otro, también explota sin gastar movimientos.</p>
-      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Objetivos y estrellas</b><p>Cada nivel tiene un objetivo y movimientos limitados: recoger figuras, llegar a una puntuación, quitar la gelatina o romper obstáculos. Cumplirlo da 1 estrella; con más puntos ganas la 2.ª y la 3.ª. Los movimientos que te sobren dan puntos extra.</p></div>
+      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Puntuación</b><ul class="sb-rg-l"><li>Línea de 3: 60 · de 4: 100 · de 5 o más: 200 y más. En cascada cada vuelta suma 50 extra.</li><li>Cada poder al explotar: cohete 150, barril 200, rayo 250, bomba 300, estrella mágica 350; <strong>+60 por cada figura de más</strong> con la que lo hiciste.</li><li>Cada figura que revienta un poder vale <strong>30 a 45</strong> (en una línea normal cada figura vale unos 20); si juntas dos poderes, <strong>60 por figura</strong> más 500 de la combinación.</li></ul></div>
+      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Objetivos y estrellas</b><p>Cada nivel tiene un objetivo y movimientos limitados: recoger figuras, llegar a una puntuación, quitar la gelatina o romper obstáculos. Cumplirlo da 1 estrella; con más puntos ganas la 2.ª y la 3.ª. Los movimientos que te sobren dan puntos extra. Si te quedas sin movimientos puedes seguir con 5 más, y cada vez que pierdas un nivel la siguiente vez tendrás 3 movimientos más.</p></div>
       <div class="sb-rg-tarj"><b class="sb-rg-cinta">Obstáculos</b><p><b>Hielo:</b> se rompe con combinaciones de al lado o con poderes. <b>Cajas:</b> igual, pero aguantan dos golpes. <b>Cadenas:</b> la figura no se mueve hasta que una combinación o un poder rompa la cadena. <b>Gelatina:</b> se quita con combinaciones encima; la oscura necesita dos.</p></div>
       <b class="sb-rg-lema">¡Combina, explota y disfruta!</b>`;
     f.append(caja); f.addEventListener('click', ev => { if (ev.target === f || ev.target.closest('.sb-cerrar')) f.remove(); });
