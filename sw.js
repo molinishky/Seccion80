@@ -2,12 +2,25 @@
 // Se guarda: la página, meta.json, la cuenta cifrada y los archivos cifrados del trabajador (d/…) y las imágenes.
 // Con señal lenta (datos móviles) no se espera de más: si internet tarda, se usa la copia guardada y se renueva por detrás.
 // Los datos siguen cifrados con el IBM y PIN de cada quien; nadie más los puede abrir.
+// Sin internet funcionan la app y los juegos: al instalarse guarda de una vez todas las imágenes de la app y de los juegos,
+// las leyes, el tabulador, la letra y la librería de PDF (la lista la escribe armar.py; solo baja lo que no tenga ya).
 const CACHE = 's80-v3';
+const PRECACHE = ["an_poster.webp", "an_poster_hd.webp", "asist_dinero_cabeza.webp", "asist_dinero_cuerpo.webp", "asist_explica_cabeza.webp", "asist_explica_cuerpo.webp", "asist_lamenta_cabeza.webp", "asist_lamenta_cuerpo.webp", "asist_ok_cabeza.webp", "asist_ok_cuerpo.webp", "asist_piensa_cabeza.webp", "asist_piensa_cuerpo.webp", "asist_relaja_cabeza.webp", "asist_relaja_cuerpo.webp", "asist_saluda_cabeza.webp", "asist_saluda_cuerpo.webp", "asist_senala_cabeza.webp", "asist_senala_cuerpo.webp", "ba_card.webp", "ba_fondo.webp", "cm_globos.webp", "dm_card.webp", "dm_el.webp", "dm_ella.webp", "dm_fondo.webp", "escudo.png", "gu_card.webp", "gu_virgen.webp", "halloween.webp", "hw_banner.webp", "hw_fondo.webp", "icono-180.png", "icono-192.png", "icono-512.png", "jg_culebra.webp", "jg_estiba.webp", "jg_rintin.webp", "jg_sudoku.webp", "libros.json", "manifest.webmanifest", "nm_escudo.webp", "nm_fondo_claro.webp", "nm_fondo_oscuro.webp", "nv_card.webp", "nv_guirnalda.webp", "nv_poster.jpg", "plantilla_prestamo.pdf", "rb_logo.webp", "re_card.webp", "re_fondo.webp", "retrato.png", "rv_card.webp", "rv_fondo.webp", "rv_splash.webp", "sb_barril.webp", "sb_bomba.webp", "sb_cohete_h.webp", "sb_cohete_v.webp", "sb_corazon.webp", "sb_diamante.webp", "sb_estrella.webp", "sb_estrella_m.webp", "sb_flor.webp", "sb_jardin.webp", "sb_logo.webp", "sb_pay_baila.webp", "sb_pay_presenta.webp", "sb_pay_sentado.webp", "sb_pay_v.webp", "sb_payaso.webp", "sb_rayo.webp", "sb_reglas.webp", "sb_sol.webp", "sb_trebol.webp", "tabulador.json", "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap", "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"]; // armar.py · 6db81bf301
+const EXTERNOS = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)\//;
 self.addEventListener('install', e => {
   self.skipWaiting();
   // la primera vez la página se abrió antes de que esto existiera: se guarda de una vez
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all([['./', './'], ['meta.json', new URL('meta.json', self.registration.scope).pathname]]
-    .map(([u, k]) => fetch(u, { cache: 'no-store' }).then(r => r.ok && c.put(k, r)).catch(() => {})))));
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    const base = new URL(self.registration.scope).pathname;
+    await Promise.all([['./', './'], ['meta.json', base + 'meta.json']]
+      .map(([u, k]) => fetch(u, { cache: 'no-store' }).then(r => r.ok && c.put(k, r)).catch(() => {})));
+    // imágenes, leyes y juegos para usar sin internet: solo lo que falte (no gasta datos de nuevo)
+    for (const f of PRECACHE) {
+      const k = /^https?:/.test(f) ? f : base + f;
+      if (await c.match(k)) continue;
+      try { const r = await fetch(f, { mode: /^https?:/.test(f) ? 'cors' : 'same-origin' }); if (r.ok) await c.put(k, r); } catch (err) {}
+    }
+  }));
 });
 self.addEventListener('activate', e => {
   e.waitUntil((async () => {
@@ -23,11 +36,15 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (EXTERNOS.test(req.url)) {   // letra y librería de PDF: la copia guardada al instante (no cambian)
+    e.respondWith(caches.open(CACHE).then(async c => (await c.match(req.url)) || fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req.url, r.clone()); return r; }).catch(() => Response.error())));
+    return;
+  }
   if (url.origin !== location.origin) return;
   if (url.pathname.includes('/panel/')) return;                       // el panel de administración no se guarda aquí
   const esPagina = req.mode === 'navigate' || url.pathname.endsWith('/index.html');
   const esDato = /\/(version|datos|meta)\.json$/.test(url.pathname) || /\/d\/[^/]+\/[0-9a-f]+\.(bin|json)$/.test(url.pathname);
-  const esImagen = /\.(webp|png|jpe?g|svg|woff2?|ico)$/i.test(url.pathname);
+  const esImagen = /\.(webp|png|jpe?g|svg|woff2?|ico|pdf|webmanifest)$/i.test(url.pathname) || /\/(libros|tabulador)\.json$/.test(url.pathname);
   if (esPagina || esDato) {
     e.respondWith((async () => {
       const c = await caches.open(CACHE), clave = esPagina ? './' : url.pathname;   // sin ?v=…: una copia por archivo
