@@ -631,7 +631,7 @@ body.jugando .sdk:not(.est) .sdk-tab,body.jugando .sdk:not(.est) .sdk-zona-tab,b
 body.jugando .sdk:not(.est) .sdk-nums button{aspect-ratio:.72;font-size:24px}
 body.jugando .est .sdk-cab{margin-top:8px}
 .est-juego{max-width:460px!important}
-/* Sweet Blast */
+/* Rintin Blast */
 .sb{position:relative;border-radius:24px;padding:10px 10px 12px;overflow:hidden;background:url(sb_jardin.webp) center 30%/cover no-repeat,linear-gradient(180deg,#7CC7F5,#8ED36B);box-shadow:0 10px 30px rgba(0,30,80,.25);color:#3A1460;-webkit-user-select:none;user-select:none}
 .sb::before{display:none;content:"";position:absolute;left:-10%;right:-10%;top:4%;height:70px;background:radial-gradient(40px 18px at 20% 50%,#fff 98%,transparent),radial-gradient(55px 22px at 30% 40%,#fff 98%,transparent),radial-gradient(45px 18px at 75% 55%,#fff 98%,transparent),radial-gradient(60px 24px at 85% 40%,#fff 98%,transparent);opacity:.75;pointer-events:none}
 .sb>*{position:relative}
@@ -673,6 +673,18 @@ body.sbj .app{max-width:min(900px,100vw)}
 body.sbj .sb-datos,body.sbj .sb-obj,body.sbj .sb-cab{width:100%;max-width:680px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .sb-tab{width:100%}
 body.sbj .sb-obj{margin-top:8px}
+/* Rintin Blast horizontal (iPad girado y escritorio): datos a la izquierda, tablero a la derecha */
+body.sbj.sbh .app{max-width:min(1280px,100vw)}
+.sb.sb-h{display:grid!important;grid-template-columns:minmax(240px,28%) 1fr;grid-template-rows:auto auto auto auto 1fr;column-gap:18px;align-content:stretch}
+body.sbj .sb.sb-h .sb-cab,body.sbj .sb.sb-h .sb-datos,body.sbj .sb.sb-h .sb-obj{grid-column:1;max-width:none}
+.sb.sb-h .sb-cab{grid-row:1}
+.sb.sb-h .sb-datos{grid-row:2;grid-template-columns:1fr;gap:8px}
+.sb.sb-h .sb-obj{grid-row:3}
+.sb.sb-h .sb-lema{grid-column:1;grid-row:4;margin-bottom:0}
+.sb.sb-h .sb-tab{grid-column:2;grid-row:1/6;margin-top:0;align-items:center}
+.sb.sb-h .sb-princesa{left:14px;bottom:10px;height:min(210px,27vh)}
+@media (max-height:620px){.sb.sb-h .sb-datos{grid-template-columns:.8fr 1fr 1.3fr;gap:5px}.sb.sb-h .sb-dato span{font-size:10.5px;padding:2px 3px}.sb.sb-h .sb-logo{height:44px}.sb.sb-h .sb-princesa{height:min(150px,30vh)}}
+@media (max-height:480px){.sb.sb-h .sb-princesa{display:none}}
 .sb-cv{border-radius:18px;border:4px solid #fff;box-shadow:0 8px 20px rgba(20,30,90,.35);touch-action:none;background:#22307A}
 .sb-lema{text-align:center;font-weight:900;color:#6A1A90;margin-top:8px;font-size:14px;text-shadow:0 0 6px #fff,0 0 3px #fff,0 0 1px #fff}
 .sb-fin{position:absolute;inset:0;display:grid;place-items:center;background:rgba(40,20,80,.35);border-radius:18px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:3;animation:chEntra .3s ease}
@@ -4015,7 +4027,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202094046';
+const APP_VERSION = '20261202103103';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku: 3 toques al escudo de Inicio ================= */
 (() => {
@@ -4159,11 +4171,11 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       ['Sudoku', 'btn-pri sm', abrirSudoku],
       ['Estiba (bloques)', 'btn-pri sm', () => window.__abrirEstiba && window.__abrirEstiba()],
       ['Culebra', 'btn-pri sm', () => window.__abrirCulebra && window.__abrirCulebra()],
-      ['Sweet Blast', 'btn-pri sm', () => window.__abrirSB && window.__abrirSB()],
+      ['Rintin Blast', 'btn-pri sm', () => window.__abrirSB && window.__abrirSB()],
       ['Cancelar', 'link', null]]);
   }
 })();
-/* ================= Sweet Blast: junta 3 o más figuras (reglamento de la Sección 80) ================= */
+/* ================= Rintin Blast: junta 3 o más figuras (reglamento de la Sección 80) ================= */
 (() => {
   const N = 8, ALM = 's80_sb';
   const NOM = ['Corazón', 'Estrella', 'Diamante', 'Trébol', 'Flor', 'Sol'];
@@ -4485,7 +4497,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const r = window.devicePixelRatio || 1, z = Math.round(S * r), c = document.createElement('canvas'); c.width = c.height = z;
     const g = c.getContext('2d'), m = z / 2, R = z * .38, t = x.t;
     const im = x.p ? IMG[PODER_IMG[x.p]] : IMG[FIG[t]];
-    if (im) {   // diseño de las imágenes de Sweet Blast
+    if (im) {   // diseño de las imágenes de Rintin Blast
       let fuente = im;
       if (['ch', 'cv', 'barril', 'rayo'].includes(x.p) && t >= 0) {   // cohete, barril y rayo toman el color de la combinación que los creó
         const tc = document.createElement('canvas'); tc.width = im.width; tc.height = im.height; const q = tc.getContext('2d');
@@ -4648,7 +4660,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const av = [['cohete_h', 'cohete_v', 'Doble cohete', 'Fila y columna completas.'], ['cohete_h', 'barril', 'Cohete explosivo', 'Tres filas y tres columnas.'], ['bomba', 'cohete_h', 'Bomba + cohete', 'Las figuras de un tipo se vuelven cohetes y explotan.'],
       ['bomba', 'estrella_m', 'Bomba + estrella', 'Elimina dos tipos de figuras.'], ['estrella_m', 'barril', 'Estrella + barril', 'Un tipo completo y lo que está alrededor.'], ['bomba', 'rayo', 'Bomba + rayo', 'Las figuras de un tipo se vuelven rayos.'], ['estrella_m', 'estrella_m', 'Estrella + estrella', 'Limpia todas las figuras normales.']];
     caja.innerHTML = `<button type="button" class="sb-cerrar" aria-label="Cerrar">✕</button>
-      <div class="sb-rg-cab"><img class="sb-rg-logo" src="sb_logo.webp" alt="Sweet Blast"><img class="sb-rg-pj" src="sb_pay_presenta.webp" alt=""></div>
+      <div class="sb-rg-cab"><img class="sb-rg-logo" src="rb_logo.webp" alt="Rintin Blast"><img class="sb-rg-pj" src="sb_pay_presenta.webp" alt=""></div>
       <div class="sb-rg-tarj"><b class="sb-rg-cinta">Reglas del juego</b><ol class="sb-rg-l"><li>Une 3 o más figuras iguales en línea (horizontal o vertical) para eliminarlas.</li><li>Crea combinaciones especiales para lograr efectos aún más poderosos.</li><li>Completa los objetivos del nivel (puntos, piezas o tareas específicas).</li></ol></div>
       <b class="sb-rg-cinta">★ Figuras del juego ★</b>
       <div class="sb-rg-figs">${FIG.map((n, i) => `<div>${ic(n)}<span>${NOM[i]}</span></div>`).join('')}</div>
@@ -4665,8 +4677,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function construir() {
     const v = el('div', 'pad sdk sb');
-    v.innerHTML = `<img class="sb-princesa" src="sb_pay_v.webp" alt="" aria-hidden="true"><div class="sb-cab"><button type="button" class="sdk-salir" aria-label="Salir de Sweet Blast"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
-        <img class="sb-logo" src="sb_logo.webp" alt="Sweet Blast">
+    v.innerHTML = `<img class="sb-princesa" src="sb_pay_v.webp" alt="" aria-hidden="true"><div class="sb-cab"><button type="button" class="sdk-salir" aria-label="Salir de Rintin Blast"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <img class="sb-logo" src="rb_logo.webp" alt="Rintin Blast">
         <div class="sb-acc"><button type="button" data-x="mapa" aria-label="Niveles">☰</button><button type="button" data-x="reglas" aria-label="Reglas">?</button><button type="button" data-x="otra" aria-label="Reiniciar el nivel">↻</button></div></div>
       <div class="sb-datos">
         <div class="sb-dato"><span>Nivel</span><b class="sb-niv">1</b></div>
@@ -4674,7 +4686,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
         <div class="sb-dato sb-punt"><span>Puntuación</span><b class="sb-pts">0</b><div class="sb-est"><i>★</i><i>★</i><i>★</i></div><div class="sb-barra"><i></i></div></div>
       </div>
       <div class="sb-obj"><span class="sb-obj-t">Objetivo</span><div class="sb-obj-lista"></div></div>
-      <div class="sb-tab"><canvas class="sb-cv" aria-label="Tablero de Sweet Blast"></canvas></div>
+      <div class="sb-tab"><canvas class="sb-cv" aria-label="Tablero de Rintin Blast"></canvas></div>
       <p class="sb-lema">¡Combina, explota y disfruta!</p>`;
     cv = v.querySelector('.sb-cv'); cx = cv.getContext('2d');
     v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('home'); });
@@ -4695,13 +4707,21 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (!cv) return;
     const tab = vista.querySelector('.sb-tab'), sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
     tab.style.minHeight = '';
+    const h = innerWidth >= 700 && innerWidth > innerHeight * 1.15;   // pantalla horizontal: columnas
+    document.body.classList.toggle('sbh', h); vista.classList.toggle('sb-h', h);
+    if (h) {
+      const anchoH = tab.clientWidth, altoH = innerHeight - tab.getBoundingClientRect().top - sab - 40;
+      S = Math.floor(Math.min(anchoH, Math.max(200, altoH)) / N); piezas = {};
+      const rh = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * rh;
+      tab.style.minHeight = S * N + 'px'; return;
+    }
     const ancho = tab.clientWidth, top = tab.getBoundingClientRect().top + window.scrollY;
     const libre = window.innerHeight - top - sab - 34 - Math.min(150, window.innerHeight * .16);
     S = Math.floor(Math.min(ancho, Math.max(260, libre)) / N); piezas = {};
     const r = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * r;
     tab.style.minHeight = Math.max(S * N, libre) + 'px';
   }
-  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj'); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
+  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
   function abrirSB() {
     const base = $('#home-caja > .pad'); if (!base || SUB.home) return;
     document.body.classList.add('jugando', 'sbj');
@@ -4712,7 +4732,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (!bucle) bucle = requestAnimationFrame(paso);
     try { history.pushState({ s: 'home', sub: 1 }, ''); } catch (e) {}
   }
-  addEventListener('resize', () => { if (vista && vista.isConnected && G) { medir(); } });
+  addEventListener('resize', () => { if (vista && vista.isConnected && G) { medir(); setTimeout(() => { if (vista && vista.isConnected) medir(); }, 350); } });
   window.__abrirSB = abrirSB;
 })();
 /* ================= Culebra: la culebra que come cubos de azúcar (original de la Sección 80) ================= */
