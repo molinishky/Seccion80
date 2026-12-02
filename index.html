@@ -700,6 +700,8 @@ body.jugando .est .sdk-cab{margin-top:8px}
 .sb-oi-ico{width:24px;height:24px;border-radius:7px;display:inline-block}
 .sb-gel{background:rgba(255,120,190,.7);border:2px solid #FFC6E2}
 .sb-hie{background:linear-gradient(135deg,#E8F8FF,#8CC8F0);border:2px solid #fff;box-shadow:0 0 0 1px #8CC8F0}
+.sb-caj{background:linear-gradient(45deg,transparent 44%,#5A3512 44% 56%,transparent 56%),linear-gradient(-45deg,transparent 44%,#5A3512 44% 56%,transparent 56%),#B07A3A;border:2px solid #5A3512}
+.sb-cad{border-radius:50%;background:radial-gradient(circle at 35% 50%,transparent 4px,#9AA5B1 4.5px 7px,transparent 7.5px),radial-gradient(circle at 68% 50%,transparent 4px,#6E7884 4.5px 7px,transparent 7.5px)}
 .sb-tab{position:relative;display:flex;justify-content:center;align-items:center;margin-top:8px}
 body.sbj .app{max-width:min(900px,100vw)}
 body.sbj .sb-datos,body.sbj .sb-obj,body.sbj .sb-cab{width:100%;max-width:680px;margin-left:auto;margin-right:auto;box-sizing:border-box}
@@ -4104,7 +4106,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202163635';
+const APP_VERSION = '20261202165252';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -4286,7 +4288,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function nuevoNivel(n) {
     const L = definir(n), ayuda = Math.min(9, 3 * ((leer().fal || {})[n] || 0));   // cada vez que pierdes el nivel te da 3 movimientos más (hasta 9)
-    G = { n, L, mov: L.mov + ayuda, ayuda, pts: 0, fin: false, combo: 0, prog: {}, g: [], fx: [], extra: false };
+    G = { n, L, mov: L.mov + ayuda, ayuda, pts: 0, fin: false, combo: 0, prog: {}, rotas: {}, g: [], fx: [], extra: false };
     for (let r = 0; r < N; r++) { G.g.push([]); G.fx.push([]); for (let c = 0; c < N; c++) { G.g[r].push(null); G.fx[r].push({ jel: 0, blk: null }); } }
     L.jel.forEach(([r, c, v]) => { G.fx[r][c].jel = v; });
     L.hielo.forEach(([r, c]) => { G.fx[r][c].blk = { k: 'hielo', hp: 1 }; });
@@ -4420,26 +4422,27 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   // golpe a casillas: rompe obstáculos, quita figuras y dispara los poderes que alcanza (reacción en cadena)
   async function golpear(hits, porCombinacion, nuevos = [], vIni = 10) {
     // cada casilla lleva lo que vale su figura: [fila, columna, puntos]; las de una línea normal ya se pagaron en cascada()
-    const g = G.g, quitar = new Set(), cola = hits.map(h => [h[0], h[1], h[2] != null ? h[2] : (porCombinacion ? 0 : vIni)]), visto = new Set(), adyacentes = new Set();
+    // el 4º dato dice si a esa casilla la alcanzó una explosión (rompe hielo, cajas y cadenas aunque venga de una línea normal)
+    const g = G.g, quitar = new Set(), cola = hits.map(h => [h[0], h[1], h[2] != null ? h[2] : (porCombinacion ? 0 : vIni), !porCombinacion || h[2] != null]), visto = new Set(), adyacentes = new Set();
     let ptsFig = 0, donde = null;
     const conservar = new Set(nuevos.map(([[r, c]]) => r * N + c));
     while (cola.length) {
-      const [r, c, v] = cola.shift(), k = r * N + c; if (!dentro(r, c) || visto.has(k)) continue; visto.add(k);
+      const [r, c, v, exp] = cola.shift(), k = r * N + c; if (!dentro(r, c) || visto.has(k)) continue; visto.add(k);
       const f = G.fx[r][c], x = g[r][c];
-      if (f.blk) { if (!porCombinacion) danar(r, c); continue; }
+      if (f.blk) { if (exp) danar(r, c); continue; }
       if (!x) continue;
-      if (x.lock) { x.lock = false; chispa(r, c, 7, '#9AA5B1'); continue; }   // la cadena se rompe y la figura se queda
+      if (x.lock) { x.lock = false; G.rotas.cad = (G.rotas.cad || 0) + 1; chispa(r, c, 7, '#9AA5B1'); sumar(30, c, r, false); continue; }   // la cadena se rompe (cuenta y da puntos) y la figura se queda
       if (conservar.has(k)) continue;
       quitar.add(k); ptsFig += v;
-      if (porCombinacion) [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b]) => { if (dentro(r + a, c + b) && G.fx[r + a][c + b].blk) adyacentes.add((r + a) * N + c + b); });
+      if (porCombinacion && !exp) [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b]) => { if (dentro(r + a, c + b) && G.fx[r + a][c + b].blk) adyacentes.add((r + a) * N + c + b); });
       if (x.p && !x.hecho) {
-        x.hecho = true; const tp = x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p, vp = PFIG[tp], tag = L => L.map(([i, j]) => [i, j, vp]);
+        x.hecho = true; const tp = x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p, vp = PFIG[tp], tag = L => L.map(([i, j]) => [i, j, vp, true]);
         sumar(valorPoder(tp, x.n), c, r); if (!donde) donde = [r, c];
         if (x.p === 'ch') { cola.push(...tag(fila(r))); efectos.push({ k: 'fila', r, v: 1, cohete: 1 }); }
         if (x.p === 'cv') { cola.push(...tag(col(c))); efectos.push({ k: 'col', c, v: 1, cohete: 1 }); }
         if (x.p === 'rayo') { cola.push(...tag(fila(r)), ...tag(col(c))); efectos.push({ k: 'fila', r, v: 1 }, { k: 'col', c, v: 1 }); }
         if (x.p === 'barril') { cola.push(...tag(area(r, c, 1))); efectos.push({ k: 'anillo', x: c, y: r, rad: 1.6, v: 1 }); }
-        if (x.p === 'bomba' || x.p === 'estrella') { const t = x.p === 'estrella' ? x.t : masComun(); todos(t).forEach(p => { cola.push([p[0], p[1], vp]); efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); }); }
+        if (x.p === 'bomba' || x.p === 'estrella') { const t = x.p === 'estrella' ? x.t : masComun(); todos(t).forEach(p => { cola.push([p[0], p[1], vp, true]); efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); }); }
       }
     }
     adyacentes.forEach(k => danar(Math.floor(k / N), k % N));
@@ -4456,7 +4459,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   function danar(r, c) {
     const b = G.fx[r][c].blk; if (!b) return; b.hp--; b.golpe = 1;
     chispa(r, c, 8, b.k === 'hielo' ? '#CFEFFF' : '#B07A3A');
-    if (b.hp <= 0) { G.fx[r][c].blk = null; sumar(40, c, r, false); }
+    if (b.k === 'caja' && b.hp > 0) sumar(20, c, r, false);
+    if (b.hp <= 0) { G.fx[r][c].blk = null; G.rotas[b.k] = (G.rotas[b.k] || 0) + 1; sumar(b.k === 'caja' ? 60 : 40, c, r, false); }
   }
   async function cascada(movidos) {
     for (;;) {
@@ -4711,7 +4715,13 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (L.tipo === 'recoger') Object.keys(L.need).forEach(t => item(icono(+t, 26), Math.max(0, L.need[t] - G.prog[t]), G.prog[t] >= L.need[t]));
     else if (L.tipo === 'puntos') item(el('span', 'sb-oi-t', 'Puntos'), L.meta.toLocaleString('es-MX'), G.pts >= L.meta);
     else if (L.tipo === 'gelatina') item(el('span', 'sb-oi-ico sb-gel'), restante(), !restante());
-    else item(el('span', 'sb-oi-ico sb-hie'), restante(), !restante());
+    else {   // hielo, cajas y cadenas: cada uno con su cuenta
+      const q = k => G.fx.flat().filter(f => f.blk && f.blk.k === k).length, cad = G.g.flat().filter(x => x && x.lock).length;
+      const hay = { hielo: L.hielo.length, caja: L.caja.length, cad: L.cad.length };
+      if (hay.hielo) item(el('span', 'sb-oi-ico sb-hie'), q('hielo'), !q('hielo'));
+      if (hay.caja) item(el('span', 'sb-oi-ico sb-caj'), q('caja'), !q('caja'));
+      if (hay.cad) item(el('span', 'sb-oi-ico sb-cad'), cad, !cad);
+    }
     const lbl = { recoger: 'Recoge', puntos: 'Llega a', gelatina: 'Quita la gelatina', obst: 'Rompe hielo, cajas y cadenas' }[L.tipo];
     vista.querySelector('.sb-obj-t').textContent = 'Objetivo · ' + lbl;
   }
@@ -4741,7 +4751,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       <b class="sb-rg-cinta">★ Combinaciones avanzadas ★</b>
       <div class="sb-rg-av">${av.map(([a, b, t, d]) => `<div><span>${ic(a)}<i>+</i>${ic(b)}</span><b>${t}</b><p>${d}</p></div>`).join('')}</div>
       <p class="sb-rg-nota">Para combinar poderes, cambia de lugar dos que estén juntos (de cualquier color o tipo): cuenta como un solo movimiento. Si un poder alcanza a otro, también explota sin gastar movimientos.</p>
-      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Puntuación</b><ul class="sb-rg-l"><li>Línea de 3: 60 · de 4: 100 · de 5 o más: 200 y más. En cascada cada vuelta suma 50 extra.</li><li>Cada poder al explotar: cohete 150, barril 200, rayo 250, bomba 300, estrella mágica 350; <strong>+60 por cada figura de más</strong> con la que lo hiciste.</li><li>Cada figura que revienta un poder vale <strong>30 a 45</strong> (en una línea normal cada figura vale unos 20); si juntas dos poderes, <strong>60 por figura</strong> más 500 de la combinación.</li></ul></div>
+      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Puntuación</b><ul class="sb-rg-l"><li>Línea de 3: 60 · de 4: 100 · de 5 o más: 200 y más. En cascada cada vuelta suma 50 extra.</li><li>Cada poder al explotar: cohete 150, barril 200, rayo 250, bomba 300, estrella mágica 350; <strong>+60 por cada figura de más</strong> con la que lo hiciste.</li><li>Cada figura que revienta un poder vale <strong>30 a 45</strong> (en una línea normal cada figura vale unos 20); si juntas dos poderes, <strong>60 por figura</strong> más 500 de la combinación.</li><li>Todas las figuras que truenan cuentan para el objetivo, también las de las explosiones. Hielo 40, caja 20 por golpe y 60 al romperse, cadena 30; las explosiones los rompen aunque vengan de una línea normal.</li></ul></div>
       <div class="sb-rg-tarj"><b class="sb-rg-cinta">Objetivos y estrellas</b><p>Cada nivel tiene un objetivo y movimientos limitados: recoger figuras, llegar a una puntuación, quitar la gelatina o romper obstáculos. Cumplirlo da 1 estrella; con más puntos ganas la 2.ª y la 3.ª. Los movimientos que te sobren dan puntos extra. Si te quedas sin movimientos puedes seguir con 5 más, y cada vez que pierdas un nivel la siguiente vez tendrás 3 movimientos más.</p></div>
       <div class="sb-rg-tarj"><b class="sb-rg-cinta">Obstáculos</b><p><b>Hielo:</b> se rompe con combinaciones de al lado o con poderes. <b>Cajas:</b> igual, pero aguantan dos golpes. <b>Cadenas:</b> la figura no se mueve hasta que una combinación o un poder rompa la cadena. <b>Gelatina:</b> se quita con combinaciones encima; la oscura necesita dos.</p></div>
       <b class="sb-rg-lema">¡Combina, explota y disfruta!</b>`;
