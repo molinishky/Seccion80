@@ -2,7 +2,7 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: deep-blue; icon-glyph: id-card;
 /**
- * SECCIÓN 80 · Widget para iPhone (Scriptable) · versión 2
+ * SECCIÓN 80 · Widget para iPhone (Scriptable) · versión 4
  *
  * Chico   → tu neto de la semana, comparación y gráfica de las últimas semanas.
  * Mediano → neto con gráfica de 8 semanas, fondo de ahorro y préstamos.
@@ -24,7 +24,7 @@
 
 const APP = 'https://molinishky.github.io/Seccion80/';
 const LLAVE = 's80_widget_cuenta';
-const VERSION_WIDGET = 3;               // sube este número al publicar cambios: el widget se actualiza solo
+const VERSION_WIDGET = 4;               // sube este número al publicar cambios: el widget se actualiza solo
 const SEMANAS = 8;                       // semanas en la gráfica
 const fm = FileManager.local();
 const DIR = fm.joinPath(fm.documentsDirectory(), 'seccion80');
@@ -86,10 +86,14 @@ var fin = o => completion(JSON.stringify(o));
     const te = new TextEncoder(), td = new TextDecoder();
     const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
     const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-    const D = await (await fetch('datos.json?v=' + Date.now(), { cache: 'no-store' })).json();
+    // solo lo pequeño: meta.json (unos KB) y el archivo cifrado de esta cuenta (d/c/<id>.json, ~2 KB).
+    // Antes bajaba datos.json completo (1.6 MB): en el widget iOS se quedaba sin memoria o sin tiempo y no se actualizaba.
+    const D = await (await fetch('meta.json?v=' + Date.now(), { cache: 'no-store' })).json();
     const id = hex(await crypto.subtle.digest('SHA-256', te.encode('fondo-id:v1:' + socio))).slice(0, 40);
-    const blob = D.cuentas[id];
-    if (!blob) return fin({ error: 'ibm' });
+    const rc = await fetch('d/c/' + id + '.json?v=' + ((D.meta && D.meta.version) || Date.now()), { cache: 'no-store' });
+    if (rc.status === 404) return fin({ error: 'ibm' });
+    if (!rc.ok) return fin({ error: 'red', msg: 'http ' + rc.status });
+    const blob = await rc.json();
     const base = await crypto.subtle.importKey('raw', te.encode(socio + ':' + pin), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(blob.s), iterations: blob.n || 210000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
     let u;
@@ -121,14 +125,28 @@ var fin = o => completion(JSON.stringify(o));
 })(__SOCIO__, __PIN__, __N__);
 0;`;
 
-async function actualizar(c) {
-  const wv = new WebView();
-  await wv.loadURL(APP + 'version.json?t=' + Date.now());
-  const js = DESCIFRAR.replace('__SOCIO__', JSON.stringify(c.socio)).replace('__PIN__', JSON.stringify(c.pin)).replace('__N__', String(SEMANAS));
-  let r = await wv.evaluateJavaScript(js, true);
-  if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { error: 'red' }; } }
+async function actualizar(c, intentos = 2) {
+  let r = null;
+  for (let i = 0; i < intentos; i++) {
+    try {
+      const wv = new WebView();
+      await wv.loadURL(APP + 'version.json?t=' + Date.now());
+      const js = DESCIFRAR.replace('__SOCIO__', JSON.stringify(c.socio)).replace('__PIN__', JSON.stringify(c.pin)).replace('__N__', String(SEMANAS));
+      r = await wv.evaluateJavaScript(js, true);
+      if (typeof r === 'string') { try { r = JSON.parse(r); } catch (e) { r = { error: 'red' }; } }
+    } catch (e) { r = { error: 'red', msg: String(e) }; }
+    if (r && r.error !== 'red') break;            // IBM o PIN mal: no tiene caso reintentar
+  }
   if (r && !r.error) fm.writeString(CACHE, JSON.stringify(r));
   return r;
+}
+// cuándo se leyeron los datos (se ve en el widget para saber si está al día)
+function hora(iso) {
+  try {
+    const d = new Date(iso), hoy = new Date(), f = new DateFormatter();
+    f.dateFormat = d.toDateString() === hoy.toDateString() ? "'hoy' h:mm a" : "d MMM h:mm a"; f.locale = 'es_MX';
+    return f.string(d).replace('a. m.', 'am').replace('p. m.', 'pm');
+  } catch (e) { return ''; }
 }
 
 async function escudo() {
@@ -204,6 +222,7 @@ async function encabezado(w, R, fam) {
     const d = h.addStack(); d.layoutVertically();
     const a = d.addStack(); a.addSpacer(); texto(a, 'IBM ' + corto(R.socio), 11, C.tx, 'bold');
     const b = d.addStack(); b.addSpacer(); texto(b, `Semana ${R.semana}`, 10, C.mu, 'semibold');
+    if (fam === 'medium' && R.leido) { const z = d.addStack(); z.addSpacer(); texto(z, (R.viejo ? '⚠︎ ' : '') + hora(R.leido), 8.5, R.viejo ? C.ambar : C.mu, 'semibold'); }
   }
 }
 function chip(st, txt, color) {
@@ -226,8 +245,10 @@ function tarjeta(st, titulo, valor, color, nota) {
 }
 const deuda = R => (R.prestamos || []).reduce((a, p) => a + (p.saldo > 0.005 ? p.saldo : 0), 0);
 const conDeuda = R => (R.prestamos || []).filter(p => p.saldo > 0.005).length;
-function pie(w) {
-  const f = w.addStack(); f.addSpacer(); texto(f, 'Toca para abrir la app ›', 9, C.azul, 'semibold');
+function pie(w, R) {
+  const f = w.addStack(); f.centerAlignContent();
+  if (R && R.leido) texto(f, (R.viejo ? 'Sin conexión · datos de ' : 'Actualizado ') + hora(R.leido), 9, R.viejo ? C.ambar : C.mu, 'semibold');
+  f.addSpacer(); texto(f, 'Toca para abrir la app ›', 9, C.azul, 'semibold');
 }
 
 // ================= armado por tamaño =================
@@ -235,7 +256,7 @@ async function armar(R, fam) {
   const w = new ListWidget();
   // al tocarlo: corre este script (actualiza los datos) y luego abre la app
   { const u = URLScheme.forRunningScript(); w.url = u + (u.includes('?') ? '&' : '?') + 'abrir=1'; }
-  w.refreshAfterDate = new Date(Date.now() + 12 * 3600 * 1000);   // cada 12 horas
+  w.refreshAfterDate = new Date(Date.now() + 3 * 3600 * 1000);   // cada 3 horas (iOS decide el momento exacto)
   const g = new LinearGradient(); g.colors = [C.fondo1, C.fondo2]; g.locations = [0, 1]; w.backgroundGradient = g;
 
   // Pantalla bloqueada
@@ -269,6 +290,7 @@ async function armar(R, fam) {
     w.addSpacer(3); variacion(w, R);
     w.addSpacer();
     const im = w.addImage(graficaNeto(serie.slice(-6), 128, 34, { montos: 'no', etiquetas: false })); im.imageSize = new Size(128, 34);
+    if (R.leido) { w.addSpacer(2); texto(w, (R.viejo ? '⚠︎ ' : '') + hora(R.leido), 8, R.viejo ? C.ambar : C.mu, 'semibold'); }
     return w;
   }
 
@@ -337,7 +359,7 @@ async function armar(R, fam) {
     w.addSpacer(6);
   });
   w.addSpacer();
-  pie(w);
+  pie(w, R);
   return w;
 }
 
@@ -364,8 +386,9 @@ const ABRIR = !!(args.queryParameters && args.queryParameters.abrir);
 const NUEVO = await autoActualizar();
 if (config.runsInWidget || config.runsInAccessoryWidget) {
   if (c) { try { R = await actualizar(c); } catch (e) { R = null; } }
-  if (!R || R.error === 'red') R = leer() || R;   // sin red: muestra lo último que se leyó
+  if (!R || R.error === 'red') { const v = leer(); if (v) { R = v; R.viejo = true; } }   // sin red: muestra lo último que se leyó, marcado
   const W = await armar(R, fam);
+  if (R && R.viejo) W.refreshAfterDate = new Date(Date.now() + 20 * 60 * 1000);   // si no pudo leer, vuelve a intentar en 20 min
   if (NUEVO) W.refreshAfterDate = new Date(Date.now() + 60 * 1000);   // se redibuja pronto ya con la versión nueva
   Script.setWidget(W);
 } else if (ABRIR && c) {
