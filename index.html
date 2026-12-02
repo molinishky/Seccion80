@@ -570,6 +570,15 @@ html.dm .deco .dm-deco{display:block;left:50%;right:auto;transform:translateX(-5
 #juegos-caja>.sub-det{margin:0}
 #juegos-caja>.sub-base.debajo-sub{left:0;right:0}
 body.jugando #s-juegos>.top{display:none!important}
+/* juegos a pantalla completa: el juego ocupa toda la pantalla fija y la página de atrás no se mueve */
+html:has(body.jugando),body.jugando{overflow:hidden;height:100%;overscroll-behavior:none}
+body.jugando .scr{will-change:auto}
+body.jugando #juegos-caja>.sub-det{position:fixed;inset:0;z-index:40;margin:0;box-sizing:border-box;padding:calc(var(--sat) + 10px) 16px calc(var(--sab) + 10px);overflow-y:auto;overscroll-behavior:contain;max-width:none}
+body.jugando #juegos-caja>.sub-det:not(.sb){background:transparent}
+body.jugando #s-juegos>.franjas{display:none}
+body.jugando #juegos-caja>.sdk:not(.est){min-height:0}
+body.jugando #juegos-caja>.sb{padding:calc(var(--sat) + 10px) 10px calc(var(--sab) + 12px);border-radius:0;box-shadow:none;min-height:0}
+@media (min-width:700px){body.jugando #juegos-caja>.sub-det:not(.sb){padding-left:max(16px,calc(50% - 280px));padding-right:max(16px,calc(50% - 280px))}}
 /* Juegos: recuadro largo en Inicio y recuadros 1x1 con vista previa del juego */
 .tarjeta.larga{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;gap:12px}
 .tarjeta.larga .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -694,7 +703,7 @@ body.sbj .sb-datos,body.sbj .sb-obj,body.sbj .sb-cab{width:100%;max-width:680px;
 body.sbj .sb-obj{margin-top:8px}
 /* Rintin Blast horizontal (iPad girado y escritorio): datos a la izquierda, tablero a la derecha */
 body.sbj.sbh .app{max-width:min(1280px,100vw)}
-.sb.sb-h{display:grid!important;grid-template-columns:minmax(240px,28%) 1fr;grid-template-rows:auto auto auto auto 1fr;column-gap:18px;align-content:stretch}
+.sb.sb-h{display:grid!important;grid-template-columns:minmax(240px,28%) 1fr;grid-template-rows:max-content max-content max-content max-content 1fr;column-gap:18px;align-content:stretch}
 body.sbj .sb.sb-h .sb-cab,body.sbj .sb.sb-h .sb-datos,body.sbj .sb.sb-h .sb-obj{grid-column:1;max-width:none}
 .sb.sb-h .sb-cab{grid-row:1}
 .sb.sb-h .sb-datos{grid-row:2;grid-template-columns:1fr;gap:8px}
@@ -4076,7 +4085,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202141139';
+const APP_VERSION = '20261202162847';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
