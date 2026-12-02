@@ -576,6 +576,7 @@ body.jugando .scr{will-change:auto}
 body.jugando #juegos-caja>.sub-det{position:fixed;inset:0;z-index:40;margin:0;box-sizing:border-box;padding:calc(var(--sat) + 10px) 16px calc(var(--sab) + 10px);overflow-y:auto;overscroll-behavior:contain;max-width:none}
 body.jugando #juegos-caja>.sub-det:not(.sb){background:transparent}
 body.jugando #s-juegos>.franjas{display:none}
+body.jugando #juegos-caja>.sdk>*{flex-shrink:0}
 body.jugando #juegos-caja>.sdk:not(.est){min-height:0}
 body.jugando #juegos-caja>.sb{padding:calc(var(--sat) + 10px) 10px calc(var(--sab) + 12px);border-radius:0;box-shadow:none;min-height:0}
 @media (min-width:700px){body.jugando #juegos-caja>.sub-det:not(.sb){padding-left:max(16px,calc(50% - 280px));padding-right:max(16px,calc(50% - 280px))}}
@@ -2846,6 +2847,14 @@ function cajaPrestamo(x, pn, i) {
 /* ----- Subpáginas: una página "doble" dentro de una sección (p. ej. Préstamos → abonos).
    SUB[pantalla] = { base, det }: deslizar a la derecha, la flecha de arriba y el botón atrás regresan a la base. */
 const SUB = {};
+// color de la barra de la hora (iPhone/Android): un juego puede pintarla de su fondo; null regresa el de la app
+let BARRA0 = null;
+function colorBarra(c) {
+  const ms = [...document.querySelectorAll('meta[name="theme-color"]')];
+  if (c && !BARRA0) BARRA0 = ms.map(m => m.content);          // el color que tenía (puede cambiar con la temporada)
+  if (!c && !BARRA0) return;
+  ms.forEach((m, i) => { m.content = c || BARRA0[i]; }); if (!c) BARRA0 = null;
+}
 function abrirSub(pantalla, base, det) {
   cerrarSub(pantalla, true);
   base.classList.add('sub-base'); base.hidden = true; base.after(det); det.hidden = false; det.classList.add('sub-det');
@@ -4085,7 +4094,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202162847';
+const APP_VERSION = '20261202163203';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -4775,10 +4784,10 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const r = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * r;
     tab.style.minHeight = Math.max(S * N, libre) + 'px';
   }
-  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
+  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); colorBarra(null); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
   function abrirSB() {
     const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
-    document.body.classList.add('jugando', 'sbj');
+    document.body.classList.add('jugando', 'sbj'); colorBarra('#9DBBD0');   // la barra de la hora del color del cielo del jardín
     vista = construir(); abrirSub('juegos', base, vista);
     anim = false; sel = null; pista = null; chispas = []; texto = []; efectos = []; G = null;
     const d = leer();
