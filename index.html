@@ -570,19 +570,19 @@ html.dm .deco .dm-deco{display:block;left:50%;right:auto;transform:translateX(-5
 #juegos-caja>.sub-det{margin:0}
 #juegos-caja>.sub-base.debajo-sub{left:0;right:0}
 body.jugando #s-juegos>.top{display:none!important}
-/* Juegos: recuadro largo en Inicio y recuadros 1x1 con imagen retro */
+/* Juegos: recuadro largo en Inicio y recuadros 1x1 con vista previa del juego */
 .tarjeta.larga{grid-column:1/-1;flex-direction:row;align-items:center;min-height:0;gap:12px}
 .tarjeta.larga .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .tarjeta.larga .ch{margin-top:0;flex:none}
 .jg-circ{background:linear-gradient(135deg,#7A2BC2,#E0287A);flex:none}
 .jg-minis{display:flex;gap:4px;flex:none}
-.jg-minis img{width:30px;height:30px;border-radius:6px;image-rendering:pixelated;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.jg-minis img{width:30px;height:30px;border-radius:7px;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 @media (max-width:380px){.jg-minis img:nth-child(n+3){display:none}}
 .jg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
 .jg-t{min-height:0;gap:8px;padding:12px}
-.jg-img{width:100%;aspect-ratio:1;border-radius:12px;image-rendering:pixelated;image-rendering:crisp-edges;display:block;box-shadow:0 4px 0 rgba(0,0,0,.18),0 0 0 3px #111 inset;background:#111}
-.jg-t b{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;text-transform:uppercase;letter-spacing:.5px;font-size:15px}
-.jg-t:active .jg-img{transform:translateY(2px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.jg-img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block;border:1px solid var(--ln2);box-shadow:0 4px 12px rgba(0,30,80,.12);background:#fff}
+.jg-t b{font-size:16px}
+.jg-t:active .jg-img{transform:scale(.98)}
 .jg-nota{text-align:center;font-size:12.5px;color:var(--mu);margin:16px 0 8px}
 @media (min-width:700px){.jg-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .sdk-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
@@ -1308,7 +1308,7 @@ html{overscroll-behavior:none}
       <button class="tarjeta larga" data-go="juegos">
         <span class="circ jg-circ" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.5l-.9 3.8a2.6 2.6 0 0 1-4.6 1L14.5 16h-5l-1.4 2.3a2.6 2.6 0 0 1-4.6-1l-.9-3.8A4.5 4.5 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11" r=".6" fill="#fff"/><circle cx="17.5" cy="13" r=".6" fill="#fff"/></svg></span>
         <span class="tx"><b>Juegos</b><span class="sub">4 juegos para pasar el rato</span></span>
-        <span class="jg-minis" aria-hidden="true"><img src="jg_sudoku.png" alt=""><img src="jg_estiba.png" alt=""><img src="jg_culebra.png" alt=""><img src="jg_rintin.png" alt=""></span>
+        <span class="jg-minis" aria-hidden="true"><img src="jg_sudoku.webp" alt=""><img src="jg_estiba.webp" alt=""><img src="jg_culebra.webp" alt=""><img src="jg_rintin.webp" alt=""></span>
         <svg class="ch" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
       </button>
     </div>
@@ -1327,10 +1327,10 @@ html{overscroll-behavior:none}
   <div id="juegos-caja">
   <div class="pad">
     <div class="jg-grid">
-      <button type="button" class="tarjeta jg-t" data-juego="sudoku"><img src="jg_sudoku.png" alt="" class="jg-img"><b>Sudoku</b><span class="sub">Números del 1 al 9</span></button>
-      <button type="button" class="tarjeta jg-t" data-juego="estiba"><img src="jg_estiba.png" alt="" class="jg-img"><b>Estiba</b><span class="sub">Acomoda los bloques</span></button>
-      <button type="button" class="tarjeta jg-t" data-juego="culebra"><img src="jg_culebra.png" alt="" class="jg-img"><b>Culebra</b><span class="sub">Come los cubos de azúcar</span></button>
-      <button type="button" class="tarjeta jg-t" data-juego="rintin"><img src="jg_rintin.png" alt="" class="jg-img"><b>Rintin Blast</b><span class="sub">Junta 3 o más figuras</span></button>
+      <button type="button" class="tarjeta jg-t" data-juego="sudoku"><img src="jg_sudoku.webp" alt="" class="jg-img"><b>Sudoku</b><span class="sub">Números del 1 al 9</span></button>
+      <button type="button" class="tarjeta jg-t" data-juego="estiba"><img src="jg_estiba.webp" alt="" class="jg-img"><b>Estiba</b><span class="sub">Acomoda los bloques</span></button>
+      <button type="button" class="tarjeta jg-t" data-juego="culebra"><img src="jg_culebra.webp" alt="" class="jg-img"><b>Culebra</b><span class="sub">Come los cubos de azúcar</span></button>
+      <button type="button" class="tarjeta jg-t" data-juego="rintin"><img src="jg_rintin.webp" alt="" class="jg-img"><b>Rintin Blast</b><span class="sub">Junta 3 o más figuras</span></button>
     </div>
     <p class="jg-nota">Tus récords se guardan solo en este teléfono.</p>
   </div>
@@ -4074,7 +4074,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202114442';
+const APP_VERSION = '20261202115117';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5115,7 +5115,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   });
   window.__abrirEstiba = abrirEstiba;
 })();
-/* ================= Juegos: recuadros 1x1 con imagen retro; cada juego se abre dentro de esta sección ================= */
+/* ================= Juegos: recuadros 1x1 con vista previa; cada juego se abre dentro de esta sección ================= */
 document.querySelector('#s-juegos .jg-grid').addEventListener('click', e => {
   const b = e.target.closest('[data-juego]'); if (!b || SUB.juegos) return; vibrar();
   const f = { sudoku: window.__abrirSudoku, estiba: window.__abrirEstiba, culebra: window.__abrirCulebra, rintin: window.__abrirSB }[b.dataset.juego];
