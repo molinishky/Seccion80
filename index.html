@@ -630,6 +630,15 @@ body.jugando .sdk:not(.est) .sdk-tab,body.jugando .sdk:not(.est) .sdk-zona-tab,b
 body.jugando .sdk:not(.est) .sdk-nums button{aspect-ratio:.72;font-size:24px}
 body.jugando .est .sdk-cab{margin-top:8px}
 .est-juego{max-width:460px!important}
+.dz-prog{display:flex;align-items:center;gap:10px;margin:2px 2px 10px}
+.dz-barra{flex:1;height:10px;border-radius:6px;background:var(--g-bg);border:1px solid var(--g-borde);overflow:hidden}
+.dz-barra i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#F2C200,#F57C00,#E53935);transition:width .4s ease}
+.dz-meta{font-size:12.5px;font-weight:700;color:var(--mu);white-space:nowrap}
+.dz .est-zona{display:flex;justify-content:center}
+.dz-cv{border-radius:16px;background:var(--g-bg);border:1px solid var(--g-borde);backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur);touch-action:none}
+.dz-ayuda{font-size:12px;color:var(--mu);text-align:center;margin-top:10px;line-height:1.35}
+.dz-pocos b{color:var(--rojo);animation:dzLat .8s ease-in-out infinite}
+@keyframes dzLat{50%{transform:scale(1.15)}}
 .cul-lado{grid-template-columns:repeat(3,1fr)}
 .cul-ctrl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 16px);width:calc(100% - 32px);z-index:12;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:440px;user-select:none;-webkit-user-select:none;touch-action:none}
 .cul-ctrl button{height:64px;border-radius:16px;border:1px solid var(--g-borde);background:var(--g-bg);backdrop-filter:var(--g-blur);-webkit-backdrop-filter:var(--g-blur);color:var(--azul);display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -3924,7 +3933,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261201111034';
+const APP_VERSION = '20261202003139';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku: 3 toques al escudo de Inicio ================= */
 (() => {
@@ -4065,23 +4074,283 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       ['Sudoku', 'btn-pri sm', abrirSudoku],
       ['Estiba (bloques)', 'btn-pri sm', () => window.__abrirEstiba && window.__abrirEstiba()],
       ['Culebra', 'btn-pri sm', () => window.__abrirCulebra && window.__abrirCulebra()],
+      ['Truena Dulces', 'btn-pri sm', () => window.__abrirDulce && window.__abrirDulce()],
       ['Cancelar', 'link', null]]);
   }
 })();
+/* ================= Truena Dulces: junta 3 o más dulces iguales (original de la Sección 80) ================= */
+(() => {
+  const N = 8, TIPOS = 6, ALM = 's80_dulce', REC = 's80_dulce_rec';
+  // colores de cada dulce: [claro, base, oscuro]
+  const COL = [['#FF8A8A', '#E53935', '#9E1B1B'], ['#FFC37A', '#F57C00', '#A84F00'], ['#FFF08A', '#F2C200', '#A88400'],
+    ['#9BE89E', '#2E9E4A', '#1A6B2E'], ['#8CCBFF', '#1E7FD8', '#0E4E8E'], ['#D7A6FF', '#8E44D6', '#5A2192']];
+  let G = null, vista = null, cv = null, cx = null, S = 40, bucle = null, anim = false, sel = null, piezas = {}, chispas = [], texto = [];
+  const leerRec = () => { try { return +localStorage.getItem(REC) || 0; } catch (e) { return 0; } };
+  const salvar = () => { try { localStorage.setItem(ALM, JSON.stringify({ niv: G.niv, mejor: G.mejor })); } catch (e) {} };
+  const meta = n => 1500 + (n - 1) * 700, movs = n => Math.max(14, 22 - Math.floor((n - 1) / 3));
+  const rnd = () => Math.floor(Math.random() * TIPOS);
+  const celda = t => ({ t, sp: 0, y: 0, k: 1, a: 1 });   // t tipo, sp especial ('h','v','b','c'), y desplazamiento al caer, k escala, a opacidad
+  function tablero() {
+    const g = [];
+    for (let r = 0; r < N; r++) { g.push([]); for (let c = 0; c < N; c++) { let t; do t = rnd(); while ((c >= 2 && g[r][c - 1].t === t && g[r][c - 2].t === t) || (r >= 2 && g[r - 1][c].t === t && g[r - 2][c].t === t)); g[r].push(celda(t)); } }
+    return g;
+  }
+  function nuevoNivel(n) {
+    G.niv = n; G.pts = 0; G.mov = movs(n); G.meta = meta(n); G.fin = false; G.g = tablero(); G.combo = 0;
+    if (!hayJugada()) return nuevoNivel(n);
+    G.g.forEach((f, r) => f.forEach(x => { x.y = -(N - r + 2) * 1; }));   // entran cayendo
+    anim = true; caer().then(() => { anim = false; });
+    salvar(); pintarDatos();
+  }
+  /* ---------- reglas ---------- */
+  function buscar(g) {   // corridas de 3 o más
+    const L = [];
+    for (let r = 0; r < N; r++) for (let c = 0; c < N;) { const t = g[r][c] && g[r][c].sp !== 'c' ? g[r][c].t : -1; let k = c; while (k < N && t >= 0 && g[r][k] && g[r][k].sp !== 'c' && g[r][k].t === t) k++; if (k - c >= 3) L.push({ d: 'h', r, c, n: k - c }); c = Math.max(k, c + 1); }
+    for (let c = 0; c < N; c++) for (let r = 0; r < N;) { const t = g[r][c] && g[r][c].sp !== 'c' ? g[r][c].t : -1; let k = r; while (k < N && t >= 0 && g[k][c] && g[k][c].sp !== 'c' && g[k][c].t === t) k++; if (k - r >= 3) L.push({ d: 'v', r, c, n: k - r }); r = Math.max(k, r + 1); }
+    return L;
+  }
+  function hayJugada() {
+    const g = G.g;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      if (g[r][c].sp === 'c') return true;
+      for (const [dr, dc] of [[0, 1], [1, 0]]) { const r2 = r + dr, c2 = c + dc; if (r2 >= N || c2 >= N) continue; [g[r][c], g[r2][c2]] = [g[r2][c2], g[r][c]]; const ok = buscar(g).length > 0; [g[r][c], g[r2][c2]] = [g[r2][c2], g[r][c]]; if (ok) return true; }
+    }
+    return false;
+  }
+  const esp = (a, b) => new Promise(r => setTimeout(r, a));
+  function animar(ms, fn) { return new Promise(res => { const t0 = performance.now(); const f = t => { const p = Math.min(1, (t - t0) / ms); fn(p); if (p < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); }); }
+  const suave = p => p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+  async function intercambiar(a, b) {
+    if (anim || G.fin) return; anim = true; sel = null;
+    const g = G.g, A = g[a[0]][a[1]], B = g[b[0]][b[1]];
+    await animar(170, p => { const q = suave(p); A.dx = (b[1] - a[1]) * q; A.dy = (b[0] - a[0]) * q; B.dx = (a[1] - b[1]) * q; B.dy = (a[0] - b[0]) * q; });
+    A.dx = A.dy = B.dx = B.dy = 0; g[a[0]][a[1]] = B; g[b[0]][b[1]] = A;
+    // dulce de colores: se lleva todos los del color con que se cambia
+    if (A.sp === 'c' || B.sp === 'c') {
+      G.mov--; vibrar(); const bomba = A.sp === 'c' ? b : a, otro = A.sp === 'c' ? B : A, marca = new Set();
+      marca.add(bomba.join(','));
+      if (otro.sp === 'c') { for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) marca.add(r + ',' + c); }
+      else for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (g[r][c].t === otro.t) marca.add(r + ',' + c);
+      G.combo = 1; await limpiar(marca, null); await cascada(); return terminarJugada();
+    }
+    if (!buscar(g).length) {   // no junta nada: regresa
+      try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+      await animar(170, p => { const q = suave(p); A.dx = (a[1] - b[1]) * q; A.dy = (a[0] - b[0]) * q; B.dx = (b[1] - a[1]) * q; B.dy = (b[0] - a[0]) * q; });
+      A.dx = A.dy = B.dx = B.dy = 0; g[a[0]][a[1]] = A; g[b[0]][b[1]] = B; anim = false; return;
+    }
+    G.mov--; G.combo = 0; vibrar(); await cascada([a, b]); terminarJugada();
+  }
+  async function cascada(movidos) {
+    for (;;) {
+      const L = buscar(G.g); if (!L.length) break;
+      G.combo++; const marca = new Set(), nuevos = [];
+      // dulces especiales que nacen: 5 en línea = de colores; L o T = bomba; 4 = rayado
+      const cuenta = {}; L.forEach(m => { for (let i = 0; i < m.n; i++) { const k = m.d === 'h' ? m.r + ',' + (m.c + i) : (m.r + i) + ',' + m.c; cuenta[k] = (cuenta[k] || 0) + 1; marca.add(k); } });
+      L.forEach(m => {
+        const cel = []; for (let i = 0; i < m.n; i++) cel.push(m.d === 'h' ? [m.r, m.c + i] : [m.r + i, m.c]);
+        const cruce = cel.find(([r, c]) => cuenta[r + ',' + c] > 1);
+        const mov = movidos && cel.find(([r, c]) => movidos.some(([x, y]) => x === r && y === c));
+        const donde = cruce || mov || cel[Math.floor(cel.length / 2)], t = G.g[donde[0]][donde[1]].t;
+        if (m.n >= 5) nuevos.push([donde, 'c', t]);
+        else if (cruce && !nuevos.some(([d]) => d[0] === cruce[0] && d[1] === cruce[1])) nuevos.push([cruce, 'b', t]);
+        else if (m.n === 4) nuevos.push([donde, m.d === 'h' ? 'v' : 'h', t]);
+      });
+      await limpiar(marca, nuevos); movidos = null;
+    }
+    if (!hayJugada()) await revolver();
+  }
+  async function limpiar(marca, nuevos) {
+    const g = G.g, cola = [...marca], visto = new Set();
+    // los especiales que se rompen disparan su efecto
+    while (cola.length) {
+      const k = cola.shift(); if (visto.has(k)) continue; visto.add(k); marca.add(k);
+      const [r, c] = k.split(',').map(Number), x = g[r][c]; if (!x || !x.sp || (nuevos && nuevos.some(([d]) => d[0] === r && d[1] === c))) continue;
+      const add = (rr, cc) => { if (rr >= 0 && cc >= 0 && rr < N && cc < N) cola.push(rr + ',' + cc); };
+      if (x.sp === 'h') { for (let i = 0; i < N; i++) add(r, i); rayo(r, null); }
+      if (x.sp === 'v') { for (let i = 0; i < N; i++) add(i, c); rayo(null, c); }
+      if (x.sp === 'b') for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) add(r + i, c + j);
+      if (x.sp === 'c') { const cu = {}; g.flat().forEach(y => { if (y && y.sp !== 'c') cu[y.t] = (cu[y.t] || 0) + 1; }); const t = +Object.keys(cu).sort((a, b) => cu[b] - cu[a])[0]; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (g[i][j] && g[i][j].t === t) add(i, j); }
+    }
+    const nv = nuevos || [], quedan = new Set(nv.map(([d]) => d.join(',')));
+    const pts = (marca.size - quedan.size) * 20 * Math.max(1, G.combo);
+    G.pts += pts; pintarDatos();
+    let mx = 0, my = 0; marca.forEach(k => { const [r, c] = k.split(',').map(Number); mx += c; my += r; });
+    texto.push({ x: (mx / marca.size + .5), y: (my / marca.size + .5), t: '+' + pts + (G.combo > 1 ? ' ×' + G.combo : ''), v: 1 });
+    marca.forEach(k => { if (quedan.has(k)) return; const [r, c] = k.split(',').map(Number); chispa(r, c, g[r][c].t); });
+    await animar(200, p => marca.forEach(k => { if (quedan.has(k)) return; const [r, c] = k.split(',').map(Number); g[r][c].k = 1 - p * .9; g[r][c].a = 1 - p; }));
+    marca.forEach(k => { const [r, c] = k.split(',').map(Number); g[r][c] = quedan.has(k) ? g[r][c] : null; });
+    nv.forEach(([[r, c], sp, t]) => { const x = celda(sp === 'c' ? -1 : t); x.sp = sp; x.t = sp === 'c' ? 9 : t; g[r][c] = x; x.k = .3; });
+    if (nv.length) animar(220, p => nv.forEach(([[r, c]]) => { if (g[r][c]) g[r][c].k = .3 + .7 * p + Math.sin(p * Math.PI) * .2; }));
+    await caer();
+  }
+  async function caer() {   // gravedad: bajan los de arriba y entran nuevos
+    const g = G.g;
+    for (let c = 0; c < N; c++) {
+      let w = N - 1;
+      for (let r = N - 1; r >= 0; r--) if (g[r][c]) { const x = g[r][c]; g[r][c] = null; x.y += (r - w); g[w][c] = x; w--; }
+      for (let r = w, k = 1; r >= 0; r--, k++) { const x = celda(rnd()); x.y = -(w + 1) - 0.4 * k; g[r][c] = x; }
+    }
+    await new Promise(res => {
+      let t0 = performance.now();
+      const f = t => { const dt = Math.min(40, t - t0) / 1000; t0 = t; let mov = false;
+        g.forEach(fila => fila.forEach(x => { if (x && x.y < 0) { x.v = (x.v || 0) + 38 * dt; x.y = Math.min(0, x.y + x.v * dt); if (x.y === 0) { x.v = 0; x.reb = 1; } else mov = true; } }));
+        if (mov) requestAnimationFrame(f); else res(); };
+      requestAnimationFrame(f);
+    });
+  }
+  async function revolver() {
+    texto.push({ x: N / 2, y: N / 2, t: 'Sin jugadas: revolviendo', v: 1.4 });
+    await esp(500);
+    do { const todos = G.g.flat(); for (let i = todos.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [todos[i], todos[j]] = [todos[j], todos[i]]; } G.g = []; for (let r = 0; r < N; r++) G.g.push(todos.slice(r * N, r * N + N)); } while (!hayJugada() || buscar(G.g).length);
+  }
+  function terminarJugada() {
+    anim = false; pintarDatos();
+    if (G.pts >= G.meta) return finNivel(true);
+    if (G.mov <= 0) return finNivel(false);
+  }
+  function finNivel(gano) {
+    G.fin = true; const r = leerRec(), total = G.pts;
+    if (gano) { G.mejor = Math.max(G.mejor || 1, G.niv + 1); salvar(); }
+    if (G.pts > r) try { localStorage.setItem(REC, G.pts); } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate(gano ? [30, 40, 30, 40, 60] : [60, 50, 60]); } catch (e) {}
+    const f = el('div', 'sdk-fin'), caja = el('div');
+    caja.innerHTML = gano ? `<b>¡Nivel ${G.niv} superado!</b><p><strong>${total.toLocaleString('es-MX')}</strong> puntos${total > r ? ' · ¡nuevo récord!' : ''}<br>Siguiente: nivel ${G.niv + 1}, meta ${meta(G.niv + 1).toLocaleString('es-MX')} en ${movs(G.niv + 1)} movimientos</p><button type="button">Siguiente nivel</button>`
+      : `<b>Se acabaron los movimientos</b><p><strong>${total.toLocaleString('es-MX')}</strong> de ${G.meta.toLocaleString('es-MX')} puntos</p><button type="button">Intentar otra vez</button>`;
+    caja.querySelector('button').addEventListener('click', () => { f.remove(); nuevoNivel(gano ? G.niv + 1 : G.niv); });
+    f.append(caja); vista.querySelector('.est-zona').append(f);
+    if (gano) for (let i = 0; i < 40; i++) chispa(Math.random() * N, Math.random() * N, i % TIPOS);
+  }
+  /* ---------- dibujo ---------- */
+  function sprite(t, sp) {   // cada dulce se dibuja una vez por tamaño y se reutiliza
+    const k = t + sp + S; if (piezas[k]) return piezas[k];
+    const r = window.devicePixelRatio || 1, z = Math.round(S * r), c = document.createElement('canvas'); c.width = c.height = z;
+    const g = c.getContext('2d'), m = z / 2, R = z * .4;
+    g.save();
+    if (sp === 'c') {   // dulce de colores
+      const gr = g.createRadialGradient(m - R * .3, m - R * .35, R * .1, m, m, R); gr.addColorStop(0, '#5B4636'); gr.addColorStop(1, '#2A1C12');
+      g.fillStyle = gr; g.beginPath(); g.arc(m, m, R * .95, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 14; i++) { const a = i * 2.4, d = R * (.25 + (i % 3) * .22); g.fillStyle = COL[i % TIPOS][1]; g.beginPath(); g.arc(m + Math.cos(a) * d, m + Math.sin(a) * d, R * .13, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(m - R * .3, m - R * .4, R * .35, R * .18, -.5, 0, Math.PI * 2); g.fill();
+      g.restore(); return (piezas[k] = c);
+    }
+    const [cl, ba, os] = COL[t], gr = g.createRadialGradient(m - R * .35, m - R * .4, R * .1, m, m, R * 1.1);
+    gr.addColorStop(0, cl); gr.addColorStop(.55, ba); gr.addColorStop(1, os);
+    g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = z * .08; g.shadowOffsetY = z * .04;
+    g.beginPath();
+    if (t === 0) g.arc(m, m, R, 0, Math.PI * 2);   // caramelo redondo
+    else if (t === 1) { for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; g.lineTo(m + Math.cos(a) * R * 1.02, m + Math.sin(a) * R * 1.02); } g.closePath(); }   // hexágono
+    else if (t === 2) { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? R * .5 : R * 1.08; g.lineTo(m + Math.cos(a) * d, m + Math.sin(a) * d + R * .06); } g.closePath(); }   // estrella
+    else if (t === 3) { g.moveTo(m, m - R * 1.05); g.bezierCurveTo(m + R * 1.05, m - R * .2, m + R * .7, m + R, m, m + R); g.bezierCurveTo(m - R * .7, m + R, m - R * 1.05, m - R * .2, m, m - R * 1.05); }   // gota de miel de caña
+    else if (t === 4) { g.moveTo(m, m - R * 1.08); g.lineTo(m + R * .95, m); g.lineTo(m, m + R * 1.08); g.lineTo(m - R * .95, m); g.closePath(); }   // rombo
+    else g.roundRect(m - R * .9, m - R * .9, R * 1.8, R * 1.8, R * .35);   // cubo de azúcar
+    g.fill(); g.shadowColor = 'transparent';
+    g.lineWidth = z * .03; g.strokeStyle = os; g.stroke();
+    g.save(); g.clip();
+    if (sp === 'h' || sp === 'v') { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = z * .07; for (let i = -2; i <= 2; i++) { g.beginPath(); if (sp === 'h') { g.moveTo(0, m + i * R * .42); g.lineTo(z, m + i * R * .42); } else { g.moveTo(m + i * R * .42, 0); g.lineTo(m + i * R * .42, z); } g.stroke(); } }
+    g.restore();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(m - R * .3, m - R * .42, R * .32, R * .15, -.5, 0, Math.PI * 2); g.fill();
+    if (sp === 'b') { g.strokeStyle = '#fff'; g.lineWidth = z * .06; g.setLineDash([z * .06, z * .05]); g.beginPath(); g.arc(m, m, R * .55, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); g.fillStyle = '#fff'; g.beginPath(); g.arc(m, m, R * .18, 0, Math.PI * 2); g.fill(); }
+    g.restore(); return (piezas[k] = c);
+  }
+  function chispa(r, c, t) { for (let i = 0; i < 7; i++) { const a = Math.random() * Math.PI * 2, v = .03 + Math.random() * .07; chispas.push({ x: c + .5, y: r + .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v - .03, v: 1, c: (COL[t] || COL[0])[1] }); } }
+  let rayos = [];
+  function rayo(r, c) { rayos.push({ r, c, v: 1 }); }
+  function pintar() {
+    if (!cv || !G || !G.g) return;
+    const osc = matchMedia('(prefers-color-scheme: dark)').matches, W = cv.width, s = W / N, tt = performance.now();
+    cx.clearRect(0, 0, W, W);
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { cx.fillStyle = (r + c) % 2 ? (osc ? 'rgba(140,190,255,.07)' : 'rgba(0,58,110,.05)') : (osc ? 'rgba(140,190,255,.03)' : 'rgba(255,255,255,.18)'); cx.fillRect(c * s, r * s, s, s); }
+    if (sel) { cx.fillStyle = osc ? 'rgba(255,255,255,.18)' : 'rgba(0,104,184,.16)'; cx.beginPath(); cx.roundRect(sel[1] * s + 2, sel[0] * s + 2, s - 4, s - 4, s * .2); cx.fill(); }
+    rayos = rayos.filter(x => (x.v -= .05) > 0);
+    rayos.forEach(x => { cx.fillStyle = `rgba(255,255,255,${x.v * .7})`; if (x.r !== null) cx.fillRect(0, x.r * s + s * .3, W, s * .4); else cx.fillRect(x.c * s + s * .3, 0, s * .4, W); });
+    G.g.forEach((fila, r) => fila.forEach((x, c) => {
+      if (!x) return;
+      let k = x.k; if (x.reb) { x.reb = Math.max(0, x.reb - .12); k *= 1 + Math.sin(x.reb * Math.PI) * .08; }
+      if (sel && sel[0] === r && sel[1] === c) k *= 1 + Math.sin(tt / 140) * .06;
+      if (x.sp === 'c') k *= 1 + Math.sin(tt / 200) * .05;
+      const X = (c + (x.dx || 0)) * s, Y = (r + x.y + (x.dy || 0)) * s, sp = sprite(x.t, x.sp), z = s * k;
+      cx.globalAlpha = x.a; cx.drawImage(sp, X + (s - z) / 2, Y + (s - z) / 2, z, z); cx.globalAlpha = 1;
+    }));
+    chispas = chispas.filter(c => c.v > 0);
+    chispas.forEach(c => { c.x += c.vx; c.y += c.vy; c.vy += .004; c.v -= .03; cx.globalAlpha = Math.max(0, c.v); cx.fillStyle = c.c; cx.beginPath(); cx.arc(c.x * s, c.y * s, s * .08, 0, Math.PI * 2); cx.fill(); });
+    cx.globalAlpha = 1;
+    texto = texto.filter(t => (t.v -= .016) > 0);
+    texto.forEach(t => { cx.globalAlpha = Math.min(1, t.v * 1.5); cx.font = `800 ${Math.round(s * .42)}px system-ui,sans-serif`; cx.textAlign = 'center'; cx.lineWidth = s * .08; cx.strokeStyle = 'rgba(0,0,0,.45)'; const y = (t.y - (1 - t.v) * .8) * s; cx.strokeText(t.t, t.x * s, y); cx.fillStyle = '#fff'; cx.fillText(t.t, t.x * s, y); });
+    cx.globalAlpha = 1;
+  }
+  function pintarDatos() {
+    if (!vista || !G) return;
+    vista.querySelector('.dz-niv').textContent = G.niv;
+    vista.querySelector('.dz-mov').textContent = Math.max(0, G.mov);
+    vista.querySelector('.dz-pts').textContent = G.pts.toLocaleString('es-MX');
+    vista.querySelector('.dz-meta').textContent = 'Meta ' + G.meta.toLocaleString('es-MX');
+    vista.querySelector('.dz-barra i').style.width = Math.min(100, G.pts / G.meta * 100) + '%';
+    vista.querySelector('.dz-mov').closest('.est-caja').classList.toggle('dz-pocos', G.mov <= 3 && !G.fin);
+  }
+  /* ---------- vista ---------- */
+  function construir() {
+    const v = el('div', 'pad sdk est dz');
+    v.innerHTML = `<div class="sdk-cab"><button type="button" class="sdk-salir" aria-label="Salir de Truena Dulces"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Truena Dulces</h2><button type="button" class="est-btn-p dz-reini" aria-label="Reiniciar el nivel"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/></svg></button></div>
+      <div class="est-lado cul-lado">
+        <div class="est-caja"><span>Nivel</span><b class="dz-niv">1</b></div>
+        <div class="est-caja"><span>Movimientos</span><b class="dz-mov">0</b></div>
+        <div class="est-caja"><span>Puntos</span><b class="dz-pts">0</b></div>
+      </div>
+      <div class="dz-prog"><div class="dz-barra"><i></i></div><span class="dz-meta"></span></div>
+      <div class="est-juego"><div class="est-zona"><canvas class="est-cv dz-cv" aria-label="Tablero de Truena Dulces"></canvas></div></div>
+      <p class="dz-ayuda">Desliza un dulce hacia otro para juntar 3 o más iguales. 4 en línea hace un dulce rayado, en forma de L o T una bomba, y 5 en línea el dulce de colores.</p>`;
+    cv = v.querySelector('.est-cv'); cx = cv.getContext('2d');
+    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('home'); });
+    v.querySelector('.dz-reini').addEventListener('click', () => { if (anim) return; vibrar(); v.querySelectorAll('.sdk-fin').forEach(x => x.remove()); nuevoNivel(G.niv); });
+    // tocar y deslizar, o tocar uno y luego el de al lado
+    let p0 = null;
+    const casilla = e => { const b = cv.getBoundingClientRect(), s = b.width / N; return [Math.floor((e.clientY - b.top) / s), Math.floor((e.clientX - b.left) / s)]; };
+    cv.addEventListener('pointerdown', e => { if (anim || G.fin) return; e.preventDefault(); const k = casilla(e); if (k[0] < 0 || k[1] < 0 || k[0] >= N || k[1] >= N) return; cv.setPointerCapture(e.pointerId);
+      if (sel && Math.abs(sel[0] - k[0]) + Math.abs(sel[1] - k[1]) === 1) { const a = sel; sel = null; intercambiar(a, k); return; }
+      p0 = { k, x: e.clientX, y: e.clientY }; sel = k; });
+    cv.addEventListener('pointermove', e => { if (!p0) return; const dx = e.clientX - p0.x, dy = e.clientY - p0.y, s = cv.getBoundingClientRect().width / N; if (Math.max(Math.abs(dx), Math.abs(dy)) < s * .35) return;
+      const d = Math.abs(dx) > Math.abs(dy) ? [0, Math.sign(dx)] : [Math.sign(dy), 0], b = [p0.k[0] + d[0], p0.k[1] + d[1]]; const a = p0.k; p0 = null;
+      if (b[0] >= 0 && b[1] >= 0 && b[0] < N && b[1] < N) intercambiar(a, b); else sel = null; });
+    cv.addEventListener('pointerup', () => { p0 = null; });
+    return v;
+  }
+  function medir() {
+    if (!cv) return;
+    const zona = vista.querySelector('.est-zona'), ancho = vista.querySelector('.est-juego').clientWidth, ay = vista.querySelector('.dz-ayuda');
+    const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
+    const alto = window.innerHeight - zona.getBoundingClientRect().top - (ay.offsetHeight || 40) - 24 - sab;
+    S = Math.floor(Math.min(ancho, Math.max(240, alto)) / N); piezas = {};
+    const r = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * r;
+  }
+  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando'); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
+  function abrirDulce() {
+    const base = $('#home-caja > .pad'); if (!base || SUB.home) return;
+    document.body.classList.add('jugando');
+    vista = construir(); abrirSub('home', base, vista);
+    let g = null; try { g = JSON.parse(localStorage.getItem(ALM) || 'null'); } catch (e) {}
+    G = { niv: 1, mejor: (g && g.mejor) || 1 }; anim = false; sel = null; chispas = []; texto = []; rayos = [];
+    requestAnimationFrame(() => requestAnimationFrame(() => { medir(); nuevoNivel((g && g.niv) || 1); }));
+    if (!bucle) bucle = requestAnimationFrame(paso);
+    try { history.pushState({ s: 'home', sub: 1 }, ''); } catch (e) {}
+  }
+  addEventListener('resize', () => { if (vista && vista.isConnected) medir(); });
+  window.__abrirDulce = abrirDulce;
+})();
 /* ================= Culebra: la culebra que come cubos de azúcar (original de la Sección 80) ================= */
 (() => {
-  const C = 15, F = 21, REC = 's80_culebra_rec', ALM = 's80_culebra';
+  const C = 15, F = 21, REC = 's80_culebra_rec', ALM = 's80_culebra', NIV = 's80_culebra_nivel';
   const DIR = { izq: [-1, 0], der: [1, 0], arriba: [0, -1], abajo: [0, 1] };
   let G = null, vista = null, cv = null, cx = null, bucle = null, ult = 0, acum = 0, cola = [];
   const leerRec = () => { try { return +localStorage.getItem(REC) || 0; } catch (e) { return 0; } };
+  const leerNiv = () => { try { return Math.max(1, +localStorage.getItem(NIV) || 1); } catch (e) { return 1; } };
   const salvar = () => { try { if (G && !G.fin) localStorage.setItem(ALM, JSON.stringify(G)); else localStorage.removeItem(ALM); } catch (e) {} };
   const libre = () => { const o = new Set(G.c.map(([x, y]) => x + ',' + y)); if (G.a) o.add(G.a.join(',')); if (G.b) o.add(G.b.x + ',' + G.b.y); let x, y; do { x = Math.floor(Math.random() * C); y = Math.floor(Math.random() * F); } while (o.has(x + ',' + y)); return [x, y]; };
   function nuevo() {
     const y = Math.floor(F / 2) + 2;
-    G = { c: [[4, y], [3, y], [2, y]], ant: null, d: [1, 0], a: null, b: null, pts: 0, comidos: 0, fin: false, pausa: true, listo: true, crece: 0 };   // espera la primera flecha
+    G = { c: [[4, y], [3, y], [2, y]], ant: null, d: [1, 0], a: null, b: null, pts: 0, comidos: 0, fin: false, pausa: true, listo: true, crece: 0, niv: leerNiv() };   // espera la primera flecha
     G.a = libre(); G.ant = G.c.map(p => p.slice()); cola = []; acum = 0; salvar(); pintar();
   }
-  const vel = () => Math.max(70, 165 - G.comidos * 3);   // más rápida conforme crece
+  const vel = () => Math.max(85, 240 - ((G.niv || 1) - 1) * 12);   // nivel 1 tranquila; cada partida terminada sube un nivel y va más rápida
   function girar(n) {
     if (!G || G.fin) return;
     if (G.pausa) { G.pausa = false; G.listo = false; acum = 0; pintar(); }
@@ -4108,10 +4377,11 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   function chispa([x, y], c) { for (let i = 0; i < 10; i++) { const a = Math.random() * Math.PI * 2, v = .04 + Math.random() * .06; chispas.push({ x: x + .5, y: y + .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, v: 1, c }); } }
   function terminar() {
     G.fin = true; G.ant = null; salvar(); const r = leerRec(), nuevoRec = G.pts > r; if (nuevoRec) try { localStorage.setItem(REC, G.pts); } catch (e) {}
+    const sig = (G.niv || 1) + 1; try { localStorage.setItem(NIV, sig); } catch (e) {}
     try { navigator.vibrate && navigator.vibrate([60, 50, 60]); } catch (e) {}
     pintar();
     const f = el('div', 'sdk-fin'), caja = el('div');
-    caja.innerHTML = `<b>Fin del juego</b><p><strong>${G.pts.toLocaleString('es-MX')}</strong> puntos · largo ${G.c.length}<br>${nuevoRec ? '¡Nuevo récord!' : r ? 'Tu récord: ' + r.toLocaleString('es-MX') : ''}</p><button type="button">Jugar otra vez</button>`;
+    caja.innerHTML = `<b>Fin del juego</b><p><strong>${G.pts.toLocaleString('es-MX')}</strong> puntos · largo ${G.c.length}<br>${nuevoRec ? '¡Nuevo récord!' : r ? 'Tu récord: ' + r.toLocaleString('es-MX') : ''}<br>Siguiente partida: nivel ${sig}, un poco más rápida</p><button type="button">Jugar nivel ${sig}</button>`;
     caja.querySelector('button').addEventListener('click', () => { f.remove(); nuevo(); });
     f.append(caja); vista.querySelector('.est-zona').append(f);
   }
@@ -4165,11 +4435,11 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     chispas.forEach(c => { c.x += c.vx; c.y += c.vy; c.v -= .035; cx.globalAlpha = Math.max(0, c.v); cx.fillStyle = c.c; cx.strokeStyle = 'rgba(0,58,110,.4)'; cx.lineWidth = 1; cx.beginPath(); cx.arc(c.x * s, c.y * s, s * .1, 0, Math.PI * 2); cx.fill(); cx.stroke(); });
     cx.globalAlpha = 1;
     vista.querySelector('.est-pts').textContent = G.pts.toLocaleString('es-MX');
-    vista.querySelector('.cul-largo').textContent = G.c.length;
+    vista.querySelector('.cul-largo').textContent = G.niv || 1;
     vista.querySelector('.est-rec').textContent = Math.max(leerRec(), G.pts).toLocaleString('es-MX');
     vista.querySelector('[data-e=pausa]').innerHTML = G.pausa ? ICO.play : ICO.pausa;
     const ps = vista.querySelector('.est-pausa'); ps.hidden = !G.pausa || G.fin;
-    ps.querySelector('b').textContent = G.listo ? '¡Lista!' : 'En pausa'; ps.querySelector('span').textContent = G.listo ? 'Toca una flecha o desliza el dedo para empezar' : 'Toca una flecha o ▶ para seguir';
+    ps.querySelector('b').textContent = G.listo ? `¡Lista! · Nivel ${G.niv || 1}` : 'En pausa'; ps.querySelector('span').textContent = G.listo ? 'Toca una flecha o desliza el dedo para empezar' : 'Toca una flecha o ▶ para seguir';
   }
   const flecha = r => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${r}deg)"><path d="M15 5l-7 7 7 7"/></svg>`;
   const ICO = { izq: flecha(0), arriba: flecha(90), abajo: flecha(-90), der: flecha(180),
@@ -4180,7 +4450,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     v.innerHTML = `<div class="sdk-cab"><button type="button" class="sdk-salir" aria-label="Salir de Culebra"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Culebra</h2><button type="button" class="est-btn-p" data-e="pausa" aria-label="Pausa"></button></div>
       <div class="est-lado cul-lado">
         <div class="est-caja"><span>Puntos</span><b class="est-pts">0</b></div>
-        <div class="est-caja"><span>Largo</span><b class="cul-largo">3</b></div>
+        <div class="est-caja"><span>Nivel</span><b class="cul-largo">1</b></div>
         <div class="est-caja"><span>Récord</span><b class="est-rec">0</b></div>
       </div>
       <div class="est-juego"><div class="est-zona"><canvas class="est-cv" aria-label="Tablero de Culebra"></canvas><div class="est-pausa" hidden><b>En pausa</b><span>Toca una flecha o ▶ para seguir</span></div></div></div>
