@@ -639,9 +639,9 @@ body.jugando .est .sdk-cab{margin-top:8px}
 .sb-logo{flex:1;min-width:0;height:62px;object-fit:contain;object-position:center;filter:drop-shadow(0 3px 4px rgba(60,10,90,.35))}
 @keyframes sbPay{0%,100%{transform:rotate(-1.5deg) translateY(0)}50%{transform:rotate(1.5deg) translateY(-4px)}}
 .sb-castillo{position:absolute!important;right:6px;bottom:10px;width:104px;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.15))}
-.sb-princesa{position:absolute!important;left:8px;bottom:6px;height:170px;animation:sbPay 3.2s ease-in-out infinite;transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
+.sb-princesa{position:absolute!important;left:8px;bottom:6px;height:min(170px,19vh);animation:sbPay 3.2s ease-in-out infinite;transform-origin:50% 100%;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
 .sb{min-height:calc(100vh - 140px)}
-.sb-lema{margin-bottom:160px}
+.sb-lema{margin-bottom:min(150px,16vh)}
 .sb-ico{object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
 .sb-pj{display:block;height:130px;margin:-78px auto 4px;animation:sbPj .5s ease both;filter:drop-shadow(0 6px 8px rgba(0,0,0,.25))}
 .sb-acc{display:flex;gap:5px}
@@ -667,7 +667,11 @@ body.jugando .est .sdk-cab{margin-top:8px}
 .sb-oi-ico{width:24px;height:24px;border-radius:7px;display:inline-block}
 .sb-gel{background:rgba(255,120,190,.7);border:2px solid #FFC6E2}
 .sb-hie{background:linear-gradient(135deg,#E8F8FF,#8CC8F0);border:2px solid #fff;box-shadow:0 0 0 1px #8CC8F0}
-.sb-tab{position:relative;display:flex;justify-content:center;margin-top:8px}
+.sb-tab{position:relative;display:flex;justify-content:center;align-items:center;margin-top:8px}
+body.sbj .app{max-width:min(900px,100vw)}
+body.sbj .sb-datos,body.sbj .sb-obj,body.sbj .sb-cab{width:100%;max-width:680px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+.sb-tab{width:100%}
+body.sbj .sb-obj{margin-top:8px}
 .sb-cv{border-radius:18px;border:4px solid #fff;box-shadow:0 8px 20px rgba(20,30,90,.35);touch-action:none;background:#22307A}
 .sb-lema{text-align:center;font-weight:900;color:#6A1A90;margin-top:8px;font-size:14px;text-shadow:0 0 6px #fff,0 0 3px #fff,0 0 1px #fff}
 .sb-fin{position:absolute;inset:0;display:grid;place-items:center;background:rgba(40,20,80,.35);border-radius:18px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:3;animation:chEntra .3s ease}
@@ -688,15 +692,32 @@ body.jugando .est .sdk-cab{margin-top:8px}
 .sb-niveles button:disabled{background:#D9D2E3;box-shadow:0 3px 0 #A99DBD;color:#8A7FA0}
 .sb-rec{font-weight:700}
 .sb-reglas{position:fixed;inset:0;z-index:60;background:rgba(30,10,60,.55);display:grid;place-items:center;padding:16px;animation:chEntra .25s ease}
-.sb-reglas-caja{position:relative;background:#FFF7E8;border-radius:20px;max-width:520px;width:100%;max-height:88vh;overflow:auto;padding:10px 14px 16px;color:#3A1460}
-.sb-reglas-caja img{width:100%;border-radius:14px;display:block}
+.sb-reglas-caja{position:relative;border-radius:22px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:10px 12px 16px;color:#3A1460;background:url(sb_jardin.webp) center/cover;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.sb-reglas-caja img{display:block}
 .sb-rg-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;padding-right:40px}
-.sb-reglas-caja .sb-rg-logo{width:58%;border-radius:0}
-.sb-reglas-caja .sb-rg-pj{width:30%;border-radius:0}
-@keyframes sbPj{from{transform:translateY(20px) scale(.8);opacity:0}to{transform:none;opacity:1}}
-.sb-rg-l{margin:2px 0 10px 20px;font-size:13.5px;line-height:1.4}.sb-rg-l li{margin:3px 0}
-.sb-reglas-caja h3{color:#6A1A90;font-size:16px;margin:12px 0 4px}
-.sb-reglas-caja p{font-size:13.5px;line-height:1.45}
+.sb-reglas-caja .sb-rg-logo{width:58%;filter:drop-shadow(0 3px 4px rgba(60,10,90,.35))}
+.sb-reglas-caja .sb-rg-pj{width:30%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
+.sb-rg-tarj{background:rgba(255,247,232,.94);border:3px solid #F7C47E;border-radius:16px;padding:0 12px 10px;margin:10px 0;box-shadow:0 4px 0 #D79A4A}
+.sb-rg-tarj .sb-rg-cinta{margin:-2px auto 6px;border-radius:0 0 12px 12px;display:table}
+.sb-rg-tarj p{font-size:13.5px;line-height:1.45}
+.sb-rg-cinta{display:table;margin:14px auto 8px;background:linear-gradient(180deg,#B35BF0,#7A2BC2);color:#fff;font-weight:900;font-size:15px;padding:5px 16px;border-radius:999px;box-shadow:0 3px 0 #4A0E70;text-shadow:0 1px 0 #4A0E70;white-space:nowrap}
+.sb-rg-l{margin:0 0 0 18px;font-size:13.5px;line-height:1.4}.sb-rg-l li{margin:3px 0}
+.sb-rg-figs{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:linear-gradient(180deg,#5B8DF0,#3A5FC8);border:3px solid #fff;border-radius:16px;padding:8px 6px;box-shadow:0 4px 10px rgba(0,0,60,.3)}
+.sb-rg-figs div{background:rgba(255,255,255,.18);border-radius:10px;padding:4px 2px;text-align:center}
+.sb-rg-figs img{width:100%;max-width:56px;aspect-ratio:1;object-fit:contain;margin:0 auto}
+.sb-rg-figs span{display:block;margin-top:3px;background:#FFF2DA;border-radius:999px;font-size:10px;font-weight:800;padding:1px 2px;color:#4A1670}
+.sb-rg-esp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sb-rg-esp div{background:rgba(255,247,232,.95);border:3px solid #F7C47E;border-radius:16px;text-align:center;padding:0 8px 8px;overflow:hidden;box-shadow:0 4px 0 #D79A4A}
+.sb-rg-esp div>b{display:block;margin:0 -8px 6px;color:#fff;font-weight:900;font-size:14px;padding:4px;text-shadow:0 1px 0 rgba(0,0,0,.3)}
+.sb-rg-esp img{height:64px;margin:0 auto;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
+.sb-rg-esp p{font-size:12.5px;line-height:1.35;margin-top:4px}
+.sb-rg-av{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.sb-rg-av div{background:rgba(255,247,232,.95);border:3px solid #F7C47E;border-radius:14px;text-align:center;padding:6px;box-shadow:0 4px 0 #D79A4A}
+.sb-rg-av span{display:flex;align-items:center;justify-content:center;gap:4px}.sb-rg-av span img{height:38px;width:38px;object-fit:contain}
+.sb-rg-av i{font-style:normal;font-weight:900;color:#6A1A90;font-size:18px}
+.sb-rg-av b{display:block;color:#6A1A90;font-size:13px;margin-top:2px}.sb-rg-av p{font-size:11.5px;line-height:1.3}
+.sb-rg-nota{background:rgba(255,247,232,.94);border-radius:12px;padding:8px 10px;margin-top:10px;font-size:12.5px;line-height:1.4;border:2px solid #F7C47E}
+.sb-rg-lema{display:table;margin:14px auto 4px;background:linear-gradient(180deg,#B35BF0,#7A2BC2);color:#FFE15A;font-weight:900;font-size:16px;padding:6px 18px;border-radius:999px;box-shadow:0 3px 0 #4A0E70;text-shadow:0 1px 0 #4A0E70}
 .sb-cerrar{position:sticky;top:0;float:right;z-index:2;width:34px;height:34px;border-radius:50%;border:2px solid #fff;background:#7A2BC2;color:#fff;font-weight:900;cursor:pointer;margin-bottom:-34px}
 .cul-lado{grid-template-columns:repeat(3,1fr)}
 .cul-ctrl{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 16px);width:calc(100% - 32px);z-index:12;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:440px;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -3993,7 +4014,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202015337';
+const APP_VERSION = '20261202021047';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku: 3 toques al escudo de Inicio ================= */
 (() => {
@@ -4461,9 +4482,16 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const g = c.getContext('2d'), m = z / 2, R = z * .38, t = x.t;
     const im = x.p ? IMG[PODER_IMG[x.p]] : IMG[FIG[t]];
     if (im) {   // diseño de las imágenes de Sweet Blast
+      let fuente = im;
+      if (['ch', 'cv', 'barril', 'rayo'].includes(x.p) && t >= 0) {   // cohete, barril y rayo toman el color de la combinación que los creó
+        const tc = document.createElement('canvas'); tc.width = im.width; tc.height = im.height; const q = tc.getContext('2d');
+        q.drawImage(im, 0, 0); q.globalCompositeOperation = 'color'; q.fillStyle = COL[t][1]; q.fillRect(0, 0, tc.width, tc.height);
+        q.globalCompositeOperation = 'soft-light'; q.fillStyle = COL[t][0]; q.fillRect(0, 0, tc.width, tc.height);
+        q.globalCompositeOperation = 'destination-in'; q.drawImage(im, 0, 0); fuente = tc;
+      }
       g.save(); g.shadowColor = 'rgba(0,0,40,.45)'; g.shadowBlur = z * .06; g.shadowOffsetY = z * .03;
-      dibujarImg(g, im, m, z * (x.p ? .9 : .9)); g.restore();
-      if (x.p && x.p !== 'bomba' && IMG[FIG[t]]) {   // los poderes guardan su figura: se marca en la esquina
+      dibujarImg(g, fuente, m, z * .9); g.restore();
+      if (x.p === 'estrella' && IMG[FIG[t]]) {   // la estrella mágica conserva su arcoíris y marca la figura que elimina
         const b = z * .34, bx = z - b * .62, by = z - b * .62;
         g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(bx, by, b * .55, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#7A2BC2'; g.lineWidth = z * .025; g.stroke();
         g.save(); g.translate(bx - m, by - m); dibujarImg(g, IMG[FIG[t]], m, b * .82); g.restore();
@@ -4609,10 +4637,25 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function reglas() {
     const f = el('div', 'sb-reglas'), caja = el('div', 'sb-reglas-caja');
-    caja.innerHTML = `<button type="button" class="sb-cerrar" aria-label="Cerrar">✕</button><div class="sb-rg-cab"><img class="sb-rg-logo" src="sb_logo.webp" alt="Sweet Blast"><img class="sb-rg-pj" src="sb_pay_presenta.webp" alt=""></div><h3>Reglas del juego</h3><ol class="sb-rg-l"><li>Une 3 o más figuras iguales en línea (horizontal o vertical) para eliminarlas.</li><li>Crea combinaciones especiales para lograr efectos aún más poderosos.</li><li>Completa los objetivos del nivel (puntos, piezas o tareas específicas).</li></ol><img src="sb_reglas.webp" alt="Figuras, poderes y combinaciones de Sweet Blast">
-      <h3>Objetivos y estrellas</h3><p>Cada nivel tiene un objetivo y movimientos limitados: recoger figuras, llegar a una puntuación, quitar la gelatina o romper obstáculos. Cumplirlo da 1 estrella; con más puntos ganas la 2.ª y la 3.ª. Los movimientos que te sobren dan puntos extra.</p>
-      <h3>Obstáculos</h3><p><b>Hielo:</b> se rompe con combinaciones en casillas de al lado o con poderes. <b>Cajas:</b> igual que el hielo, pero aguantan dos golpes. <b>Cadenas:</b> la figura no se puede mover hasta que una combinación o un poder rompa la cadena. <b>Gelatina:</b> se quita haciendo combinaciones encima; la oscura necesita dos.</p>
-      <h3>Para combinar poderes</h3><p>Cambia de lugar dos poderes que estén juntos: cuentan como un solo movimiento. Si un poder alcanza a otro, también se activa (reacción en cadena) sin gastar movimientos.</p>`;
+    const ic = n => `<img src="sb_${n}.webp" alt="">`;
+    const esp = [['cohete_h', 'Cohete', '#2D6FE0', 'Combina 4 en línea', 'Elimina toda la fila o columna.'], ['barril', 'Barril explosivo', '#2DA44A', 'Combina 4 en cuadrado', 'Explota y elimina las piezas de alrededor (3×3).'],
+      ['bomba', 'Bomba de color', '#8E3FD6', 'Combina 5 en forma de T o L', 'Cámbiala por una figura y elimina todas las de ese tipo.'], ['estrella_m', 'Estrella mágica', '#F08A00', 'Combina 5 en línea', 'Elimina todas las figuras del tipo con que se creó.'],
+      ['rayo', 'Rayo poderoso', '#1E9E8E', 'Combina 5 en forma de cruz', 'Elimina la fila y la columna completas.']];
+    const av = [['cohete_h', 'cohete_v', 'Doble cohete', 'Fila y columna completas.'], ['cohete_h', 'barril', 'Cohete explosivo', 'Tres filas y tres columnas.'], ['bomba', 'cohete_h', 'Bomba + cohete', 'Las figuras de un tipo se vuelven cohetes y explotan.'],
+      ['bomba', 'estrella_m', 'Bomba + estrella', 'Elimina dos tipos de figuras.'], ['estrella_m', 'barril', 'Estrella + barril', 'Un tipo completo y lo que está alrededor.'], ['bomba', 'rayo', 'Bomba + rayo', 'Las figuras de un tipo se vuelven rayos.'], ['estrella_m', 'estrella_m', 'Estrella + estrella', 'Limpia todas las figuras normales.']];
+    caja.innerHTML = `<button type="button" class="sb-cerrar" aria-label="Cerrar">✕</button>
+      <div class="sb-rg-cab"><img class="sb-rg-logo" src="sb_logo.webp" alt="Sweet Blast"><img class="sb-rg-pj" src="sb_pay_presenta.webp" alt=""></div>
+      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Reglas del juego</b><ol class="sb-rg-l"><li>Une 3 o más figuras iguales en línea (horizontal o vertical) para eliminarlas.</li><li>Crea combinaciones especiales para lograr efectos aún más poderosos.</li><li>Completa los objetivos del nivel (puntos, piezas o tareas específicas).</li></ol></div>
+      <b class="sb-rg-cinta">★ Figuras del juego ★</b>
+      <div class="sb-rg-figs">${FIG.map((n, i) => `<div>${ic(n)}<span>${NOM[i]}</span></div>`).join('')}</div>
+      <b class="sb-rg-cinta">★ Combinaciones especiales ★</b>
+      <div class="sb-rg-esp">${esp.map(([n, t, c, como, hace]) => `<div><b style="background:${c}">${t}</b>${ic(n)}<p><strong>${como}.</strong> ${hace}</p></div>`).join('')}</div>
+      <b class="sb-rg-cinta">★ Combinaciones avanzadas ★</b>
+      <div class="sb-rg-av">${av.map(([a, b, t, d]) => `<div><span>${ic(a)}<i>+</i>${ic(b)}</span><b>${t}</b><p>${d}</p></div>`).join('')}</div>
+      <p class="sb-rg-nota">Para combinar poderes, cambia de lugar dos que estén juntos (de cualquier color o tipo): cuenta como un solo movimiento. Si un poder alcanza a otro, también explota sin gastar movimientos.</p>
+      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Objetivos y estrellas</b><p>Cada nivel tiene un objetivo y movimientos limitados: recoger figuras, llegar a una puntuación, quitar la gelatina o romper obstáculos. Cumplirlo da 1 estrella; con más puntos ganas la 2.ª y la 3.ª. Los movimientos que te sobren dan puntos extra.</p></div>
+      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Obstáculos</b><p><b>Hielo:</b> se rompe con combinaciones de al lado o con poderes. <b>Cajas:</b> igual, pero aguantan dos golpes. <b>Cadenas:</b> la figura no se mueve hasta que una combinación o un poder rompa la cadena. <b>Gelatina:</b> se quita con combinaciones encima; la oscura necesita dos.</p></div>
+      <b class="sb-rg-lema">¡Combina, explota y disfruta!</b>`;
     f.append(caja); f.addEventListener('click', ev => { if (ev.target === f || ev.target.closest('.sb-cerrar')) f.remove(); });
     vista.append(f);
   }
@@ -4644,17 +4687,20 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     cv.addEventListener('pointerup', () => { p0 = null; });
     return v;
   }
-  function medir() {
+  function medir() {   // el tablero crece hasta donde alcance (ancho o alto libre arriba del payaso) y queda centrado en ese espacio
     if (!cv) return;
-    const tab = vista.querySelector('.sb-tab'), ancho = tab.clientWidth, sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-    const alto = window.innerHeight - tab.getBoundingClientRect().top - 46 - sab;
-    S = Math.floor(Math.min(ancho, Math.max(260, alto)) / N); piezas = {};
+    const tab = vista.querySelector('.sb-tab'), sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
+    tab.style.minHeight = '';
+    const ancho = tab.clientWidth, top = tab.getBoundingClientRect().top + window.scrollY;
+    const libre = window.innerHeight - top - sab - 34 - Math.min(150, window.innerHeight * .16);
+    S = Math.floor(Math.min(ancho, Math.max(260, libre)) / N); piezas = {};
     const r = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * r;
+    tab.style.minHeight = Math.max(S * N, libre) + 'px';
   }
-  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando'); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
+  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj'); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
   function abrirSB() {
     const base = $('#home-caja > .pad'); if (!base || SUB.home) return;
-    document.body.classList.add('jugando');
+    document.body.classList.add('jugando', 'sbj');
     vista = construir(); abrirSub('home', base, vista);
     anim = false; sel = null; pista = null; chispas = []; texto = []; efectos = []; G = null;
     const d = leer();
