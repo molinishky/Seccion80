@@ -358,6 +358,7 @@ html,body,.app{background:var(--fondo)}
 
 /* ================= Burbuja de vidrio en la barra ================= */
 #nav{isolation:isolate;touch-action:none}
+html{touch-action:manipulation}.home-top img{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #nav .tab{position:relative;z-index:1;background:none!important;transition:color .25s}
 #nav .tab:hover{background:none}
 #nav .tab .bar{display:none}
@@ -4014,7 +4015,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202021047';
+const APP_VERSION = '20261202094046';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku: 3 toques al escudo de Inicio ================= */
 (() => {
@@ -4142,11 +4143,14 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   document.addEventListener('keydown', e => { if (!SUB.home || !J) return; if (/^[1-9]$/.test(e.key)) poner(+e.key); else if (e.key === 'Backspace' || e.key === 'Delete') { if (sel >= 0 && !J.fija[sel] && !J.fin) { J.val[sel] = 0; pintar(); salvar(); } } else if (e.key.startsWith('Arrow') && sel >= 0) { const d = { ArrowUp: -9, ArrowDown: 9, ArrowLeft: -1, ArrowRight: 1 }[e.key]; sel = (sel + d + 81) % 81; pintar(); } });
   // 3 toques al escudo
   const esc = document.querySelector('.home-top img'); let toques = [];
-  esc.addEventListener('click', () => {
-    const t = Date.now(); toques = toques.filter(x => t - x < 700); toques.push(t);
+  const tocar = () => {
+    const t = Date.now(); toques = toques.filter(x => t - x < 1000); toques.push(t);
     esc.classList.remove('toque'); void esc.offsetWidth; esc.classList.add('toque');
     if (toques.length >= 3) { toques = []; vibrar(); elegirJuego(); }
-  });
+  };
+  // en iPhone el doble toque hace zoom: el toque se cuenta en touchend y se cancela el gesto del navegador
+  esc.addEventListener('touchend', e => { if (e.changedTouches.length !== 1) return; e.preventDefault(); tocar(); }, { passive: false });
+  esc.addEventListener('click', tocar);
   window.__abrirSudoku = abrirSudoku;
   // 3 toques al escudo: elegir juego
   function elegirJuego() {
