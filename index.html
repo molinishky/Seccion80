@@ -4076,7 +4076,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202135530';
+const APP_VERSION = '20261202140250';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -4211,6 +4211,10 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   const COL = [['#FF8FA0', '#E8203A', '#9E0F22'], ['#FFF4A0', '#FFC81A', '#C88A00'], ['#A6E4FF', '#1E90F0', '#0B4FA0'],
     ['#A8F0A0', '#2DB83A', '#16701F'], ['#F2B6FF', '#B040E0', '#6A1A90'], ['#FFD49A', '#FF8A00', '#B85A00']];
   const PTS = { cohete: 150, barril: 200, bomba: 300, estrella: 350, rayo: 250, combo: 500 };
+  // cada figura que revienta un poder vale más que en una línea normal (10): según el poder, y más si se juntan dos poderes
+  const PFIG = { cohete: 30, barril: 35, rayo: 35, bomba: 45, estrella: 45, combo: 60 };
+  // el poder vale más mientras más figuras se juntaron para hacerlo (4 → base, cada figura de más +60)
+  const valorPoder = (tp, n) => PTS[tp] + 60 * Math.max(0, (n || 4) - 4);
   let G = null, vista = null, cv = null, cx = null, S = 40, bucle = null, anim = false, sel = null, piezas = {}, chispas = [], texto = [], efectos = [], quieto = 0, pista = null;
   const leer = () => { try { return JSON.parse(localStorage.getItem(ALM) || 'null') || { max: 1, est: {}, rec: 0 }; } catch (e) { return { max: 1, est: {}, rec: 0 }; } };
   const guardar = d => { try { localStorage.setItem(ALM, JSON.stringify(d)); } catch (e) {} };
@@ -4346,9 +4350,9 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (esp1) {   // bomba de color o estrella mágica cambiada con una figura
       G.mov--; vibrar(); const otro = esp1 === A ? B : A, pos = esp1 === A ? b : a;
       const tipo = esp1.p === 'bomba' ? otro.t : esp1.t;
-      sumar(PTS[esp1.p], pos[1], pos[0]);
-      const hits = [pos]; todos(tipo).forEach(p => { hits.push(p); efectos.push({ k: 'chispazo', x0: pos[1], y0: pos[0], x1: p[1], y1: p[0], v: 1, c: COL[tipo][1] }); });
-      esp1.hecho = true; await golpear(hits, false); await cascada(); return cerrarJugada();
+      sumar(valorPoder(esp1.p, esp1.n), pos[1], pos[0]);
+      const hits = [pos]; todos(tipo).forEach(p => { hits.push([p[0], p[1], PFIG[esp1.p]]); efectos.push({ k: 'chispazo', x0: pos[1], y0: pos[0], x1: p[1], y1: p[0], v: 1, c: COL[tipo][1] }); });
+      esp1.hecho = true; await golpear(hits, false, [], PFIG[esp1.p]); await cascada(); return cerrarJugada();
     }
     const gr = buscar(g, [a, b]);
     if (!gr.length) {   // no forma combinación: regresan y no cuenta el movimiento
@@ -4366,7 +4370,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const tipo = x => x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p, a = tipo(A), b = tipo(B), par = [a, b].sort().join('+');
     const con = k => (a === k ? A : B), hits = [];
     A.hecho = B.hecho = true;
-    sumar(PTS.combo, c, r, '¡Combinación! +' + PTS.combo);
+    const vc = PTS.combo + valorPoder(a, A.n) + valorPoder(b, B.n);   // la combinación suma lo que vale cada poder
+    sumar(vc, c, r, '¡Combinación! +' + vc);
     const lineas = (rs, cs) => { rs.forEach(i => { if (i >= 0 && i < N) { hits.push(...fila(i)); efectos.push({ k: 'fila', r: i, v: 1 }); } }); cs.forEach(j => { if (j >= 0 && j < N) { hits.push(...col(j)); efectos.push({ k: 'col', c: j, v: 1 }); } }); };
     const convertir = (t, poder) => todos(t).map(p => { const x = G.g[p[0]][p[1]]; x.p = poder === 'cohete' ? (R() < .5 ? 'ch' : 'cv') : poder; efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); return p; });
     if (par === 'cohete+cohete') lineas([r], [c]);
@@ -4382,38 +4387,41 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     else if (par === 'cohete+estrella') { todos(con('estrella').t).forEach(p => hits.push(p)); lineas([r], [c]); }
     else if (par === 'estrella+rayo') { todos(con('estrella').t).forEach(p => hits.push(p)); lineas([r], [c]); }
     hits.push([r, c], pa);
-    await golpear(hits, false); await cascada();
+    await golpear(hits, false, [], PFIG.combo); await cascada();
   }
   // golpe a casillas: rompe obstáculos, quita figuras y dispara los poderes que alcanza (reacción en cadena)
-  async function golpear(hits, porCombinacion, nuevos = []) {
-    const g = G.g, quitar = new Set(), cola = hits.slice(), visto = new Set(), adyacentes = new Set();
+  async function golpear(hits, porCombinacion, nuevos = [], vIni = 10) {
+    // cada casilla lleva lo que vale su figura: [fila, columna, puntos]; las de una línea normal ya se pagaron en cascada()
+    const g = G.g, quitar = new Set(), cola = hits.map(h => [h[0], h[1], h[2] != null ? h[2] : (porCombinacion ? 0 : vIni)]), visto = new Set(), adyacentes = new Set();
+    let ptsFig = 0, donde = null;
     const conservar = new Set(nuevos.map(([[r, c]]) => r * N + c));
     while (cola.length) {
-      const [r, c] = cola.shift(), k = r * N + c; if (!dentro(r, c) || visto.has(k)) continue; visto.add(k);
+      const [r, c, v] = cola.shift(), k = r * N + c; if (!dentro(r, c) || visto.has(k)) continue; visto.add(k);
       const f = G.fx[r][c], x = g[r][c];
       if (f.blk) { if (!porCombinacion) danar(r, c); continue; }
       if (!x) continue;
       if (x.lock) { x.lock = false; chispa(r, c, 7, '#9AA5B1'); continue; }   // la cadena se rompe y la figura se queda
       if (conservar.has(k)) continue;
-      quitar.add(k);
+      quitar.add(k); ptsFig += v;
       if (porCombinacion) [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b]) => { if (dentro(r + a, c + b) && G.fx[r + a][c + b].blk) adyacentes.add((r + a) * N + c + b); });
       if (x.p && !x.hecho) {
-        x.hecho = true; const tp = x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p; sumar(PTS[tp], c, r);
-        if (x.p === 'ch') { cola.push(...fila(r)); efectos.push({ k: 'fila', r, v: 1, cohete: 1 }); }
-        if (x.p === 'cv') { cola.push(...col(c)); efectos.push({ k: 'col', c, v: 1, cohete: 1 }); }
-        if (x.p === 'rayo') { cola.push(...fila(r), ...col(c)); efectos.push({ k: 'fila', r, v: 1 }, { k: 'col', c, v: 1 }); }
-        if (x.p === 'barril') { cola.push(...area(r, c, 1)); efectos.push({ k: 'anillo', x: c, y: r, rad: 1.6, v: 1 }); }
-        if (x.p === 'bomba' || x.p === 'estrella') { const t = x.p === 'estrella' ? x.t : masComun(); todos(t).forEach(p => { cola.push(p); efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); }); }
+        x.hecho = true; const tp = x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p, vp = PFIG[tp], tag = L => L.map(([i, j]) => [i, j, vp]);
+        sumar(valorPoder(tp, x.n), c, r); if (!donde) donde = [r, c];
+        if (x.p === 'ch') { cola.push(...tag(fila(r))); efectos.push({ k: 'fila', r, v: 1, cohete: 1 }); }
+        if (x.p === 'cv') { cola.push(...tag(col(c))); efectos.push({ k: 'col', c, v: 1, cohete: 1 }); }
+        if (x.p === 'rayo') { cola.push(...tag(fila(r)), ...tag(col(c))); efectos.push({ k: 'fila', r, v: 1 }, { k: 'col', c, v: 1 }); }
+        if (x.p === 'barril') { cola.push(...tag(area(r, c, 1))); efectos.push({ k: 'anillo', x: c, y: r, rad: 1.6, v: 1 }); }
+        if (x.p === 'bomba' || x.p === 'estrella') { const t = x.p === 'estrella' ? x.t : masComun(); todos(t).forEach(p => { cola.push([p[0], p[1], vp]); efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); }); }
       }
     }
     adyacentes.forEach(k => danar(Math.floor(k / N), k % N));
-    if (!porCombinacion && quitar.size) G.pts += quitar.size * 10;
+    if (ptsFig) { if (!donde) donde = [hits[0][0], hits[0][1]]; sumar(ptsFig, donde[1], donde[0] + .7, '+' + ptsFig + ' figuras'); }
     quitar.forEach(k => { const r = Math.floor(k / N), c = k % N, x = g[r][c]; if (x.t >= 0 && G.prog[x.t] !== undefined) G.prog[x.t]++; if (G.fx[r][c].jel) { G.fx[r][c].jel--; chispa(r, c, 6, '#FF7AB6'); } chispa(r, c, 7, (COL[x.t] || COL[1])[1]); });
     pintarDatos();
     await animar(190, p => quitar.forEach(k => { const x = g[Math.floor(k / N)][k % N]; x.k = 1 - p * .9; x.a = 1 - p; }));
     quitar.forEach(k => { g[Math.floor(k / N)][k % N] = null; });
     // el poder nuevo crece en su lugar; se anima la pieza misma (no la casilla), así queda de tamaño normal aunque caiga
-    const nacen = nuevos.map(([[r, c], poder, t]) => { const x = pieza(poder === 'bomba' ? -1 : t); x.p = poder; x.k = .3; g[r][c] = x; return x; });
+    const nacen = nuevos.map(([[r, c], poder, t, n]) => { const x = pieza(poder === 'bomba' ? -1 : t); x.p = poder; x.n = n; x.k = .3; g[r][c] = x; return x; });
     if (nacen.length) animar(240, p => nacen.forEach(x => { x.k = p < 1 ? .3 + .7 * p + Math.sin(p * Math.PI) * .25 : 1; }));
     await caer();
   }
@@ -4430,7 +4438,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
         const n = gr.cel.length, base = n >= 5 ? 200 + (n - 5) * 40 : n === 4 ? 100 : 60, extra = (G.combo - 1) * 50;
         const m = gr.cel[Math.floor(n / 2)]; sumar(base + extra, m[1], m[0], '+' + (base + extra) + (G.combo > 1 ? ' ¡cascada!' : ''));
         hits.push(...gr.cel);
-        if (gr.poder) nuevos.push([gr.donde, gr.poder, gr.t]);
+        if (gr.poder) nuevos.push([gr.donde, gr.poder, gr.t, n]);
       });
       await golpear(hits, true, nuevos); movidos = null;
     }
@@ -4705,6 +4713,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       <b class="sb-rg-cinta">★ Combinaciones avanzadas ★</b>
       <div class="sb-rg-av">${av.map(([a, b, t, d]) => `<div><span>${ic(a)}<i>+</i>${ic(b)}</span><b>${t}</b><p>${d}</p></div>`).join('')}</div>
       <p class="sb-rg-nota">Para combinar poderes, cambia de lugar dos que estén juntos (de cualquier color o tipo): cuenta como un solo movimiento. Si un poder alcanza a otro, también explota sin gastar movimientos.</p>
+      <div class="sb-rg-tarj"><b class="sb-rg-cinta">Puntuación</b><ul class="sb-rg-l"><li>Línea de 3: 60 · de 4: 100 · de 5 o más: 200 y más. En cascada cada vuelta suma 50 extra.</li><li>Cada poder al explotar: cohete 150, barril 200, rayo 250, bomba 300, estrella mágica 350; <strong>+60 por cada figura de más</strong> con la que lo hiciste.</li><li>Cada figura que revienta un poder vale <strong>30 a 45</strong> (en una línea normal cada figura vale unos 20); si juntas dos poderes, <strong>60 por figura</strong> más 500 de la combinación.</li></ul></div>
       <div class="sb-rg-tarj"><b class="sb-rg-cinta">Objetivos y estrellas</b><p>Cada nivel tiene un objetivo y movimientos limitados: recoger figuras, llegar a una puntuación, quitar la gelatina o romper obstáculos. Cumplirlo da 1 estrella; con más puntos ganas la 2.ª y la 3.ª. Los movimientos que te sobren dan puntos extra. Si te quedas sin movimientos puedes seguir con 5 más, y cada vez que pierdas un nivel la siguiente vez tendrás 3 movimientos más.</p></div>
       <div class="sb-rg-tarj"><b class="sb-rg-cinta">Obstáculos</b><p><b>Hielo:</b> se rompe con combinaciones de al lado o con poderes. <b>Cajas:</b> igual, pero aguantan dos golpes. <b>Cadenas:</b> la figura no se mueve hasta que una combinación o un poder rompa la cadena. <b>Gelatina:</b> se quita con combinaciones encima; la oscura necesita dos.</p></div>
       <b class="sb-rg-lema">¡Combina, explota y disfruta!</b>`;
