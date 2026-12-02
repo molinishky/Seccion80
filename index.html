@@ -577,6 +577,9 @@ body.jugando #juegos-caja>.sub-det{position:fixed;inset:0;z-index:40;margin:0;bo
 body.jugando #juegos-caja>.sub-det:not(.sb){background:transparent}
 body.jugando #s-juegos>.franjas{display:none}
 body.jugando #juegos-caja>.sdk>*{flex-shrink:0}
+/* el juego no se desliza ni rebota: solo se mueven las listas de niveles y las reglas */
+body.jugando #juegos-caja>.sub-det{overflow:hidden;touch-action:none}
+body.jugando .sb-niveles,body.jugando .sb-reglas-caja{touch-action:pan-y;overscroll-behavior:contain}
 body.jugando #juegos-caja>.sdk:not(.est){min-height:0}
 body.jugando #juegos-caja>.sb{padding:calc(var(--sat) + 10px) 10px calc(var(--sab) + 12px);border-radius:0;box-shadow:none;min-height:0}
 @media (min-width:700px){body.jugando #juegos-caja>.sub-det:not(.sb){padding-left:max(16px,calc(50% - 280px));padding-right:max(16px,calc(50% - 280px))}}
@@ -2855,6 +2858,13 @@ function colorBarra(c) {
   if (!c && !BARRA0) return;
   ms.forEach((m, i) => { m.content = c || BARRA0[i]; }); if (!c) BARRA0 = null;
 }
+// mientras se juega la pantalla no se desliza ni rebota (iPhone); solo las listas que sí tienen desplazamiento
+document.addEventListener('touchmove', e => {
+  if (!document.body.classList.contains('jugando')) return;
+  const z = e.target.closest && e.target.closest('.sb-niveles, .sb-reglas-caja');
+  if (z && z.scrollHeight > z.clientHeight) return;
+  if (e.cancelable) e.preventDefault();
+}, { passive: false });
 function abrirSub(pantalla, base, det) {
   cerrarSub(pantalla, true);
   base.classList.add('sub-base'); base.hidden = true; base.after(det); det.hidden = false; det.classList.add('sub-det');
@@ -4094,7 +4104,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202163203';
+const APP_VERSION = '20261202163635';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
