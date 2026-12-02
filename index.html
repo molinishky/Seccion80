@@ -2239,7 +2239,8 @@ document.addEventListener('click', e => {
     u.style.transition = ''; u.style.transform = ''; u.style.opacity = ''; u.style.filter = ''; u.style.top = '';
   }
   document.addEventListener('touchstart', e => {
-    if (animando || !session || actual === 'login' || e.touches.length !== 1) { g = null; return; }
+    // en los juegos no se usa el deslizar para regresar ni para recargar: se sale con la flecha
+    if (animando || !session || actual === 'login' || e.touches.length !== 1 || document.body.classList.contains('jugando')) { g = null; return; }
     const t = e.touches[0];
     g = { x0: t.clientX, y0: t.clientY, modo: null, dx: 0, dy: 0, borde: t.clientX < 28, hist: [],
           bloqueado: !!e.target.closest(NO), scr: $('#s-' + actual) };
@@ -3992,7 +3993,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202014248';
+const APP_VERSION = '20261202015337';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku: 3 toques al escudo de Inicio ================= */
 (() => {
@@ -4343,8 +4344,9 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     pintarDatos();
     await animar(190, p => quitar.forEach(k => { const x = g[Math.floor(k / N)][k % N]; x.k = 1 - p * .9; x.a = 1 - p; }));
     quitar.forEach(k => { g[Math.floor(k / N)][k % N] = null; });
-    nuevos.forEach(([[r, c], poder, t]) => { const x = pieza(poder === 'bomba' ? -1 : t); x.p = poder; x.k = .3; g[r][c] = x; });
-    if (nuevos.length) animar(240, p => nuevos.forEach(([[r, c]]) => { if (g[r][c]) g[r][c].k = .3 + .7 * p + Math.sin(p * Math.PI) * .25; }));
+    // el poder nuevo crece en su lugar; se anima la pieza misma (no la casilla), así queda de tamaño normal aunque caiga
+    const nacen = nuevos.map(([[r, c], poder, t]) => { const x = pieza(poder === 'bomba' ? -1 : t); x.p = poder; x.k = .3; g[r][c] = x; return x; });
+    if (nacen.length) animar(240, p => nacen.forEach(x => { x.k = p < 1 ? .3 + .7 * p + Math.sin(p * Math.PI) * .25 : 1; }));
     await caer();
   }
   function danar(r, c) {
@@ -4393,6 +4395,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function sacudir(x) { if (!x) return; try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} animar(260, p => { x.dx = Math.sin(p * Math.PI * 4) * .08 * (1 - p); }).then(() => { x.dx = 0; }); }
   async function cerrarJugada() {
+    G.g.forEach(f => f.forEach(x => { if (x) { x.k = 1; x.a = 1; } }));   // ninguna figura se queda chica
     anim = false; quieto = performance.now(); pintarDatos();
     if (!restante()) {   // objetivo cumplido: los movimientos que sobran dan puntos extra
       G.fin = true; anim = true;
