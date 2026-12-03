@@ -4199,7 +4199,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261203025258';
+const APP_VERSION = '20261203094813';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5115,17 +5115,20 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const M = (c, o = {}) => new T.MeshLambertMaterial(Object.assign({ color: c }, o));
     const ruido = (base, n, a) => lienzo(256, 256, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; const s = 1 + Math.random() * 3; x.fillRect(Math.random() * w, Math.random() * h, s, s); } });
     const grava = ruido('#8E7352', 6000, .3); grava.wrapS = grava.wrapT = T.RepeatWrapping; grava.repeat.set(2, 40);
-    const tierra = ruido('#4C7A2A', 5000, .2); tierra.wrapS = tierra.wrapT = T.RepeatWrapping; tierra.repeat.set(30, 40);
+    const tierra = ruido('#6A7A2C', 5000, .22); tierra.wrapS = tierra.wrapT = T.RepeatWrapping; tierra.repeat.set(30, 40);
     const piso = new T.Mesh(new T.PlaneGeometry(200, 220), M(0xffffff, { map: tierra })); piso.rotation.x = -Math.PI / 2; piso.position.set(0, -.02, -100); piso.receiveShadow = true; sc.add(piso);
     const bal = new T.Mesh(new T.BoxGeometry(4.4, .12, 220), M(0xffffff, { map: grava })); bal.position.set(0, .0, -100); bal.receiveShadow = true; sc.add(bal);
+    // orillas de pasto seco entre las vías y la caña (colores de la foto del cañaveral)
+    const pasto = ruido('#A08A3E', 7000, .3); pasto.wrapS = pasto.wrapT = T.RepeatWrapping; pasto.repeat.set(1, 60);
+    [-1, 1].forEach(l => { const o = new T.Mesh(new T.PlaneGeometry(.9, 220), M(0xffffff, { map: pasto })); o.rotation.x = -Math.PI / 2; o.position.set(l * 2.6, .01, -100); o.receiveShadow = true; sc.add(o); });
     // rieles (fijos: se ven infinitos) y durmientes que pasan
     const riel = new T.BoxGeometry(.05, .07, 220), mRiel = new T.MeshPhongMaterial({ color: 0x9AA4AE, shininess: 80, specular: 0x666666 });
     [-1, 0, 1].forEach(c => [-.3, .3].forEach(d => { const r = new T.Mesh(riel, mRiel); r.position.set(c + d, .12, -100); r.receiveShadow = true; sc.add(r); }));
     const durm = new T.InstancedMesh(new T.BoxGeometry(.86, .06, .16), M(0x6B4A2E), 3 * 70); durm.receiveShadow = true; sc.add(durm);
     // campo de caña: tallos y hojas (instancias), se reciclan conforme avanza
-    const nCana = 1500, tallo = new T.InstancedMesh(new T.CylinderGeometry(.045, .055, 1, 6), M(0x4E8C2A), nCana);
+    const nCana = 1500, tallo = new T.InstancedMesh(new T.CylinderGeometry(.045, .055, 1, 6), M(0x6B7F2A), nCana);
     const hojaG = new T.PlaneGeometry(1.1, .12); hojaG.translate(.55, 0, 0);
-    const hojas = new T.InstancedMesh(hojaG, M(0x5FA334, { side: T.DoubleSide }), nCana * 3);
+    const hojas = new T.InstancedMesh(hojaG, M(0x7FA23A, { side: T.DoubleSide }), nCana * 3);
     tallo.castShadow = true; sc.add(tallo, hojas);
     const canas = []; for (let i = 0; i < nCana; i++) { const lado = i % 2 ? 1 : -1; canas.push({ x: lado * (2.4 + Math.pow(Math.random(), 1.6) * 7), z: Math.random() * (LEJOS + 6) - 6, h: 2 + Math.random() * .9, r: Math.random() * 6.28, cl: .75 + Math.random() * .3 }); }
     const postes = new T.InstancedMesh(new T.CylinderGeometry(.05, .06, 3.2, 6), M(0x6B5A48), 24), travs = new T.InstancedMesh(new T.BoxGeometry(.8, .06, .06), M(0x6B5A48), 24);
