@@ -2512,7 +2512,7 @@ $('#login-form').addEventListener('submit', async e => {
     if (!rp && recIn.checked && canStore()) recordar(soc, pin);
     setUltimo(soc);
     pinIn.value = '';
-    show('home'); registrarAcceso();
+    show('home'); registrarAcceso(); juegosSync('entrar');
   } catch (err) {
     if (rp && err.message === 'red') loginMsg.textContent = 'No pude conectarme. Revisa tu señal de internet e inténtalo de nuevo.';
     else if (rp) { olvidar(soc); revisarIBM(); loginMsg.textContent = 'Necesito tu PIN otra vez en este teléfono.'; }
@@ -2876,7 +2876,7 @@ function abrirSub(pantalla, base, det) {
 }
 function cerrarSub(pantalla, sinAnim) {
   const s = SUB[pantalla]; if (!s) return false;
-  if (s.det.classList.contains('sdk')) document.body.classList.remove('jugando');   // al salir de un juego vuelve la barra
+  if (s.det.classList.contains('sdk')) { document.body.classList.remove('jugando'); setTimeout(() => juegosSync('guardar'), 300); }   // al salir de un juego vuelve la barra y se guarda en la cuenta
   SUB[pantalla] = null;
   if (s.det.dataset.fijo) s.det.hidden = true; else s.det.remove();
   s.base.hidden = false;
@@ -3888,6 +3888,74 @@ async function infoEquipo() {
   return { marca: '—', modelo: /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Computadora', sistema: chrome ? 'Chrome ' + chrome : (/Firefox\/(\d+)/.test(ua) ? 'Firefox' : /Safari/.test(ua) ? 'Safari' : '?') };
 }
 window.__infoEquipo = infoEquipo;
+/* ----- Juegos: récords, niveles y partidas guardados con la cuenta (IBM + PIN) para seguir en otro teléfono -----
+   Se guardan cifrados (llave del IBM y el PIN) en la hoja del registro (pestaña «Juegos (app)»).
+   El identificador sale del IBM y el PIN: nadie más puede leer ni cambiar los juegos de otro. */
+const JKEYS = ['s80_sb', 's80_culebra', 's80_culebra_nivel', 's80_culebra_rec', 's80_estiba', 's80_estiba_rec', 's80_sudoku', 's80_sudoku_rec'];
+const JL = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const JS = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+let juegosOk = null, juegosOcupado = false;
+async function juegosId() { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('juegos:v1:' + session.socio + ':' + session.pin))); return [...h].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40); }
+function juegosLocal() { const o = {}; JKEYS.forEach(k => { const v = JL(k); if (v != null) o[k] = v; }); return o; }
+const juegosHuella = o => JSON.stringify(JKEYS.map(k => o[k] == null ? null : o[k]));
+async function juegosApi(cuerpo) {
+  const url = DATA && DATA.meta && DATA.meta.registro; if (!url || !navigator.onLine || window.S80_COPIA) return null;
+  if (juegosOk === null) { try { juegosOk = /juegos/.test(await (await fetch(url)).text()); } catch (e) { return null; } }   // la hoja ya sabe guardar juegos
+  if (!juegosOk) return null;
+  try { return await (await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(cuerpo) })).json(); } catch (e) { return null; }
+}
+let juegosK = null;   // llave propia de los juegos (no cambia cada semana como la de los datos): sale del IBM y el PIN
+async function juegosLlave() { if (!juegosK || juegosK.s !== session.socio) juegosK = { s: session.socio, k: await deriveKey(session.socio, session.pin, new TextEncoder().encode('s80-juegos-v1'), 100000) }; return juegosK.k; }
+async function juegosCifrar(o) { const iv = crypto.getRandomValues(new Uint8Array(12)); const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await juegosLlave(), new TextEncoder().encode(JSON.stringify(o)))); const b = new Uint8Array(12 + c.length); b.set(iv); b.set(c, 12); let t = ''; b.forEach(x => { t += String.fromCharCode(x); }); return btoa(t); }
+async function juegosDescifrar(txt) { const b = Uint8Array.from(atob(txt), ch => ch.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await juegosLlave(), b.slice(12)))); }
+// junta lo de los dos teléfonos: récords y niveles, lo más alto; la partida a medias, la más reciente
+function juegosJuntar(loc, rem, remNuevo) {
+  const o = Object.assign({}, remNuevo ? loc : rem, remNuevo ? rem : loc), num = k => Math.max(+loc[k] || 0, +rem[k] || 0);
+  ['s80_culebra_nivel', 's80_culebra_rec', 's80_estiba_rec'].forEach(k => { if (loc[k] != null || rem[k] != null) o[k] = String(num(k)); });   // puntos y nivel: el más alto
+  try {   // sudoku: el mejor tiempo (el más corto) de cada dificultad
+    const a = JSON.parse(loc.s80_sudoku_rec || '{}') || {}, b = JSON.parse(rem.s80_sudoku_rec || '{}') || {}, m = {};
+    new Set([...Object.keys(a), ...Object.keys(b)]).forEach(x => { const v = [a[x], b[x]].filter(t => +t > 0); if (v.length) m[x] = Math.min(...v); });
+    if (loc.s80_sudoku_rec || rem.s80_sudoku_rec) o.s80_sudoku_rec = JSON.stringify(m);
+  } catch (e) {}
+  try { const a = JSON.parse(loc.s80_sb || '{}'), b = JSON.parse(rem.s80_sb || '{}'), m = Object.assign({}, remNuevo ? a : b, remNuevo ? b : a);
+    m.max = Math.max(a.max || 1, b.max || 1); m.est = Object.assign({}, a.est || {}); Object.entries(b.est || {}).forEach(([n, e]) => { m.est[n] = Math.max(m.est[n] || 0, e); });
+    if (loc.s80_sb || rem.s80_sb) o.s80_sb = JSON.stringify(m); } catch (e) {}
+  return o;
+}
+async function juegosSync(al) {
+  if (!session || !session.key || juegosOcupado || document.body.classList.contains('jugando')) return;
+  juegosOcupado = true;
+  try {
+    const id = await juegosId(), dueno = JL('s80_juegos_dueno');
+    if (dueno && dueno !== id) { JKEYS.forEach(k => JS(k, null)); JS('s80_juegos_h', null); JS('s80_juegos_t', null); }   // otro trabajador en este teléfono: no se mezclan
+    JS('s80_juegos_dueno', id);
+    let loc = juegosLocal(); const h0 = JL('s80_juegos_h') || juegosHuella({}), cambio = juegosHuella(loc) !== h0;   // ¿jugó en este teléfono desde la última vez que se guardó?
+    let tLoc = +JL('s80_juegos_t') || 0; if (cambio && Object.keys(loc).length) { tLoc = Date.now(); JS('s80_juegos_t', String(tLoc)); }
+    if (al === 'entrar' || !juegosOk) {
+      const r = await juegosApi({ tipo: 'juegos_leer', id });
+      if (r && r.datos) {
+        const rem = await juegosDescifrar(r.datos), remNuevo = (+rem.t || 0) > tLoc;
+        const o = cambio ? juegosJuntar(loc, rem.d || {}, remNuevo) : (remNuevo ? rem.d || {} : loc);
+        JKEYS.forEach(k => JS(k, o[k] == null ? null : o[k])); loc = juegosLocal();
+        if (!cambio && remNuevo) { JS('s80_juegos_h', juegosHuella(loc)); JS('s80_juegos_t', String(rem.t)); return; }   // este teléfono ya quedó igual que la cuenta
+        tLoc = Math.max(tLoc, +rem.t || 0, Date.now()); JS('s80_juegos_t', String(tLoc));
+      } else if (!r) return;   // sin internet o la hoja aún no guarda juegos: se intenta después
+    }
+    if (juegosHuella(loc) === JL('s80_juegos_h') && al !== 'entrar') return;   // nada nuevo que subir
+    const ok = await juegosApi({ tipo: 'juegos_guardar', id, datos: await juegosCifrar({ t: tLoc || Date.now(), d: loc }) });
+    if (ok && ok.ok) JS('s80_juegos_h', juegosHuella(loc));
+  } catch (e) {} finally { juegosOcupado = false; }
+}
+window.__juegosSync = juegosSync;
+document.addEventListener('visibilitychange', () => { if (document.hidden) { document.body.classList.contains('jugando') ? juegosSyncForzado() : juegosSync('guardar'); } });
+// mientras juega no se mezcla nada (solo sube lo que lleva), por si cierra la app sin salir del juego
+async function juegosSyncForzado() {
+  if (!session || !session.key || juegosOcupado || !juegosOk) return;
+  const loc = juegosLocal(); if (juegosHuella(loc) === JL('s80_juegos_h')) return;
+  juegosOcupado = true;
+  try { const t = Date.now(); JS('s80_juegos_t', String(t)); const ok = await juegosApi({ tipo: 'juegos_guardar', id: await juegosId(), datos: await juegosCifrar({ t, d: loc }) }); if (ok && ok.ok) JS('s80_juegos_h', juegosHuella(loc)); } catch (e) {} finally { juegosOcupado = false; }
+}
+setInterval(() => { if (document.body.classList.contains('jugando')) juegosSyncForzado(); }, 60000);
 async function registrarAcceso() {
   if (accesoRegistrado || !session || !DATA || !DATA.meta || !DATA.meta.registro) return;
   accesoRegistrado = true;
@@ -4096,7 +4164,7 @@ async function arrancar() {
   waNumber = (DATA.meta && DATA.meta.whatsapp) || '';
   avisoSinRed(); setTimeout(enviarPendientes, 4000);
   const u = ultimo(), rp = u && recordado(u);
-  if (rp) { try { await iniciar(u, rp); ocultarSplash(); show('home'); registrarAcceso(); return; } catch (e) { if (e.message === 'red') loginMsg.textContent = 'No pude conectarme. Revisa tu señal de internet y toca Iniciar sesión.'; else olvidar(u); } }
+  if (rp) { try { await iniciar(u, rp); ocultarSplash(); show('home'); registrarAcceso(); juegosSync('entrar'); return; } catch (e) { if (e.message === 'red') loginMsg.textContent = 'No pude conectarme. Revisa tu señal de internet y toca Iniciar sesión.'; else olvidar(u); } }
   ocultarSplash();
   revisarIBM();
 }
@@ -4106,7 +4174,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261202165252';
+const APP_VERSION = '20261203002555';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
