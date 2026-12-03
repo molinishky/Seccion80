@@ -4199,7 +4199,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261203101902';
+const APP_VERSION = '20261203102818';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5089,7 +5089,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   const REC = 's80_payaso_rec', CUB = 's80_payaso_cubos';
   const leerN = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
   const guardarN = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) {} };
-  // mundo en "vías": cada vía mide 1; z = distancia hacia adelante (en 3D va hacia -Z); y = altura
+  // mundo en carriles: cada carril del camino mide 1; z = distancia hacia adelante (en 3D va hacia -Z); y = altura
   const LEJOS = 70, GRAV = 34, SALTO = 9.2, H_PAY = 1.12;
   let G = null, vista = null, cv = null, bucle = null, ult = 0, T = null, E = null;
   /* ---------- three.js se carga solo al abrir el juego (y queda guardado para usarse sin internet) ---------- */
@@ -5114,17 +5114,28 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     // materiales y piezas que se reusan
     const M = (c, o = {}) => new T.MeshLambertMaterial(Object.assign({ color: c }, o));
     const ruido = (base, n, a) => lienzo(256, 256, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * a})`; const s = 1 + Math.random() * 3; x.fillRect(Math.random() * w, Math.random() * h, s, s); } });
-    const grava = ruido('#8E7352', 6000, .3); grava.wrapS = grava.wrapT = T.RepeatWrapping; grava.repeat.set(2, 40);
+    // camino de terracería de 3 carriles: tierra clara, huellas de llantas en cada carril y franjas de pasto entre carriles
+    const grava = lienzo(512, 512, (x, w, h) => {
+      x.fillStyle = '#CDAE7C'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 9000; i++) { x.fillStyle = `rgba(${Math.random() < .5 ? '90,60,30' : '255,240,210'},${Math.random() * .22})`; const s = 1 + Math.random() * 3; x.fillRect(Math.random() * w, Math.random() * h, s, s); }
+      const u = X => (X + 2.2) / 4.4 * w;
+      [-1, 0, 1].forEach(c => [-.28, .28].forEach(d => {   // huellas
+        const g = x.createLinearGradient(u(c + d - .09), 0, u(c + d + .09), 0); g.addColorStop(0, 'rgba(120,85,45,0)'); g.addColorStop(.5, 'rgba(120,85,45,.45)'); g.addColorStop(1, 'rgba(120,85,45,0)');
+        x.fillStyle = g; x.fillRect(u(c + d - .09), 0, u(c + d + .09) - u(c + d - .09), h);
+        x.strokeStyle = 'rgba(80,55,25,.35)'; x.lineWidth = 2; for (let y = 0; y < h; y += 10) { x.beginPath(); x.moveTo(u(c + d - .05), y); x.lineTo(u(c + d + .05), y + 5); x.stroke(); }   // dibujo de la llanta
+      }));
+      [-.5, .5, -2.1, 2.1].forEach(X => { for (let i = 0; i < 1400; i++) { x.fillStyle = ['#6E8F35', '#8AAA45', '#55772A', '#A3B860'][i % 4]; const px = u(X) + (Math.random() - .5) * w * .05, py = Math.random() * h; x.fillRect(px, py, 2, 4 + Math.random() * 6); } });   // pasto
+    });
+    grava.wrapS = grava.wrapT = T.RepeatWrapping; grava.repeat.set(1, 40);
     const tierra = ruido('#6A7A2C', 5000, .22); tierra.wrapS = tierra.wrapT = T.RepeatWrapping; tierra.repeat.set(30, 40);
     const piso = new T.Mesh(new T.PlaneGeometry(200, 220), M(0xffffff, { map: tierra })); piso.rotation.x = -Math.PI / 2; piso.position.set(0, -.02, -100); piso.receiveShadow = true; sc.add(piso);
     const bal = new T.Mesh(new T.BoxGeometry(4.4, .12, 220), M(0xffffff, { map: grava })); bal.position.set(0, .0, -100); bal.receiveShadow = true; sc.add(bal);
-    // orillas de pasto seco entre las vías y la caña (colores de la foto del cañaveral)
+    // orillas de pasto seco entre el camino y la caña (colores de la foto del cañaveral)
     const pasto = ruido('#A08A3E', 7000, .3); pasto.wrapS = pasto.wrapT = T.RepeatWrapping; pasto.repeat.set(1, 60);
     [-1, 1].forEach(l => { const o = new T.Mesh(new T.PlaneGeometry(.9, 220), M(0xffffff, { map: pasto })); o.rotation.x = -Math.PI / 2; o.position.set(l * 2.6, .01, -100); o.receiveShadow = true; sc.add(o); });
-    // rieles (fijos: se ven infinitos) y durmientes que pasan
-    const riel = new T.BoxGeometry(.05, .07, 220), mRiel = new T.MeshPhongMaterial({ color: 0x9AA4AE, shininess: 80, specular: 0x666666 });
-    [-1, 0, 1].forEach(c => [-.3, .3].forEach(d => { const r = new T.Mesh(riel, mRiel); r.position.set(c + d, .12, -100); r.receiveShadow = true; sc.add(r); }));
-    const durm = new T.InstancedMesh(new T.BoxGeometry(.86, .06, .16), M(0x6B4A2E), 3 * 70); durm.receiveShadow = true; sc.add(durm);
+    // matitas de pasto que pasan entre los carriles y en las orillas del camino
+    const mata = new T.ConeGeometry(.03, .17, 4); mata.translate(0, .085, 0);
+    const durm = new T.InstancedMesh(mata, M(0x5F8A2C), 4 * 6 * 70); durm.castShadow = true; sc.add(durm);
     // campo de caña: tallos y hojas (instancias), se reciclan conforme avanza
     const nCana = 1500, tallo = new T.InstancedMesh(new T.CylinderGeometry(.045, .055, 1, 6), M(0x6B7F2A), nCana);
     const hojaG = new T.PlaneGeometry(1.1, .12); hojaG.translate(.55, 0, 0);
@@ -5161,12 +5172,22 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const emoji = t => new T.SpriteMaterial({ map: lienzo(128, 128, (x, w, h) => { x.font = '96px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + 6); }), depthTest: false });
     P.mIman = emoji('🧲');
     const cargar = f => new T.TextureLoader().load(f);
-    P.camiones = ['blanco', 'rojo', 'azul'].map(n => new T.MeshBasicMaterial({ map: cargar(`pz_camion_${n}.webp`), transparent: true, alphaTest: .4 }));
-    P.caja = new T.BoxGeometry(.9, 1.0, 2.9);
-    const lamina = lienzo(256, 64, (x, w, h) => { x.fillStyle = '#C98A2A'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(80,40,10,.45)'; x.lineWidth = 3; for (let i = 1; i < 12; i++) { x.beginPath(); x.moveTo(w * i / 12, 0); x.lineTo(w * i / 12, h); x.stroke(); } x.fillStyle = 'rgba(120,60,20,.35)'; for (let i = 0; i < 40; i++) x.fillRect(Math.random() * w, Math.random() * h, 6, 3); });
-    const trozos = lienzo(256, 256, (x, w, h) => { x.fillStyle = '#7A5A35'; x.fillRect(0, 0, w, h); for (let i = 0; i < 140; i++) { x.save(); x.translate(Math.random() * w, Math.random() * h); x.rotate(Math.random() * 3.14); x.fillStyle = ['#A9824F', '#8C6A3E', '#C4A16B'][i % 3]; x.fillRect(-28, -6, 56, 12); x.fillStyle = '#E6D3A6'; x.beginPath(); x.arc(28, 0, 6, 0, 7); x.fill(); x.restore(); } });
-    P.mCaja = [M(0xffffff, { map: lamina }), M(0xffffff, { map: lamina }), M(0xffffff, { map: trozos }), M(0x5A3A1A), M(0xffffff, { map: lamina }), M(0xffffff, { map: lamina })];
-    P.frente = new T.PlaneGeometry(1.04, 1.04 * 520 / 400);
+    // camión cañero en 3D (colores de las imágenes: cabina blanca, roja o azul; caja de lámina naranja con caña)
+    const cromo = new T.MeshPhongMaterial({ color: 0xD5DAE0, shininess: 120, specular: 0xFFFFFF });
+    const parrilla = lienzo(128, 128, (x, w, h) => { x.fillStyle = '#C9CED4'; x.fillRect(0, 0, w, h); x.fillStyle = '#5B6168'; for (let y = 10; y < h - 8; y += 9) x.fillRect(8, y, w - 16, 4); x.strokeStyle = '#EEF1F4'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, h - 6); });
+    const vidrio = lienzo(128, 64, (x, w, h) => { const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#5C6E7A'); g.addColorStop(.45, '#2E3A44'); g.addColorStop(.55, '#46586A'); g.addColorStop(1, '#222B33'); x.fillStyle = g; x.fillRect(0, 0, w, h); x.strokeStyle = '#111'; x.lineWidth = 3; x.beginPath(); x.moveTo(w / 2, 0); x.lineTo(w / 2, h); x.stroke(); x.strokeStyle = '#222'; x.lineWidth = 2; x.beginPath(); x.moveTo(w * .15, h * .92); x.lineTo(w * .45, h * .78); x.moveTo(w * .6, h * .92); x.lineTo(w * .9, h * .78); x.stroke(); });
+    const lamina = lienzo(256, 128, (x, w, h) => { x.fillStyle = '#D88A26'; x.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { const X = i * w / 8; const g = x.createLinearGradient(X - 8, 0, X + 8, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.5, 'rgba(90,45,10,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(X - 8, 0, 16, h); } x.fillStyle = 'rgba(110,55,15,.6)'; x.fillRect(0, 0, w, 8); x.fillRect(0, h - 10, w, 10); for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(120,60,20,${Math.random() * .35})`; x.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 14, 2 + Math.random() * 8); } });
+    const corteza = lienzo(64, 256, (x, w, h) => { x.fillStyle = '#9A7448'; x.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 40 + Math.random() * 20) { x.fillStyle = '#5E4426'; x.fillRect(0, y, w, 4); x.fillStyle = '#C9A774'; x.fillRect(0, y + 4, w, 2); } for (let i = 0; i < 30; i++) { x.fillStyle = 'rgba(70,50,25,.3)'; x.fillRect(Math.random() * w, Math.random() * h, 2, 20); } });
+    P.cab = [0xF1F1EF, 0xB8322A, 0x2D4FB8].map(c => new T.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x777777 }));
+    P.mParrilla = new T.MeshPhongMaterial({ map: parrilla, shininess: 100 }); P.mVidrio = new T.MeshPhongMaterial({ map: vidrio, shininess: 150, specular: 0xFFFFFF });
+    P.mLamina = M(0xffffff, { map: lamina }); P.mCromo = cromo; P.mDefensa = M(0x2B2A28); P.mFaroB = new T.MeshBasicMaterial({ color: 0xFFFBEA }); P.mAmbar = new T.MeshBasicMaterial({ color: 0xF39C34 });
+    P.mBrillo = new T.SpriteMaterial({ map: lienzo(64, 64, (x, w, h) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,250,220,1)'); g.addColorStop(.35, 'rgba(255,235,160,.7)'); g.addColorStop(1, 'rgba(255,220,120,0)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }), blending: T.AdditiveBlending, depthWrite: false });
+    P.mCana = M(0xffffff, { map: corteza }); P.mCorte = M(0xE8D7A8);
+    P.geo = { cofre: new T.BoxGeometry(.84, .46, .62), cabina: new T.BoxGeometry(.9, .62, .62), techo: new T.BoxGeometry(.92, .06, .66), parr: new T.PlaneGeometry(.5, .4), vidrio: new T.PlaneGeometry(.78, .34),
+      defensa: new T.BoxGeometry(.98, .14, .14), salp: new T.BoxGeometry(.16, .2, .5), faro: new T.BoxGeometry(.16, .08, .02), ambar: new T.BoxGeometry(.04, .08, .02), espejo: new T.BoxGeometry(.05, .16, .08), brazo: new T.BoxGeometry(.12, .02, .02),
+      escape: new T.CylinderGeometry(.035, .035, 1.25, 10), caja: new T.BoxGeometry(.94, .95, 2.25), piso: new T.BoxGeometry(.8, .12, 3.2), cana: new T.CylinderGeometry(.045, .045, 1, 7), rueda: new T.CylinderGeometry(.2, .2, .14, 18), rin: new T.CylinderGeometry(.11, .11, .15, 12) };
+    // la caña de la carga: trozos acomodados al azar (la misma pila para todos, se ve distinta según el color de la cabina)
+    P.pila = []; for (let i = 0; i < 34; i++) P.pila.push([(Math.random() - .5) * .8, Math.random() * .32, -1.35 - Math.random() * 2.0, Math.random() * Math.PI, Math.random() * .8, .45 + Math.random() * .5]);
     P.vacaFrente = new T.SpriteMaterial({ map: cargar('pz_vaca_frente.webp'), depthTest: true });
     // el payaso: un plano con su foto (cambia según corre, salta o se agacha) y una sombra redonda
     const tex = {}; ['corre1', 'corre2', 'salta', 'agacha'].forEach(n => { const t = new T.TextureLoader().load(`pz_${n}.webp`); tex[n] = t; });
@@ -5190,12 +5211,19 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   /* ---------- objetos 3D de cada obstáculo ---------- */
   function malla(o) {
     const P = E.P, g = new T.Group(), sombra = m => { m.castShadow = true; m.receiveShadow = true; return m; };
-    if (o.k === 'carro') {   // camión cañero que viene de frente: su foto al frente y la caja de lámina con caña atrás
-      const hF = 1.04 * 520 / 400;
-      const caja = sombra(new T.Mesh(P.caja, P.mCaja)); caja.position.set(0, .45 + .5, -1.55); g.add(caja);
-      const fr = new T.Mesh(P.frente, P.camiones[o.color == null ? (o.color = Math.floor(Math.random() * 3)) : o.color]); fr.position.set(0, hF / 2 + .1, 0); fr.castShadow = true; g.add(fr);
-      [-1.2, -2.4].forEach(z => [-.4, .4].forEach(x => { const r = new T.Mesh(P.rueda, P.mNegro); r.rotation.z = Math.PI / 2; r.scale.set(1.3, 1, 1.3); r.position.set(x, .22, z); g.add(r); }));
-      if (o.vz) [-.33, .33].forEach(x => { const f = new T.Mesh(new T.SphereGeometry(.06, 10, 8), P.mFaro); f.position.set(x, .43, .03); g.add(f); });
+    if (o.k === 'carro') {   // camión cañero en 3D que viene de frente (el frente queda en o.z y la caja va hacia atrás)
+      const G3 = P.geo, col = o.color == null ? (o.color = Math.floor(Math.random() * 3)) : o.color, mc = P.cab[col], add = (geo, mat, x, y, z, sh) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); if (sh) sombra(m); g.add(m); return m; };
+      add(G3.piso, P.mDefensa, 0, .3, -1.6, true);
+      add(G3.cofre, mc, 0, .62, -.33, true);
+      add(G3.cabina, mc, 0, 1.12, -.82, true); add(G3.techo, mc, 0, 1.45, -.82);
+      add(G3.parr, P.mParrilla, 0, .62, -.019);
+      add(G3.vidrio, P.mVidrio, 0, 1.17, -.505);
+      add(G3.defensa, P.mDefensa, 0, .33, .02, true);
+      [-.43, .43].forEach(x => { add(G3.salp, mc, x, .48, -.3, true); add(G3.faro, P.mFaroB, x * .78, .52, .0); add(G3.ambar, P.mAmbar, x * 1.02, .52, -.02); add(G3.espejo, P.mCromo, x * 1.25, 1.2, -.55); add(G3.brazo, P.mCromo, x * 1.12, 1.2, -.55); add(G3.escape, P.mCromo, x * 1.05, 1.32, -1.1, true); });
+      add(G3.caja, P.mLamina, 0, .86, -2.3, true);
+      P.pila.forEach(([x, y, z, ry, rz, l]) => { const c = add(G3.cana, P.mCana, x, 1.36 + y, z); c.rotation.set(Math.PI / 2, 0, rz - .4); c.rotation.y = ry * .3; c.scale.y = l; });
+      [[-.28], [-2.0], [-2.55]].forEach(([z]) => [-.42, .42].forEach(x => { const r = add(G3.rueda, P.mNegro, x, .2, z, true); r.rotation.z = Math.PI / 2; const ri = add(G3.rin, P.mCromo, x * 1.01, .2, z); ri.rotation.z = Math.PI / 2; }));
+      if (o.vz) [-.335, .335].forEach(x => { const f = new T.Sprite(P.mBrillo); f.scale.set(.35, .35, 1); f.position.set(x, .52, .08); g.add(f); });   // viene con las luces prendidas
     } else if (o.k === 'barrera') {
       [-.42, .42].forEach(x => { const p = sombra(new T.Mesh(P.poste, P.mGris)); p.scale.y = .5; p.position.set(x, .25 + .12, 0); g.add(p); });
       const b = sombra(new T.Mesh(P.barra, P.mBarra)); b.position.y = .4 + .12; g.add(b);
@@ -5283,7 +5311,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const d = E.dummy, fase = G.dist % 1.1;
     // durmientes
     let i = 0;
-    for (let k = 0; k < 70; k++) { const z = k * 1.1 - fase - 4; [-1, 0, 1].forEach(c => { d.position.set(c, .09, -z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); d.updateMatrix(); E.durm.setMatrixAt(i++, d.matrix); }); }
+    for (let k = 0; k < 70; k++) { const z = k * 1.1 - fase - 4; [-.5, .5, -2.1, 2.1].forEach((X, j) => { for (let m = 0; m < 6; m++) { const r = Math.sin(k * 12.9898 + j * 78.233 + m * 37.7 + Math.floor((G.dist - fase) / 1.1) * 3.1) * 43758.5 % 1; d.position.set(X + (r - .5) * .18, .06, -z - m * .18); d.rotation.set((r - .5) * .6, r * 6, (r - .5) * .7); d.scale.setScalar(.6 + Math.abs(r) * .8); d.updateMatrix(); E.durm.setMatrixAt(i++, d.matrix); } }); }
     E.durm.instanceMatrix.needsUpdate = true;
     E.bal.offset.y = G.dist / 220 * 40 % 1; E.tierra.offset.y = G.dist / 220 * 40 % 1;
     // caña y postes que pasan
@@ -5325,7 +5353,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     E.pay.visible = !(G.choque > 0 && Math.floor(G.choque * 10) % 2);
     E.sombra.position.x = G.x; const sh = Math.max(.35, 1 - G.y * .4); E.sombra.scale.set(sh, sh * .5, 1);
     E.iman.visible = G.iman > 0; E.iman.position.set(G.x + .45, .13 + G.y + alto + .1, 0);
-    // cámara detrás del payaso: en pantalla angosta se aleja para que se vean las 3 vías
+    // cámara detrás del payaso: en pantalla angosta se aleja para que se vean los 3 carriles
     G.camX += (G.x * .6 - G.camX) * Math.min(1, dt * 6);
     const asp2 = E.cam.aspect, dist = Math.min(6, Math.max(3.2, 1.6 / (Math.tan(E.cam.fov * Math.PI / 360) * asp2)));
     E.cam.position.set(G.camX, 1.55 + dist * .32 + G.y * .15, dist);
@@ -5347,7 +5375,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     v.hidden = false;
     if (G.est === 'inicio' || G.est === 'pausa') {
       v.innerHTML = `<div class="pz-caja"><img src="pz_frente.webp" alt="" class="pz-img"><h3>${G.est === 'pausa' ? 'En pausa' : 'Payaso en la Zafra'}</h3>
-        <p>Desliza el dedo: <b>← →</b> cambia de vía, <b>↑</b> salta las barreras, <b>↓</b> pasa agachado bajo las vigas. Los carros de caña hay que esquivarlos.</p>
+        <p>Desliza el dedo: <b>← →</b> cambia de carril, <b>↑</b> salta las barreras, <b>↓</b> pasa agachado bajo las vigas. Los camiones cañeros hay que esquivarlos.</p>
         <p class="pz-mini">Junta cubos de azúcar · 🧲 los atrae · 🐮 la vaca saltarina: saltas más alto, corres más rápido y aguanta un choque</p>
         ${error ? '<p class="pz-mini">No se pudo cargar el 3D. Abre el juego una vez con internet.</p>' : `<button type="button" class="sb-bt" data-a="ir" ${E ? '' : 'disabled'}>${E ? (G.est === 'pausa' ? 'Seguir corriendo' : '¡A correr!') : 'Cargando…'}</button>`}
         <p class="pz-mini">Récord: <b>${G.rec.toLocaleString('es-MX')}</b> · Cubos en total: <b>${leerN(CUB).toLocaleString('es-MX')}</b></p></div>`;
