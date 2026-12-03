@@ -786,9 +786,12 @@ body.sbj .sb.sb-h .sb-cab,body.sbj .sb.sb-h .sb-datos,body.sbj .sb.sb-h .sb-obj{
 .sem-btn:active{transform:scale(.94)}
 .sem-btn svg{transition:transform .2s}
 .sem-capa{position:fixed;inset:0;z-index:40;background:rgba(0,20,50,0);transition:background .2s}
-.sem-capa.abierto{background:rgba(0,20,50,.08)}
+.sem-capa.abierto{background:rgba(0,20,50,.18)}
+/* menú de semanas: fondo casi sólido para que no se mezcle con lo de atrás (el cristal solo se nota en la orilla) */
+.sem-menu{--sem-bg:rgba(250,251,253,.96)}
+@media (prefers-color-scheme:dark){.sem-menu{--sem-bg:rgba(30,34,42,.96)}}
 .sem-menu{position:fixed;z-index:41;display:flex;flex-direction:column;border-radius:18px;overflow:hidden;
-  background:var(--g-bg);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
+  background:var(--sem-bg);backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%);
   border:1px solid var(--g-borde);box-shadow:0 18px 50px rgba(0,30,70,.22),inset 0 1px 0 rgba(255,255,255,.45);
   transform-origin:90% 0;transform:scale(.92) translateY(-6px);opacity:0;transition:transform .22s cubic-bezier(.2,1.2,.4,1),opacity .18s}
 .sem-menu.abierto{transform:none;opacity:1}
@@ -1000,7 +1003,8 @@ html.seguro.rv{--rv-caja:var(--g-bg)}
 .hoja .temp-info{max-height:55vh;overflow:auto;margin:4px 2px 14px;display:flex;flex-direction:column;gap:10px}
 .hoja .temp-info p{font-size:15px;line-height:1.45;color:var(--tx);text-align:left;margin:0}
 /* hojas y menús: el mismo vidrio negro (noche) / blanco (día) que los recuadros */
-:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) :is(.hoja,.sem-menu){background:var(--rv-caja);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur);border-color:var(--g-borde)}
+:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) .sem-menu{background:var(--sem-bg);border-color:var(--g-borde)}
+:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) .hoja{background:var(--rv-caja);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur);border-color:var(--g-borde)}
 :is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) .hoja-fondo{background:rgba(0,0,0,.14)}
 @media (prefers-color-scheme:dark){:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) .hoja-fondo{background:rgba(0,0,0,.35)}}
 /* confeti tricolor que cae por detrás */
@@ -3030,7 +3034,7 @@ function menuSemanas(ancla, sem, actualW, elegir) {
   let cicloAnt;
   sem.forEach(w => {
     const ci = cicloDe(w);
-    if (ci && (!cicloAnt || ci.id !== cicloAnt.id)) { const g = el('div', 'sem-grupo ' + ci.tipo); g.innerHTML = ICO_CICLO[ci.tipo] || ''; g.append(el('span', null, ci.nombre)); lista.append(g); }
+    if (ci && (!cicloAnt || ci.id !== cicloAnt.id)) { const g = el('div', 'sem-grupo ' + ci.tipo); g.innerHTML = ICO_CICLO[ci.tipo] || ''; g.append(el('span', null, esEsp(w) ? 'Nómina especial' : ci.nombre)); lista.append(g); }   // en las especiales el nombre ya va en el renglón
     cicloAnt = ci;
     const o = el('button', 'sem-op' + (w === actualW ? ' on' : '')); o.type = 'button'; o.setAttribute('role', 'option'); o.setAttribute('aria-selected', w === actualW);
     o.innerHTML = `<b>${etqSem(w)}</b><span>${periodo(w) || ''}</span>` + (w === actualW ? '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '');
@@ -4174,7 +4178,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261203173735';
+const APP_VERSION = '20261203174115';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
