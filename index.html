@@ -4199,7 +4199,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261203094813';
+const APP_VERSION = '20261203101902';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5104,12 +5104,12 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
     ren.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
     const sc = new T.Scene();
-    const cielo = lienzo(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#3E9BE6'); g.addColorStop(.55, '#A9D8F5'); g.addColorStop(.75, '#F6E2B4'); g.addColorStop(1, '#F6E2B4'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-    sc.background = cielo; sc.fog = new T.Fog(0xD9E8E6, 22, LEJOS - 6);
+    const cielo = lienzo(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#9A949C'); g.addColorStop(.5, '#C9BBB0'); g.addColorStop(.75, '#F1DDB2'); g.addColorStop(1, '#F1DDB2'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    sc.background = cielo; sc.fog = new T.Fog(0xE8D9BC, 22, LEJOS - 6);
     const cam = new T.PerspectiveCamera(62, 1, .1, 400);
     sc.add(new T.HemisphereLight(0xCFE8FF, 0x5A7A3A, .75));
     const sol = new T.DirectionalLight(0xFFF1D6, 1.05); sol.position.set(-6, 12, 6); sol.castShadow = true;
-    sol.shadow.mapSize.set(1024, 1024); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 14, bottom: -6, near: 1, far: 40 }); sol.shadow.bias = -.0008;
+    sol.color.set(0xFFE2B8); sol.shadow.mapSize.set(1024, 1024); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 14, bottom: -6, near: 1, far: 40 }); sol.shadow.bias = -.0008;
     sc.add(sol, sol.target);
     // materiales y piezas que se reusan
     const M = (c, o = {}) => new T.MeshLambertMaterial(Object.assign({ color: c }, o));
@@ -5137,12 +5137,11 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     // ingenio, cerros y humo a lo lejos (sin niebla)
     const lejos = new T.Group(); sc.add(lejos);
     const mF = c => new T.MeshBasicMaterial({ color: c, fog: false });
-    for (let i = 0; i < 9; i++) { const m = new T.Mesh(new T.ConeGeometry(18 + Math.random() * 14, 10 + Math.random() * 9, 6), mF(i % 2 ? 0x86A7B5 : 0x7C9DAB)); m.position.set(-90 + i * 22 + Math.random() * 8, 3, -170 - Math.random() * 20); lejos.add(m); }
-    const ing = new T.Group(); ing.position.set(-16, 0, -120); lejos.add(ing);
-    const nave = new T.Mesh(new T.BoxGeometry(14, 6, 6), mF(0x9C8775)); nave.position.y = 3; ing.add(nave);
-    [[-3, 16], [2, 12]].forEach(([x, h]) => { const ch = new T.Mesh(new T.CylinderGeometry(.6, .9, h, 10), mF(0x8C7563)); ch.position.set(x, h / 2, 0); ing.add(ch); });
-    const humo = []; for (let i = 0; i < 6; i++) { const s = new T.Mesh(new T.SphereGeometry(1, 10, 8), new T.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: .8, fog: false })); ing.add(s); humo.push(s); }
-    const solM = new T.Mesh(new T.CircleGeometry(7, 24), new T.MeshBasicMaterial({ color: 0xFFF2B3, fog: false })); solM.position.set(40, 45, -190); lejos.add(solM);
+    // el paisaje del ingenio (cerros, chimeneas y cielo de atardecer) como fondo lejano
+    const fondoT = new T.TextureLoader().load('pz_fondo.webp');
+    const fondo = new T.Mesh(new T.PlaneGeometry(640, 640 * 391 / 2048), new T.MeshBasicMaterial({ map: fondoT, fog: false, depthWrite: false }));
+    fondo.position.set(0, 640 * 391 / 2048 / 2 - 9, -215); lejos.add(fondo);
+    const humo = [];
     // piezas de los obstáculos
     const tabla = lienzo(256, 128, (x, w, h) => { x.fillStyle = '#B23A2E'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = 3; for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(0, h * i / 5); x.lineTo(w, h * i / 5); x.stroke(); } x.fillStyle = '#FFF'; x.font = '900 64px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('80', w / 2, h / 2 + 4); });
     const tablaL = lienzo(256, 64, (x, w, h) => { x.fillStyle = '#9C3026'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; for (let i = 1; i < 10; i++) { x.beginPath(); x.moveTo(w * i / 10, 0); x.lineTo(w * i / 10, h); x.stroke(); } });
@@ -5160,15 +5159,24 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       bola: new T.SphereGeometry(.22, 18, 14)
     };
     const emoji = t => new T.SpriteMaterial({ map: lienzo(128, 128, (x, w, h) => { x.font = '96px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, w / 2, h / 2 + 6); }), depthTest: false });
-    P.mIman = emoji('🧲'); P.mEscudo = emoji('🛡️');
+    P.mIman = emoji('🧲');
+    const cargar = f => new T.TextureLoader().load(f);
+    P.camiones = ['blanco', 'rojo', 'azul'].map(n => new T.MeshBasicMaterial({ map: cargar(`pz_camion_${n}.webp`), transparent: true, alphaTest: .4 }));
+    P.caja = new T.BoxGeometry(.9, 1.0, 2.9);
+    const lamina = lienzo(256, 64, (x, w, h) => { x.fillStyle = '#C98A2A'; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(80,40,10,.45)'; x.lineWidth = 3; for (let i = 1; i < 12; i++) { x.beginPath(); x.moveTo(w * i / 12, 0); x.lineTo(w * i / 12, h); x.stroke(); } x.fillStyle = 'rgba(120,60,20,.35)'; for (let i = 0; i < 40; i++) x.fillRect(Math.random() * w, Math.random() * h, 6, 3); });
+    const trozos = lienzo(256, 256, (x, w, h) => { x.fillStyle = '#7A5A35'; x.fillRect(0, 0, w, h); for (let i = 0; i < 140; i++) { x.save(); x.translate(Math.random() * w, Math.random() * h); x.rotate(Math.random() * 3.14); x.fillStyle = ['#A9824F', '#8C6A3E', '#C4A16B'][i % 3]; x.fillRect(-28, -6, 56, 12); x.fillStyle = '#E6D3A6'; x.beginPath(); x.arc(28, 0, 6, 0, 7); x.fill(); x.restore(); } });
+    P.mCaja = [M(0xffffff, { map: lamina }), M(0xffffff, { map: lamina }), M(0xffffff, { map: trozos }), M(0x5A3A1A), M(0xffffff, { map: lamina }), M(0xffffff, { map: lamina })];
+    P.frente = new T.PlaneGeometry(1.04, 1.04 * 520 / 400);
+    P.vacaFrente = new T.SpriteMaterial({ map: cargar('pz_vaca_frente.webp'), depthTest: true });
     // el payaso: un plano con su foto (cambia según corre, salta o se agacha) y una sombra redonda
     const tex = {}; ['corre1', 'corre2', 'salta', 'agacha'].forEach(n => { const t = new T.TextureLoader().load(`pz_${n}.webp`); tex[n] = t; });
     const mPay = new T.MeshBasicMaterial({ map: tex.corre1, transparent: true, alphaTest: .35, depthWrite: true, fog: false });
     const pay = new T.Mesh(new T.PlaneGeometry(1, 1), mPay); pay.geometry.translate(0, .5, 0); sc.add(pay);
     const sombra = new T.Mesh(new T.CircleGeometry(.32, 24), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .28, depthWrite: false })); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .135; sc.add(sombra);
-    const escudo = new T.Mesh(new T.SphereGeometry(.75, 20, 16), new T.MeshBasicMaterial({ color: 0x55AAFF, transparent: true, opacity: .22, depthWrite: false })); sc.add(escudo);
+    const tVaca = new T.TextureLoader().load('pz_vaca_atras.webp');
+    const vaca = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: tVaca, transparent: true, alphaTest: .35, fog: false })); vaca.geometry.translate(0, .5, 0); sc.add(vaca);
     const iman = new T.Sprite(P.mIman); iman.scale.set(.35, .35, 1); sc.add(iman);
-    E = { ren, sc, cam, sol, durm, tallo, hojas, canas, postes, travs, posts, lejos, humo, P, tex, pay, mPay, sombra, escudo, iman, dummy: new T.Object3D(), bal: grava, tierra };
+    E = { ren, sc, cam, sol, durm, tallo, hojas, canas, postes, travs, posts, lejos, humo, P, tex, pay, mPay, sombra, vaca, iman, dummy: new T.Object3D(), bal: grava, tierra };
     colocarCanas(true);
   }
   function colocarCanas() {
@@ -5182,12 +5190,12 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   /* ---------- objetos 3D de cada obstáculo ---------- */
   function malla(o) {
     const P = E.P, g = new T.Group(), sombra = m => { m.castShadow = true; m.receiveShadow = true; return m; };
-    if (o.k === 'carro') {
-      const cu = sombra(new T.Mesh(P.cuerpo, P.mCuerpo)); cu.position.y = .2 + .45 + .14; g.add(cu);
-      const ca = sombra(new T.Mesh(P.carga, P.mCarga)); ca.position.y = .2 + .9 + .3 + .14; g.add(ca);
-      const ch = new T.Mesh(P.chasis, P.mGris); ch.position.y = .27; g.add(ch);
-      [-1.1, 1.1].forEach(z => [-.38, .38].forEach(x => { const r = new T.Mesh(P.rueda, P.mNegro); r.rotation.z = Math.PI / 2; r.position.set(x, .2, z); g.add(r); }));
-      if (o.vz) [-.25, .25].forEach(x => { const f = new T.Mesh(new T.SphereGeometry(.07, 10, 8), P.mFaro); f.position.set(x, .55, 1.62); g.add(f); });
+    if (o.k === 'carro') {   // camión cañero que viene de frente: su foto al frente y la caja de lámina con caña atrás
+      const hF = 1.04 * 520 / 400;
+      const caja = sombra(new T.Mesh(P.caja, P.mCaja)); caja.position.set(0, .45 + .5, -1.55); g.add(caja);
+      const fr = new T.Mesh(P.frente, P.camiones[o.color == null ? (o.color = Math.floor(Math.random() * 3)) : o.color]); fr.position.set(0, hF / 2 + .1, 0); fr.castShadow = true; g.add(fr);
+      [-1.2, -2.4].forEach(z => [-.4, .4].forEach(x => { const r = new T.Mesh(P.rueda, P.mNegro); r.rotation.z = Math.PI / 2; r.scale.set(1.3, 1, 1.3); r.position.set(x, .22, z); g.add(r); }));
+      if (o.vz) [-.33, .33].forEach(x => { const f = new T.Mesh(new T.SphereGeometry(.06, 10, 8), P.mFaro); f.position.set(x, .43, .03); g.add(f); });
     } else if (o.k === 'barrera') {
       [-.42, .42].forEach(x => { const p = sombra(new T.Mesh(P.poste, P.mGris)); p.scale.y = .5; p.position.set(x, .25 + .12, 0); g.add(p); });
       const b = sombra(new T.Mesh(P.barra, P.mBarra)); b.position.y = .4 + .12; g.add(b);
@@ -5197,8 +5205,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     } else if (o.k === 'cubo') {
       const c = new T.Mesh(P.cubo, P.mCubo); c.castShadow = true; g.add(c); g.userData.gira = c;
     } else {
-      const s = new T.Mesh(P.bola, new T.MeshPhongMaterial({ color: o.k === 'iman' ? 0xE53935 : 0x1E88E5, transparent: true, opacity: .55, shininess: 100 })); g.add(s);
-      const e = new T.Sprite(o.k === 'iman' ? P.mIman : P.mEscudo); e.scale.set(.32, .32, 1); g.add(e); g.userData.gira = s;
+      const s = new T.Mesh(P.bola, new T.MeshPhongMaterial({ color: o.k === 'iman' ? 0xE53935 : 0xF06292, transparent: true, opacity: o.k === 'vaca' ? .3 : .55, shininess: 100 })); g.add(s);
+      const e = new T.Sprite(o.k === 'iman' ? P.mIman : P.vacaFrente); if (o.k === 'vaca') e.scale.set(.3, .3 * 480 / 299, 1); else e.scale.set(.32, .32, 1); g.add(e); g.userData.gira = s;
     }
     E.sc.add(g); o.m = g; return g;
   }
@@ -5206,7 +5214,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   /* ---------- partida ---------- */
   function nuevo() {
     if (G && G.objs) G.objs.forEach(quitarMalla);
-    G = { est: 'inicio', t: 0, vel: 11, dist: 0, pts: 0, cubos: 0, carril: 0, x: 0, y: 0, vy: 0, agacha: 0, objs: [], sig: 18, iman: 0, escudo: 0, choque: 0, anim: 0, rec: leerN(REC), camX: 0 };
+    G = { est: 'inicio', t: 0, vel: 11, dist: 0, pts: 0, cubos: 0, carril: 0, x: 0, y: 0, vy: 0, agacha: 0, objs: [], sig: 18, iman: 0, vaca: 0, choque: 0, anim: 0, rec: leerN(REC), camX: 0 };
     pintarHUD(); ventana();
   }
   const libres = ocup => [-1, 0, 1].filter(c => !ocup.includes(c));
@@ -5222,7 +5230,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     else if (r < .62) { const n = d > 250 ? 1 + Math.floor(Math.random() * 3) : 1, cs = [-1, 0, 1].sort(() => Math.random() - .5).slice(0, n); cs.forEach(barrera); cubos(cs[0], z - 3.2, 5, true); }
     else if (r < .78) { const n = d > 300 ? 1 + Math.floor(Math.random() * 3) : 1, cs = [-1, 0, 1].sort(() => Math.random() - .5).slice(0, n); cs.forEach(viga); const l = libres(cs); if (l.length) cubos(l[0], z - 2, 4); }
     else if (r < .9) { const c = carrilAl(), o = libres([c]); carro(o[0], false); barrera(c); viga(o[1]); }
-    else { cubos(carrilAl(), z, 7); if (Math.random() < .5) G.objs.push({ k: Math.random() < .5 ? 'iman' : 'escudo', c: carrilAl(), z: z + 5, y: .7, lar: .4 }); }
+    else { cubos(carrilAl(), z, 7); if (Math.random() < .55) G.objs.push({ k: Math.random() < .45 ? 'iman' : 'vaca', c: carrilAl(), z: z + 5, y: .7, lar: .4 }); }
   }
   function mover(a) {
     if (!G) return;
@@ -5230,7 +5238,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (G.est !== 'corre') return;
     if (a === 'izq' && G.carril > -1) G.carril--;
     else if (a === 'der' && G.carril < 1) G.carril++;
-    else if (a === 'arriba' && G.y <= 0.001) { G.vy = SALTO; G.agacha = 0; }
+    else if (a === 'arriba' && G.y <= 0.001) { G.vy = G.vaca > 0 ? SALTO * 1.45 : SALTO; G.agacha = 0; }   // en la vaca salta más alto
     else if (a === 'abajo') { if (G.y > 0) G.vy = -SALTO * 1.4; G.agacha = .62; }
     else return;
     vibrar();
@@ -5239,11 +5247,11 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   function actualizar(dt) {
     G.t += dt; G.anim += dt * (G.vel / 11);
     G.vel = Math.min(27, 11 + G.t * .16);
-    const avance = G.vel * dt; G.dist += avance; G.pts = Math.floor(G.dist) + G.cubos * 5;
+    const avance = G.vel * (G.vaca > 0 ? 1.3 : 1) * dt;   // en la vaca va más rápido G.dist += avance; G.pts = Math.floor(G.dist) + G.cubos * 5;
     G.x += (G.carril - G.x) * Math.min(1, dt * 14);
     if (G.y > 0 || G.vy > 0) { G.vy -= GRAV * dt; G.y = Math.max(0, G.y + G.vy * dt); if (G.y === 0) G.vy = 0; }
     if (G.agacha > 0) G.agacha -= dt;
-    G.iman = Math.max(0, G.iman - dt); if (G.choque > 0) G.choque -= dt;
+    G.iman = Math.max(0, G.iman - dt); G.vaca = Math.max(0, G.vaca - dt); if (G.choque > 0) G.choque -= dt;
     G.sig -= avance; if (G.sig <= 0) { fila(LEJOS); G.sig = Math.max(11, 19 - G.t * .05) + Math.random() * 4; }
     const alto = G.agacha > 0 && G.y === 0 ? .55 : H_PAY;
     for (const o of G.objs) {
@@ -5255,12 +5263,12 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
         if (cerca && mismo && Math.abs(o.y - (G.y + .5)) < .8) { o.hecho = true; G.cubos++; }
         continue;
       }
-      if (o.k === 'iman' || o.k === 'escudo') { if (cerca && mismo) { o.hecho = true; if (o.k === 'iman') G.iman = 10; else G.escudo = 1; vibrar(); } continue; }
+      if (o.k === 'iman' || o.k === 'vaca') { if (cerca && mismo) { o.hecho = true; if (o.k === 'iman') G.iman = 10; else G.vaca = 15; vibrar(); } continue; }
       if (!cerca || !mismo || G.choque > 0) continue;
       const pega = o.k === 'carro' || (o.k === 'barrera' && G.y < .5) || (o.k === 'viga' && alto > .7);
-      if (pega) { if (G.escudo) { G.escudo = 0; G.choque = 1.2; o.hecho = true; vibrar(); } else return chocar(); }
+      if (pega) { if (G.vaca > 0) { G.vaca = 0; G.choque = 1.2; o.hecho = true; vibrar(); } else return chocar(); }   // la vaca aguanta el golpe y se va
     }
-    G.objs = G.objs.filter(o => { const fuera = o.z + o.lar < -6 || (o.hecho && (o.k === 'cubo' || o.k === 'iman' || o.k === 'escudo')); if (fuera) quitarMalla(o); return !fuera; });
+    G.objs = G.objs.filter(o => { const fuera = o.z + o.lar < -6 || (o.hecho && (o.k === 'cubo' || o.k === 'iman' || o.k === 'vaca')); if (fuera) quitarMalla(o); return !fuera; });
     pintarHUD();
   }
   function chocar() {
@@ -5285,13 +5293,12 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     }
     E.posts.forEach((p, j) => { if (G.est === 'corre') { p.z -= G._av || 0; if (p.z < -6) p.z += LEJOS; } d.position.set(p.x, 1.6, -p.z); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); d.updateMatrix(); E.postes.setMatrixAt(j, d.matrix); d.position.set(p.x, 3.05, -p.z); d.updateMatrix(); E.travs.setMatrixAt(j, d.matrix); });
     E.postes.instanceMatrix.needsUpdate = true; E.travs.instanceMatrix.needsUpdate = true;
-    E.humo.forEach((h, j) => { const t = (G.t * .35 + j / 6) % 1; h.position.set(-3 + t * 6, 16 + t * 14, 0); h.scale.setScalar(1.2 + t * 3.5); h.material.opacity = .85 * (1 - t); });
     // obstáculos
     G.objs.forEach(o => {
       if (o.hecho && o.k !== 'carro' && o.k !== 'barrera' && o.k !== 'viga') return;
       const m = o.m || malla(o);
-      const cz = o.k === 'carro' ? o.z + o.lar / 2 : o.z;
-      m.position.set(o.c, o.k === 'cubo' || o.k === 'iman' || o.k === 'escudo' ? o.y + .12 + Math.sin(G.t * 5 + o.z) * .06 : 0, -cz);
+      const cz = o.z;
+      m.position.set(o.c, o.k === 'cubo' || o.k === 'iman' || o.k === 'vaca' ? o.y + .12 + Math.sin(G.t * 5 + o.z) * .06 : 0, -cz);
       if (m.userData.gira) m.userData.gira.rotation.y += dt * 3;
       if (o.hecho && o.k !== 'cubo') m.visible = Math.floor(G.t * 12) % 2 === 0;
     });
@@ -5303,10 +5310,20 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     else { const f = Math.floor(G.anim * 1.6) % 4; tx = f % 2 ? E.tex.corre2 : E.tex.corre1; flip = f >= 2; bote = Math.abs(Math.sin(G.anim * Math.PI * 1.6)) * .05; }
     if (E.mPay.map !== tx) { E.mPay.map = tx; E.mPay.needsUpdate = true; }
     const img = tx.image, asp = img && img.width ? img.width / img.height : .65;
-    E.pay.scale.set(alto * asp * (flip ? -1 : 1), alto, 1); E.pay.position.set(G.x, .13 + G.y + bote, .05);
+    let base = .13 + G.y + bote;
+    const enVaca = G.vaca > 0 && G.est !== 'fin';
+    E.vaca.visible = enVaca;
+    if (enVaca) {   // va montado en la vaca saltarina: rebota todo el tiempo y la vaca se aplasta al caer
+      const reb = G.y > 0 ? 0 : Math.abs(Math.sin(G.t * 7)) * .18, hv = .95 * (G.y > 0 ? 1 : 1 - (.18 - reb) * .5), wv = .95 * 272 / 480 * (G.y > 0 ? 1 : 1 + (.18 - reb) * .5);
+      E.vaca.scale.set(wv, hv, 1); E.vaca.position.set(G.x, .13 + G.y + reb, .03);
+      if (G.agacha <= 0) { tx = E.tex.salta; alto = .95; if (E.mPay.map !== tx) { E.mPay.map = tx; E.mPay.needsUpdate = true; } flip = false; }
+      base = .13 + G.y + reb + hv * .42;
+      if (G.vaca < 3) E.vaca.visible = Math.floor(G.vaca * 6) % 2 === 0;   // parpadea cuando ya se va a acabar
+    }
+    const img2 = tx.image, asp2_ = img2 && img2.width ? img2.width / img2.height : .65;
+    E.pay.scale.set(alto * asp2_ * (flip ? -1 : 1), alto, 1); E.pay.position.set(G.x, base, .07);
     E.pay.visible = !(G.choque > 0 && Math.floor(G.choque * 10) % 2);
     E.sombra.position.x = G.x; const sh = Math.max(.35, 1 - G.y * .4); E.sombra.scale.set(sh, sh * .5, 1);
-    E.escudo.visible = !!G.escudo; E.escudo.position.set(G.x, .13 + G.y + alto / 2, 0); E.escudo.scale.set(.75, alto / 1.3, .5);
     E.iman.visible = G.iman > 0; E.iman.position.set(G.x + .45, .13 + G.y + alto + .1, 0);
     // cámara detrás del payaso: en pantalla angosta se aleja para que se vean las 3 vías
     G.camX += (G.x * .6 - G.camX) * Math.min(1, dt * 6);
@@ -5331,7 +5348,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (G.est === 'inicio' || G.est === 'pausa') {
       v.innerHTML = `<div class="pz-caja"><img src="pz_frente.webp" alt="" class="pz-img"><h3>${G.est === 'pausa' ? 'En pausa' : 'Payaso en la Zafra'}</h3>
         <p>Desliza el dedo: <b>← →</b> cambia de vía, <b>↑</b> salta las barreras, <b>↓</b> pasa agachado bajo las vigas. Los carros de caña hay que esquivarlos.</p>
-        <p class="pz-mini">Junta cubos de azúcar · 🧲 los atrae · 🛡️ aguanta un choque</p>
+        <p class="pz-mini">Junta cubos de azúcar · 🧲 los atrae · 🐮 la vaca saltarina: saltas más alto, corres más rápido y aguanta un choque</p>
         ${error ? '<p class="pz-mini">No se pudo cargar el 3D. Abre el juego una vez con internet.</p>' : `<button type="button" class="sb-bt" data-a="ir" ${E ? '' : 'disabled'}>${E ? (G.est === 'pausa' ? 'Seguir corriendo' : '¡A correr!') : 'Cargando…'}</button>`}
         <p class="pz-mini">Récord: <b>${G.rec.toLocaleString('es-MX')}</b> · Cubos en total: <b>${leerN(CUB).toLocaleString('es-MX')}</b></p></div>`;
     } else {
