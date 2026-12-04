@@ -1751,12 +1751,23 @@ async function buildDesglose(D, etiqueta, nombreDado, escudo) {
       aus.push({ fecha: f, code: '000', name: AUS[ch][0], tono: AUS[ch][1], imp: null, partes: [] }); });
   }
   const todas = [...perOrd, ...aus].sort((a, b) => clave(a.fecha).localeCompare(clave(b.fecha)) || a.code.localeCompare(b.code));
-  if (todas.length) P.tabla('Percepciones', [['Día', 58, 'c'], ['Concepto', 158], ['Categoría - puesto de ese día', 158], ['Turno', 34, 'c'], ['Días', 32, 'r'], ['Importe', 60, 'r']],
-    todas.map(r => r.imp == null ? [fecha(r.fecha), r.name, '—', '', '', '—'] : [fecha(r.fecha), nombreLargo(r.name),
+  // en vacaciones, cada percepción lleva su factor diario (vacaciones, prima, compensación por comisión sindical, destajo)
+  const FV = diasVac && D.vac && D.vac.s != null ? D.vac : null;
+  const factorDe = r => { if (!FV) return ''; const n = String(r.name || '');
+    if (/PRIMA\s+VAC/i.test(n)) return money((FV.s + FV.u) * 0.65);
+    if (VAC(r)) return money(FV.s);
+    if (/COMPENSACI|COMISI/i.test(n) && FV.fc) return money(FV.fc * 1.65);
+    if (/DESTAJO/i.test(n) && FV.fd) return money(FV.fd * 1.65);
+    return ''; };
+  const colsPer = FV ? [['Día', 54, 'c'], ['Concepto', 142], ['Categoría - puesto de ese día', 118], ['Turno', 30, 'c'], ['Días', 30, 'r'], ['Factor', 58, 'r'], ['Importe', 68, 'r']]
+    : [['Día', 58, 'c'], ['Concepto', 158], ['Categoría - puesto de ese día', 158], ['Turno', 34, 'c'], ['Días', 32, 'r'], ['Importe', 60, 'r']];
+  const conF = (fila, f) => FV ? [...fila.slice(0, 5), f, fila[5]] : fila;
+  if (todas.length) P.tabla('Percepciones', colsPer,
+    todas.map(r => r.imp == null ? conF([fecha(r.fecha), r.name, '—', '', '', '—'], '') : conF([fecha(r.fecha), nombreLargo(r.name),
       SIN_CAT(r.code) ? '' : r.partes.filter(p => p.puesto).map(p => nombreCategoria(p.puesto, cats)).join(' / ') || '—',
       SEMANAL(r.code) ? '' : r.partes.filter(p => p.puesto).map(p => p.tno.join(', ') || '—').join(' / '),   // turno en que se trabajó (o se pagó el sexto y séptimo día)
-      esDia(r) ? r.partes.filter(p => p.dias).map(p => fmtD(p.dias)).join(' / ') : '', money2(r.imp)]),
-    { grupo: todas.map(r => clave(r.fecha)), tonos: todas.map(r => r.tono || null), compacto: todas.length > 22, total: ['', 'Total de percepciones', '', '', '', money2(D.tot[0])] });
+      esDia(r) ? r.partes.filter(p => p.dias).map(p => fmtD(p.dias)).join(' / ') : '', money2(r.imp)], factorDe(r))),
+    { grupo: todas.map(r => clave(r.fecha)), tonos: todas.map(r => r.tono || null), compacto: todas.length > 22, total: conF(['', 'Total de percepciones', '', '', '', money2(D.tot[0])], '') });
   // Vacaciones: cómo se calcula cada concepto, con su factor diario (cálculo de la Sección 80)
   if (diasVac && D.vac && D.vac.s != null) {
     const v = D.vac, dz = `${fmtD(v.t)} días`, fp = (v.s + v.u) * 0.65;
@@ -4201,7 +4212,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261204135321';
+const APP_VERSION = '20261204135441';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
