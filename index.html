@@ -1768,15 +1768,6 @@ async function buildDesglose(D, etiqueta, nombreDado, escudo) {
       SEMANAL(r.code) ? '' : r.partes.filter(p => p.puesto).map(p => p.tno.join(', ') || '—').join(' / '),   // turno en que se trabajó (o se pagó el sexto y séptimo día)
       esDia(r) ? r.partes.filter(p => p.dias).map(p => fmtD(p.dias)).join(' / ') : '', money2(r.imp)], factorDe(r))),
     { grupo: todas.map(r => clave(r.fecha)), tonos: todas.map(r => r.tono || null), compacto: todas.length > 22, total: conF(['', 'Total de percepciones', '', '', '', money2(D.tot[0])], '') });
-  // Vacaciones: cómo se calcula cada concepto, con su factor diario (cálculo de la Sección 80)
-  if (diasVac && D.vac && D.vac.s != null) {
-    const v = D.vac, dz = `${fmtD(v.t)} días`, fp = (v.s + v.u) * 0.65;
-    const c = [['Vacaciones', `${dz} × ${money(v.s)} de factor vacaciones (sueldo promedio)`, money2(v.s * v.t)],
-      ['Prima vacacional 65 %', `${dz} × ${money(fp)} de factor prima ((${money(v.s)} + ${money(v.u)}) × 65 %)`, money2(fp * v.t)]];
-    if (v.fc) c.push(['Compensación (comisión sindical)', `${dz} × ${money(v.fc * 1.65)} de factor compensación (${money(v.fc)} × 1.65)`, money2(v.fc * 1.65 * v.t)]);
-    if (v.fd) c.push(['Destajo', `${dz} × ${money(v.fd * 1.65)} de factor destajo (${money(v.fd)} × 1.65)`, money2(v.fd * 1.65 * v.t)]);
-    P.tabla('Cálculo de los conceptos con su factor', [['Concepto', 130], ['Cálculo', 300], ['Importe', 90, 'r']], c, { normal: true });
-  }
   if (ded.length) P.tabla('Deducciones', [['Concepto', 448], ['Importe', 72, 'r']],
     ded.map(r => [nombreLargo(r.name), '-' + money2(r.imp)]), { color: [null, 'neg'], normal: true, compacto: per.length + ded.length > 30, total: ['Total de deducciones', '-' + money2(D.tot[1])] });
   P.filas('Resumen', [['Percepciones', money2(D.tot[0])], ['Deducciones', '-' + money2(D.tot[1]), { color: 'neg' }], ['Neto a pagar', money2(D.tot[2]), { color: 'ok', negrita: true }]]);
@@ -4212,7 +4203,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261204135441';
+const APP_VERSION = '20261204135558';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
