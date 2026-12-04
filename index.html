@@ -4235,7 +4235,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261204140921';
+const APP_VERSION = '20261204145813';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -4506,9 +4506,9 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     G.combo = 0;
     if (A.p && B.p) { G.mov--; vibrar(); await combinarPoderes(A, B, a, b); return cerrarJugada(); }
     const esp1 = [A, B].find(x => x.p === 'bomba' || x.p === 'estrella');
-    if (esp1) {   // bomba de color o estrella mágica cambiada con una figura
+    if (esp1) {   // bomba de color (rueda) o estrella mágica cambiada con una figura: truenan todas las de ese color
       G.mov--; vibrar(); const otro = esp1 === A ? B : A, pos = esp1 === A ? b : a;
-      const tipo = esp1.p === 'bomba' ? otro.t : esp1.t;
+      const tipo = otro.t;
       sumar(valorPoder(esp1.p, esp1.n), pos[1], pos[0]);
       const hits = [pos]; todos(tipo).forEach(p => { hits.push([p[0], p[1], PFIG[esp1.p]]); efectos.push({ k: 'chispazo', x0: pos[1], y0: pos[0], x1: p[1], y1: p[0], v: 1, c: COL[tipo][1] }); });
       esp1.hecho = true; await golpear(hits, false, [], PFIG[esp1.p]); await cascada(); return cerrarJugada();
@@ -4533,7 +4533,12 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     sumar(vc, c, r, '¡Combinación! +' + vc);
     const lineas = (rs, cs) => { rs.forEach(i => { if (i >= 0 && i < N) { hits.push(...fila(i)); efectos.push({ k: 'fila', r: i, v: 1 }); } }); cs.forEach(j => { if (j >= 0 && j < N) { hits.push(...col(j)); efectos.push({ k: 'col', c: j, v: 1 }); } }); };
     const convertir = (t, poder) => todos(t).map(p => { const x = G.g[p[0]][p[1]]; x.p = poder === 'cohete' ? (R() < .5 ? 'ch' : 'cv') : poder; efectos.push({ k: 'chispazo', x0: c, y0: r, x1: p[1], y1: p[0], v: 1, c: COL[t][1] }); return p; });
-    if (par === 'cohete+cohete') lineas([r], [c]);
+    // estrella o rueda (bomba de color) cruzada con otro poder: todas las figuras del color de ese poder se vuelven ese poder y truenan
+    const deColor = ['bomba', 'estrella'].find(k => a === k || b === k), otroP = deColor && (a === deColor ? b : a);
+    if (deColor && ['cohete', 'rayo', 'barril'].includes(otroP)) {
+      const P2 = a === deColor ? B : A, ps = convertir(P2.t, otroP); await animar(380, () => {}); hits.push(...ps);
+    }
+    else if (par === 'cohete+cohete') lineas([r], [c]);
     else if (par === 'barril+cohete' || par === 'barril+rayo' || par === 'cohete+rayo' || par === 'rayo+rayo') lineas([r - 1, r, r + 1], [c - 1, c, c + 1]);
     else if (par === 'bomba+cohete') { const ps = convertir(con('cohete').t, 'cohete'); await animar(380, () => {}); hits.push(...ps); }
     else if (par === 'bomba+rayo') { const ps = convertir(con('rayo').t, 'rayo'); await animar(380, () => {}); hits.push(...ps); }
