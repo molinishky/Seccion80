@@ -570,6 +570,78 @@ html.dm .deco .dm-deco{display:block;left:50%;right:auto;transform:translateX(-5
 #juegos-caja>.sub-det{margin:0}
 #juegos-caja>.sub-base.debajo-sub{left:0;right:0}
 body.jugando #s-juegos>.top{display:none!important}
+/* ===== Bola 8 (billar 3D) ===== */
+body.jugando #juegos-caja>.bil{padding:0;background:#0b0f14;overflow:hidden}
+.bil{position:relative;min-height:100vh;color:#fff;font-family:inherit;-webkit-user-select:none;user-select:none}
+.bil-lienzo{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.bil-error{padding:40px 20px;text-align:center;color:#fff}
+.bil-hud{position:absolute;inset:0;pointer-events:none}
+.bil-hud>*{pointer-events:auto}
+.bil-arriba{position:absolute;top:calc(var(--sat) + 8px);left:8px;right:8px;display:flex;gap:6px;align-items:stretch}
+.bil-btn{border:0;background:rgba(10,14,20,.72);color:#fff;border-radius:14px;min-width:44px;height:44px;font:700 15px/1 inherit;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.bil-jug{flex:1;min-width:0;background:rgba(10,14,20,.68);border-radius:14px;padding:6px 9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:2px solid transparent;transition:border-color .2s,background .2s}
+.bil-jug.on{border-color:#F2C94C;background:rgba(40,32,8,.78)}
+.bil-jug b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bil-gr{font-size:11px;opacity:.8}
+.bil-mini{display:flex;flex-wrap:wrap;gap:2px;margin-top:3px}
+.bil-mini i{width:15px;height:15px;border-radius:50%;background:var(--c);font:700 8px/15px Arial,sans-serif;text-align:center;color:#111;font-style:normal;box-shadow:inset 0 0 0 3px var(--c),inset 0 0 0 8px #F7F4EA}
+.bil-mini i.ray{background:linear-gradient(#F7F4EA 0 22%,var(--c) 22% 78%,#F7F4EA 78%);box-shadow:none}
+.bil-mini i.fuera{opacity:.22}
+.bil-msg{position:absolute;left:12px;right:12px;bottom:calc(var(--sab) + 14px);margin:0 auto;max-width:520px;background:rgba(10,14,20,.8);border-radius:14px;padding:10px 14px;font-size:14px;line-height:1.35;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.bil-msg.ver{opacity:1;transform:none}
+.bil-msg.malo{background:rgba(120,20,24,.88)}
+.bil-fuerza{position:absolute;left:10px;top:calc(var(--sat) + 92px);bottom:calc(var(--sab) + 84px);width:54px;display:flex;flex-direction:column;align-items:center;gap:6px;touch-action:none}
+.bil-fz-txt{font-size:11px;font-weight:700;opacity:.85;text-shadow:0 1px 3px #000}
+.bil-fz-barra{flex:1;width:26px;border-radius:13px;background:rgba(10,14,20,.7);border:2px solid rgba(255,255,255,.35);position:relative;overflow:hidden}
+.bil-fz-barra i{position:absolute;left:0;right:0;top:0;height:0;background:linear-gradient(#3ddc84,#f2c94c 55%,#e5484d)}
+.bil-fz-taco{width:8px;height:40px;border-radius:4px;background:linear-gradient(#e9d3a6,#5a2e14)}
+.bil-fuerza.off,.bil-der.off{opacity:.35;pointer-events:none}
+.bil-der{position:absolute;right:10px;bottom:calc(var(--sab) + 84px);display:flex;flex-direction:column;gap:8px}
+.bil-vista{font-size:12px;padding:0 6px}
+.bil-efecto i,.bil-bola-grande i{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#d3211f;left:50%;top:50%}
+.bil-efecto{position:relative;background:radial-gradient(circle at 40% 35%,#fff,#e8e4d8 60%,#b9b4a6);border-radius:50%;width:48px;height:48px;min-width:0}
+.bil-capa{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,6,10,.55);padding:calc(var(--sat) + 12px) 14px calc(var(--sab) + 12px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.bil-capa[hidden]{display:none}
+.bil-capa:not(.bil-menu){background:rgba(4,6,10,.82)}
+.bil-capa:not(.bil-menu) .bil-panel{background:#10151e}
+.bil-panel{position:relative;width:100%;max-width:420px;background:rgba(14,18,26,.92);border-radius:22px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08);margin:auto}
+.bil-panel.chico{max-width:340px;text-align:center}
+.bil-panel h3{margin:4px 0 10px;font-size:20px}
+.bil-panel h4{margin:14px 0 6px;font-size:13px;opacity:.8;text-transform:uppercase;letter-spacing:.06em}
+.bil-logo{display:block;width:62%;max-width:230px;margin:0 auto 10px;border-radius:24px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.bil-logo.chico{width:110px}
+.bil-x{position:absolute;left:10px;top:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:26px;line-height:1}
+.bil-botones{display:flex;flex-direction:column;gap:8px}
+.bil-fila{display:flex;gap:8px}
+.bil-grande{border:0;border-radius:14px;padding:13px 12px;background:linear-gradient(#f5c542,#d89b12);color:#1d1400;font:800 15px/1.15 inherit;box-shadow:0 3px 0 #8a5f00}
+.bil-grande.b2{flex:1;font-size:13.5px}
+.bil-grande.verde{background:linear-gradient(#3ddc84,#1fa75a);color:#05210f;box-shadow:0 3px 0 #0d6b35;margin-top:8px;width:100%}
+.bil-wa{background:linear-gradient(#3ddc84,#1fa75a);color:#05210f;box-shadow:0 3px 0 #0d6b35}
+.bil-invs{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.bil-ibm-in{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:700 22px inherit;text-align:center;letter-spacing:.12em}
+.bil-grande.gris{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}
+.bil-campo{display:block;margin-top:10px;font-size:12.5px;opacity:.9}
+.bil-campo input,.bil-cod-in{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:11px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);color:#fff;font:600 16px inherit}
+.bil-cod-in{text-align:center;font-size:24px;letter-spacing:.3em;margin:8px 0}
+.bil-ops{display:flex;gap:8px}
+.bil-op{flex:1;border:2px solid transparent;border-radius:14px;background:rgba(255,255,255,.07);color:#fff;padding:8px 4px;font:600 11.5px/1.2 inherit;display:flex;flex-direction:column;align-items:center;gap:6px}
+.bil-op i{display:block;width:100%;height:22px;border-radius:8px}
+.bil-op[data-taco] i{height:8px;margin:7px 0}
+.bil-op.on{border-color:#f5c542;background:rgba(245,197,66,.14)}
+.bil-sonidos{margin-top:12px}
+.bil-tog{flex:1;border:0;border-radius:12px;padding:10px;background:rgba(255,255,255,.08);color:#fff;font:600 13px inherit}
+.bil-tog.on{background:rgba(61,220,132,.22)}
+.bil-rec{margin:10px 0 0;font-size:12.5px;opacity:.75;text-align:center}
+.bil-reglas{margin-top:12px;font-size:13px;line-height:1.4;background:rgba(255,255,255,.05);border-radius:12px;padding:8px 12px}
+.bil-reglas summary{font-weight:700;cursor:pointer}
+.bil-reglas ul{padding-left:18px;margin:8px 0 4px}
+.bil-codigo{font:800 44px/1 inherit;letter-spacing:.18em;color:#f5c542;margin:6px 0}
+.bil-sala-m,.bil-ayuda,.bil-fin-m{font-size:14px;opacity:.85;line-height:1.4}
+.bil-bola-grande{position:relative;width:190px;height:190px;margin:10px auto 14px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#ece8dc 55%,#b9b4a6);touch-action:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.bil-bola-grande::before,.bil-bola-grande::after{content:"";position:absolute;background:rgba(0,0,0,.12)}
+.bil-bola-grande::before{left:50%;top:12%;bottom:12%;width:1px}
+.bil-bola-grande::after{top:50%;left:12%;right:12%;height:1px}
+.bil-bola-grande i{width:18px;height:18px;margin:-9px 0 0 -9px;box-shadow:0 0 0 3px rgba(211,33,31,.3)}
 /* juegos a pantalla completa: el juego ocupa toda la pantalla fija y la página de atrás no se mueve */
 html:has(body.jugando),body.jugando{overflow:hidden;height:100%;overscroll-behavior:none}
 body.jugando .scr{will-change:auto}
@@ -1329,7 +1401,7 @@ html{overscroll-behavior:none}
       <button class="tarjeta larga" data-go="juegos">
         <span class="circ jg-circ" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.5l-.9 3.8a2.6 2.6 0 0 1-4.6 1L14.5 16h-5l-1.4 2.3a2.6 2.6 0 0 1-4.6-1l-.9-3.8A4.5 4.5 0 0 1 7 8z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11" r=".6" fill="#fff"/><circle cx="17.5" cy="13" r=".6" fill="#fff"/></svg></span>
         <span class="tx"><b>Juegos</b><span class="sub">4 juegos para pasar el rato</span></span>
-        <span class="jg-minis" aria-hidden="true"><img src="jg_sudoku.webp" alt=""><img src="jg_estiba.webp" alt=""><img src="jg_culebra.webp" alt=""><img src="jg_rintin.webp" alt=""></span>
+        <span class="jg-minis" aria-hidden="true"><img src="jg_sudoku.webp" alt=""><img src="jg_estiba.webp" alt=""><img src="jg_billar.webp" alt=""><img src="jg_rintin.webp" alt=""></span>
         <svg class="ch" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
       </button>
     </div>
@@ -1350,8 +1422,8 @@ html{overscroll-behavior:none}
     <div class="jg-grid">
       <button type="button" class="tarjeta jg-t" data-juego="sudoku"><img src="jg_sudoku.webp" alt="" class="jg-img"><b>Sudoku</b><span class="sub">Números del 1 al 9</span></button>
       <button type="button" class="tarjeta jg-t" data-juego="estiba"><img src="jg_estiba.webp" alt="" class="jg-img"><b>Estiba</b><span class="sub">Acomoda los bloques</span></button>
-      <button type="button" class="tarjeta jg-t" data-juego="culebra"><img src="jg_culebra.webp" alt="" class="jg-img"><b>Culebra</b><span class="sub">Come los cubos de azúcar</span></button>
       <button type="button" class="tarjeta jg-t" data-juego="rintin"><img src="jg_rintin.webp" alt="" class="jg-img"><b>Rintin Blast</b><span class="sub">Junta 3 o más figuras</span></button>
+      <button type="button" class="tarjeta jg-t" data-juego="billar"><img src="jg_billar.webp" alt="" class="jg-img"><b>Bola 8</b><span class="sub">Billar en 3D</span></button>
     </div>
     <p class="jg-nota">Tus récords se guardan solo en este teléfono.</p>
   </div>
@@ -2543,7 +2615,7 @@ $('#login-form').addEventListener('submit', async e => {
     if (!rp && recIn.checked && canStore()) recordar(soc, pin);
     setUltimo(soc);
     pinIn.value = '';
-    show('home'); registrarAcceso(); juegosSync('entrar');
+    show('home'); registrarAcceso(); juegosSync('entrar'); invitacionBillar();
   } catch (err) {
     if (rp && err.message === 'red') loginMsg.textContent = 'No pude conectarme. Revisa tu señal de internet e inténtalo de nuevo.';
     else if (rp) { olvidar(soc); revisarIBM(); loginMsg.textContent = 'Necesito tu PIN otra vez en este teléfono.'; }
@@ -3952,7 +4024,7 @@ window.__infoEquipo = infoEquipo;
 /* ----- Juegos: récords, niveles y partidas guardados con la cuenta (IBM + PIN) para seguir en otro teléfono -----
    Se guardan cifrados (llave del IBM y el PIN) en la hoja del registro (pestaña «Juegos (app)»).
    El identificador sale del IBM y el PIN: nadie más puede leer ni cambiar los juegos de otro. */
-const JKEYS = ['s80_sb', 's80_culebra', 's80_culebra_nivel', 's80_culebra_rec', 's80_estiba', 's80_estiba_rec', 's80_sudoku', 's80_sudoku_rec'];
+const JKEYS = ['s80_billar', 's80_sb', 's80_estiba', 's80_estiba_rec', 's80_sudoku', 's80_sudoku_rec'];
 const JL = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const JS = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 let juegosOk = null, juegosOcupado = false;
@@ -3972,7 +4044,7 @@ async function juegosDescifrar(txt) { const b = Uint8Array.from(atob(txt), ch =>
 // junta lo de los dos teléfonos: récords y niveles, lo más alto; la partida a medias, la más reciente
 function juegosJuntar(loc, rem, remNuevo) {
   const o = Object.assign({}, remNuevo ? loc : rem, remNuevo ? rem : loc), num = k => Math.max(+loc[k] || 0, +rem[k] || 0);
-  ['s80_culebra_nivel', 's80_culebra_rec', 's80_estiba_rec'].forEach(k => { if (loc[k] != null || rem[k] != null) o[k] = String(num(k)); });   // puntos y nivel: el más alto
+  ['s80_estiba_rec'].forEach(k => { if (loc[k] != null || rem[k] != null) o[k] = String(num(k)); });   // puntos y nivel: el más alto
   try {   // sudoku: el mejor tiempo (el más corto) de cada dificultad
     const a = JSON.parse(loc.s80_sudoku_rec || '{}') || {}, b = JSON.parse(rem.s80_sudoku_rec || '{}') || {}, m = {};
     new Set([...Object.keys(a), ...Object.keys(b)]).forEach(x => { const v = [a[x], b[x]].filter(t => +t > 0); if (v.length) m[x] = Math.min(...v); });
@@ -4225,7 +4297,7 @@ async function arrancar() {
   waNumber = (DATA.meta && DATA.meta.whatsapp) || '';
   avisoSinRed(); setTimeout(enviarPendientes, 4000);
   const u = ultimo(), rp = u && recordado(u);
-  if (rp) { try { await iniciar(u, rp); ocultarSplash(); show('home'); registrarAcceso(); juegosSync('entrar'); return; } catch (e) { if (e.message === 'red') loginMsg.textContent = 'No pude conectarme. Revisa tu señal de internet y toca Iniciar sesión.'; else olvidar(u); } }
+  if (rp) { try { await iniciar(u, rp); ocultarSplash(); show('home'); registrarAcceso(); juegosSync('entrar'); invitacionBillar(); return; } catch (e) { if (e.message === 'red') loginMsg.textContent = 'No pude conectarme. Revisa tu señal de internet y toca Iniciar sesión.'; else olvidar(u); } }
   ocultarSplash();
   revisarIBM();
 }
@@ -4235,7 +4307,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261204145813';
+const APP_VERSION = '20261204174229';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -4952,179 +5024,6 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   addEventListener('resize', () => { if (vista && vista.isConnected && G) { medir(); setTimeout(() => { if (vista && vista.isConnected) medir(); }, 350); } });
   window.__abrirSB = abrirSB;
 })();
-/* ================= Culebra: la culebra que come cubos de azúcar (original de la Sección 80) ================= */
-(() => {
-  const C = 15, F = 21, REC = 's80_culebra_rec', ALM = 's80_culebra', NIV = 's80_culebra_nivel';
-  const DIR = { izq: [-1, 0], der: [1, 0], arriba: [0, -1], abajo: [0, 1] };
-  let G = null, vista = null, cv = null, cx = null, bucle = null, ult = 0, acum = 0, cola = [];
-  const leerRec = () => { try { return +localStorage.getItem(REC) || 0; } catch (e) { return 0; } };
-  const leerNiv = () => { try { return Math.max(1, +localStorage.getItem(NIV) || 1); } catch (e) { return 1; } };
-  const salvar = () => { try { if (G && !G.fin) localStorage.setItem(ALM, JSON.stringify(G)); else localStorage.removeItem(ALM); } catch (e) {} };
-  const libre = () => { const o = new Set(G.c.map(([x, y]) => x + ',' + y)); if (G.a) o.add(G.a.join(',')); if (G.b) o.add(G.b.x + ',' + G.b.y); let x, y; do { x = Math.floor(Math.random() * C); y = Math.floor(Math.random() * F); } while (o.has(x + ',' + y)); return [x, y]; };
-  function nuevo() {
-    const y = Math.floor(F / 2) + 2;
-    G = { c: [[4, y], [3, y], [2, y]], ant: null, d: [1, 0], a: null, b: null, pts: 0, comidos: 0, fin: false, pausa: true, listo: true, crece: 0, niv: leerNiv() };   // espera la primera flecha
-    G.a = libre(); G.ant = G.c.map(p => p.slice()); cola = []; acum = 0; salvar(); pintar();
-  }
-  const vel = () => Math.max(85, 240 - ((G.niv || 1) - 1) * 12);   // nivel 1 tranquila; cada partida terminada sube un nivel y va más rápida
-  function girar(n) {
-    if (!G || G.fin) return;
-    if (G.pausa) { G.pausa = false; G.listo = false; acum = 0; pintar(); }
-    const d = DIR[n], ultD = cola.length ? cola[cola.length - 1] : G.d;
-    if ((d[0] === -ultD[0] && d[1] === -ultD[1]) || (d[0] === ultD[0] && d[1] === ultD[1])) return;   // no se puede regresar sobre sí misma
-    if (cola.length < 2) cola.push(d);
-  }
-  function avanzar() {
-    if (cola.length) G.d = cola.shift();
-    const [hx, hy] = G.c[0], n = [hx + G.d[0], hy + G.d[1]];
-    G.ant = G.c.map(p => p.slice());
-    const cuerpo = G.crece > 0 ? G.c : G.c.slice(0, -1);
-    if (n[0] < 0 || n[0] >= C || n[1] < 0 || n[1] >= F || cuerpo.some(([x, y]) => x === n[0] && y === n[1])) return terminar();
-    G.c.unshift(n);
-    if (G.crece > 0) { G.crece--; G.ant.push(G.ant[G.ant.length - 1].slice()); } else G.c.pop();
-    if (G.a && n[0] === G.a[0] && n[1] === G.a[1]) {
-      G.pts += 10; G.comidos++; G.crece += 1; G.a = libre(); vibrar(); chispa(n, '#FFFFFF'); salvar();
-      if (!G.b && G.comidos % 5 === 0) { const [x, y] = libre(); G.b = { x, y, t: 45 }; }   // cada 5 cubos aparece uno dorado por poco tiempo
-    }
-    if (G.b && n[0] === G.b.x && n[1] === G.b.y) { G.pts += 20 + G.b.t * 2; G.crece += 2; chispa(n, '#F2C200'); G.b = null; try { navigator.vibrate && navigator.vibrate([20, 40, 20]); } catch (e) {} }
-    if (G.b && --G.b.t <= 0) G.b = null;
-  }
-  let chispas = [];
-  function chispa([x, y], c) { for (let i = 0; i < 10; i++) { const a = Math.random() * Math.PI * 2, v = .04 + Math.random() * .06; chispas.push({ x: x + .5, y: y + .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v, v: 1, c }); } }
-  function terminar() {
-    G.fin = true; G.ant = null; salvar(); const r = leerRec(), nuevoRec = G.pts > r; if (nuevoRec) try { localStorage.setItem(REC, G.pts); } catch (e) {}
-    const sig = (G.niv || 1) + 1; try { localStorage.setItem(NIV, sig); } catch (e) {}
-    try { navigator.vibrate && navigator.vibrate([60, 50, 60]); } catch (e) {}
-    pintar();
-    const f = el('div', 'sdk-fin'), caja = el('div');
-    caja.innerHTML = `<b>Fin del juego</b><p><strong>${G.pts.toLocaleString('es-MX')}</strong> puntos · largo ${G.c.length}<br>${nuevoRec ? '¡Nuevo récord!' : r ? 'Tu récord: ' + r.toLocaleString('es-MX') : ''}<br>Siguiente partida: nivel ${sig}, un poco más rápida</p><button type="button">Jugar nivel ${sig}</button>`;
-    caja.querySelector('button').addEventListener('click', () => { f.remove(); nuevo(); });
-    f.append(caja); vista.querySelector('.est-zona').append(f);
-  }
-  function cubo(g, x, y, s, dorado, t) {   // cubo de azúcar (o dorado), con un brillo que late
-    const p = s * .12, z = s - 2 * p, lat = 1 + Math.sin(t / 220) * .06, cx0 = x + s / 2, cy0 = y + s / 2;
-    g.save(); g.translate(cx0, cy0); g.scale(lat, lat); g.translate(-cx0, -cy0);
-    const halo = g.createRadialGradient(cx0, cy0, s * .1, cx0, cy0, s * .75); halo.addColorStop(0, dorado ? 'rgba(242,194,0,.45)' : 'rgba(0,104,184,.28)'); halo.addColorStop(1, 'rgba(0,104,184,0)');
-    g.fillStyle = halo; g.fillRect(x - s * .25, y - s * .25, s * 1.5, s * 1.5);
-    g.shadowColor = dorado ? 'rgba(242,194,0,.8)' : 'rgba(0,58,110,.25)'; g.shadowBlur = dorado ? s * .6 : s * .25;
-    const gr = g.createLinearGradient(x, y, x + s, y + s);
-    if (dorado) { gr.addColorStop(0, '#FFE680'); gr.addColorStop(1, '#D9A400'); } else { gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(1, '#D6E2EE'); }
-    g.fillStyle = gr; g.beginPath(); g.roundRect(x + p, y + p, z, z, s * .14); g.fill(); g.shadowBlur = 0;
-    g.strokeStyle = dorado ? '#B8860B' : '#7FA3C4'; g.lineWidth = Math.max(1.2, s * .07); g.stroke();
-    g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath(); g.roundRect(x + p + z * .14, y + p + z * .12, z * .38, z * .2, z * .08); g.fill();
-    g.restore();
-  }
-  function pintar(a = 1) {
-    if (!cv || !G) return;
-    const s = cv.width / C, osc = matchMedia('(prefers-color-scheme: dark)').matches, t = performance.now();
-    cx.clearRect(0, 0, cv.width, cv.height);
-    for (let j = 0; j < F; j++) for (let i = 0; i < C; i++) if ((i + j) % 2) { cx.fillStyle = osc ? 'rgba(140,190,255,.05)' : 'rgba(0,58,110,.04)'; cx.fillRect(i * s, j * s, s, s); }
-    if (G.a) cubo(cx, G.a[0] * s, G.a[1] * s, s, false, t);
-    if (G.b) { cx.globalAlpha = G.b.t < 12 && Math.floor(t / 150) % 2 ? .35 : 1; cubo(cx, G.b.x * s, G.b.y * s, s, true, t); cx.globalAlpha = 1; }
-    // culebra: cada parte se desliza entre su lugar anterior y el nuevo (movimiento suave)
-    const pos = G.c.map((p, i) => { const q = G.ant && G.ant[i] ? G.ant[i] : p; return [q[0] + (p[0] - q[0]) * a, q[1] + (p[1] - q[1]) * a]; });
-    const n = pos.length;
-    cx.lineCap = 'round'; cx.lineJoin = 'round';
-    for (let i = n - 1; i > 0; i--) {   // de la cola a la cabeza, adelgaza hacia la cola
-      const k = i / n, w = s * (.78 - k * .3);
-      cx.strokeStyle = G.fin ? (osc ? '#5A6270' : '#9AA5B1') : `hsl(${207 - k * 40},${osc ? 80 : 95}%,${osc ? 58 - k * 10 : 38 + k * 14}%)`;
-      cx.lineWidth = w; cx.beginPath(); cx.moveTo((pos[i][0] + .5) * s, (pos[i][1] + .5) * s); cx.lineTo((pos[i - 1][0] + .5) * s, (pos[i - 1][1] + .5) * s); cx.stroke();
-    }
-    // cabeza con ojos que miran hacia donde va
-    const [hx, hy] = pos[0], X = (hx + .5) * s, Y = (hy + .5) * s, d = G.d, R = s * .46;
-    const gr = cx.createRadialGradient(X - R * .3, Y - R * .3, R * .1, X, Y, R);
-    gr.addColorStop(0, G.fin ? '#C8D0D8' : osc ? '#7CC0FF' : '#3B9BEA'); gr.addColorStop(1, G.fin ? '#8A939E' : osc ? '#2F7FD0' : '#0058A0');
-    cx.fillStyle = gr; cx.beginPath(); cx.arc(X, Y, R, 0, Math.PI * 2); cx.fill();
-    const px = -d[1], py = d[0];
-    for (const l of [-1, 1]) {
-      const ex = X + d[0] * R * .35 + px * l * R * .42, ey = Y + d[1] * R * .35 + py * l * R * .42;
-      cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(ex, ey, R * .26, 0, Math.PI * 2); cx.fill();
-      cx.fillStyle = '#10243A'; cx.beginPath(); cx.arc(ex + d[0] * R * .09, ey + d[1] * R * .09, R * (G.fin ? .06 : .13), 0, Math.PI * 2); cx.fill();
-    }
-    if (!G.fin && Math.floor(t / 400) % 5 === 0) {   // lengua de vez en cuando
-      cx.strokeStyle = '#E53935'; cx.lineWidth = Math.max(1.5, s * .07); cx.beginPath();
-      const lx = X + d[0] * R, ly = Y + d[1] * R; cx.moveTo(lx, ly); cx.lineTo(lx + d[0] * s * .28, ly + d[1] * s * .28);
-      cx.moveTo(lx + d[0] * s * .28, ly + d[1] * s * .28); cx.lineTo(lx + d[0] * s * .38 + px * s * .08, ly + d[1] * s * .38 + py * s * .08);
-      cx.moveTo(lx + d[0] * s * .28, ly + d[1] * s * .28); cx.lineTo(lx + d[0] * s * .38 - px * s * .08, ly + d[1] * s * .38 - py * s * .08); cx.stroke();
-    }
-    chispas = chispas.filter(c => c.v > 0);
-    chispas.forEach(c => { c.x += c.vx; c.y += c.vy; c.v -= .035; cx.globalAlpha = Math.max(0, c.v); cx.fillStyle = c.c; cx.strokeStyle = 'rgba(0,58,110,.4)'; cx.lineWidth = 1; cx.beginPath(); cx.arc(c.x * s, c.y * s, s * .1, 0, Math.PI * 2); cx.fill(); cx.stroke(); });
-    cx.globalAlpha = 1;
-    vista.querySelector('.est-pts').textContent = G.pts.toLocaleString('es-MX');
-    vista.querySelector('.cul-largo').textContent = G.niv || 1;
-    vista.querySelector('.est-rec').textContent = Math.max(leerRec(), G.pts).toLocaleString('es-MX');
-    vista.querySelector('[data-e=pausa]').innerHTML = G.pausa ? ICO.play : ICO.pausa;
-    const ps = vista.querySelector('.est-pausa'); ps.hidden = !G.pausa || G.fin;
-    ps.querySelector('b').textContent = G.listo ? `¡Lista! · Nivel ${G.niv || 1}` : 'En pausa'; ps.querySelector('span').textContent = G.listo ? 'Toca una flecha o desliza el dedo para empezar' : 'Toca una flecha o ▶ para seguir';
-  }
-  const flecha = r => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${r}deg)"><path d="M15 5l-7 7 7 7"/></svg>`;
-  const ICO = { izq: flecha(0), arriba: flecha(90), abajo: flecha(-90), der: flecha(180),
-    pausa: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>',
-    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>' };
-  function construir() {
-    const v = el('div', 'pad sdk est cul');
-    v.innerHTML = `<div class="sdk-cab"><button type="button" class="sdk-salir" aria-label="Salir de Culebra"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><h2>Culebra</h2><button type="button" class="est-btn-p" data-e="pausa" aria-label="Pausa"></button></div>
-      <div class="est-lado cul-lado">
-        <div class="est-caja"><span>Puntos</span><b class="est-pts">0</b></div>
-        <div class="est-caja"><span>Nivel</span><b class="cul-largo">1</b></div>
-        <div class="est-caja"><span>Récord</span><b class="est-rec">0</b></div>
-      </div>
-      <div class="est-juego"><div class="est-zona"><canvas class="est-cv" aria-label="Tablero de Culebra"></canvas><div class="est-pausa" hidden><b>En pausa</b><span>Toca una flecha o ▶ para seguir</span></div></div></div>
-      <div class="cul-ctrl">
-        <button type="button" data-e="izq" aria-label="Izquierda">${ICO.izq}</button><button type="button" data-e="arriba" aria-label="Arriba">${ICO.arriba}</button><button type="button" data-e="abajo" aria-label="Abajo">${ICO.abajo}</button><button type="button" data-e="der" aria-label="Derecha">${ICO.der}</button>
-      </div>`;
-    cv = v.querySelector('.est-cv'); cx = cv.getContext('2d');
-    v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('juegos'); });
-    v.querySelectorAll('.cul-ctrl button, [data-e=pausa]').forEach(b => b.addEventListener('pointerdown', ev => {
-      ev.preventDefault(); const e = b.dataset.e;
-      if (e === 'pausa') { if (G && !G.fin) { G.pausa = !G.pausa; G.listo = false; acum = 0; salvar(); vibrar(); pintar(); } } else girar(e);
-    }));
-    // deslizar el dedo sobre el tablero también la mueve
-    let g0 = null;
-    cv.addEventListener('pointerdown', e => { g0 = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { if (!g0) return; const dx = e.clientX - g0.x, dy = e.clientY - g0.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return; girar(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : (dy > 0 ? 'abajo' : 'arriba')); g0 = { x: e.clientX, y: e.clientY }; });
-    cv.addEventListener('pointerup', () => { g0 = null; });
-    return v;
-  }
-  function medir() {
-    if (!cv) return;
-    const zona = vista.querySelector('.est-zona'), ctrl = document.querySelector('body > .cul-ctrl') || vista.querySelector('.cul-ctrl'), ancho = vista.querySelector('.est-juego').clientWidth;
-    const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-    const alto = Math.max(240, window.innerHeight - zona.getBoundingClientRect().top - (ctrl.offsetHeight || 64) - 16 - sab - 16);
-    const s = Math.floor(Math.min(ancho / C, alto / F)), r = window.devicePixelRatio || 1;
-    cv.style.width = s * C + 'px'; cv.style.height = s * F + 'px'; cv.width = s * C * r; cv.height = s * F * r;
-    pintar();
-  }
-  function paso(t) {
-    if (!vista || !vista.isConnected) { bucle = null; salir(); return; }
-    bucle = requestAnimationFrame(paso);
-    if (!G || G.fin || G.pausa || document.hidden) { ult = t; if (G && (G.fin || G.pausa)) pintar(1); return; }
-    acum += t - (ult || t); ult = t;
-    if (acum >= vel()) { acum %= vel(); avanzar(); }
-    if (G.fin) return;
-    pintar(Math.min(1, acum / vel()));
-  }
-  function salir() { if (G && !G.fin) { G.pausa = true; salvar(); } document.body.classList.remove('jugando'); document.querySelectorAll('body > .cul-ctrl').forEach(x => x.remove()); }
-  function abrirCulebra() {
-    const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
-    document.body.classList.add('jugando');
-    vista = construir(); abrirSub('juegos', base, vista);
-    document.querySelectorAll('body > .cul-ctrl').forEach(x => x.remove()); document.body.append(vista.querySelector('.cul-ctrl'));
-    let g = null; try { g = JSON.parse(localStorage.getItem(ALM) || 'null'); } catch (e) {}
-    if (g && !g.fin && g.c && g.c.length) { G = g; G.pausa = true; G.ant = null; cola = []; acum = 0; } else nuevo();   // partida guardada: sigue en pausa
-    requestAnimationFrame(() => requestAnimationFrame(medir));
-    if (!bucle) bucle = requestAnimationFrame(paso);
-    try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
-  }
-  addEventListener('resize', () => { if (vista && vista.isConnected) medir(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G && !G.fin && vista && vista.isConnected) { G.pausa = true; salvar(); pintar(); } });
-  document.addEventListener('keydown', e => {
-    if (!vista || !vista.isConnected || !G) return;
-    const k = { ArrowLeft: 'izq', ArrowRight: 'der', ArrowUp: 'arriba', ArrowDown: 'abajo' }[e.key];
-    if (k) { e.preventDefault(); girar(k); } else if (e.key === ' ' || e.key === 'p') { e.preventDefault(); if (!G.fin) { G.pausa = !G.pausa; pintar(); } }
-  });
-  window.__abrirCulebra = abrirCulebra;
-})();
 /* ================= Estiba: juego de bloques que caen (original de la Sección 80) ================= */
 (() => {
   const C = 10, F = 20, REC = 's80_estiba_rec', ALM = 's80_estiba';
@@ -5305,10 +5204,31 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   });
   window.__abrirEstiba = abrirEstiba;
 })();
+/* ================= Bola 8: billar en 3D (billar.js y three.min.js se cargan solo al abrirlo) ================= */
+let cargaBillar = null;
+// invitación de Bola 8 que llegó por WhatsApp (enlace con ?billar=código): al entrar abre la mesa
+function invitacionBillar() {
+  let cod = ''; try { cod = (new URLSearchParams(location.search).get('billar') || '').replace(/\D/g, ''); } catch (e) {}
+  if (cod.length !== 4) return;
+  try { history.replaceState(history.state, '', location.pathname); } catch (e) {}
+  setTimeout(() => { show('juegos'); setTimeout(() => abrirBillar(cod), 250); }, 400);
+}
+const cargarScript = src => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error(src)); document.head.append(s); });
+async function abrirBillar(unir) {
+  const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
+  const v = el('div', 'sdk bil'); v.innerHTML = '<div class="bil-error">Cargando la mesa…</div>';
+  document.body.classList.add('jugando'); abrirSub('juegos', base, v);
+  try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
+  try { cargaBillar = cargaBillar || (async () => { if (!window.THREE) await cargarScript('three.min.js'); if (!window.S80Billar) await cargarScript('billar.js?v=' + APP_VERSION); })(); await cargaBillar; }
+  catch (e) { cargaBillar = null; v.innerHTML = '<div class="bil-error">No se pudo cargar el billar. Revisa tu internet e intenta de nuevo.</div>'; return; }
+  if (!v.isConnected) return;
+  const nom = session && session.data ? (nombreCorto(session.data.nombre, session.data.orden) || '').split(' ')[0] : '';
+  window.S80Billar.abrir(v, { nombre: nom || 'Jugador 1', ibm: session ? corto(session.socio) : '', unir: typeof unir === 'string' ? unir : '', api: session ? juegosApi : null, cerrar: () => { vibrar(); cerrarSub('juegos'); } });
+}
 /* ================= Juegos: recuadros 1x1 con vista previa; cada juego se abre dentro de esta sección ================= */
 document.querySelector('#s-juegos .jg-grid').addEventListener('click', e => {
   const b = e.target.closest('[data-juego]'); if (!b || SUB.juegos) return; vibrar();
-  const f = { sudoku: window.__abrirSudoku, estiba: window.__abrirEstiba, culebra: window.__abrirCulebra, rintin: window.__abrirSB }[b.dataset.juego];
+  const f = { sudoku: window.__abrirSudoku, estiba: window.__abrirEstiba, rintin: window.__abrirSB, billar: () => abrirBillar() }[b.dataset.juego];
   if (f) f();
 });
 
