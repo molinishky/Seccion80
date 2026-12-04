@@ -434,7 +434,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261130213000';
+const PANEL_V = '20261204134700';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1227,13 +1227,17 @@ async function pdfCalculo(btn) {
       }
       if (resumen.length > 1) resumen.push(['Total', m(x.total), { color: 'ok', negrita: true }]); else resumen.length = 0;
     } else {
+      const fcom = x.factor_comision || (x.comision && x.dias_trab ? x.comision / x.dias_trab : 0);
       P.filas('Datos · ' + (VAC.nombre || info.titulo), [['Días trabajados', d(x.dias_trab)], ['Incapacidades / permisos', `${d(x.incap)} / ${d(x.permisos)}`], ['Días que cuentan del ciclo', `${d(x.dias_ciclo)} de ${VAC.dias_ordinarios}`],
-        ['Antigüedad', x.anios != null ? `${x.anios} años${x.dias_antig ? ` · +${x.dias_antig} día${x.dias_antig > 1 ? 's' : ''}` : ''}` : 'sin dato'], ['Días de vacaciones', d(x.dias_vac)], ['Descansos pagados', d(x.descansos)],
-        ['Total de días', d(x.total_dias), { negrita: true }], ...(x.vac_del ? [['Se disfrutan', `del ${fdia(x.vac_del)} al ${fdia(x.vac_al)}`]] : []), ['Sueldo promedio', m(x.sueldo_prom)], ['Factor extras', m(x.factor_extras)]]);
-      const f = [['Vacaciones', `${d(x.total_dias)} días × ${m(x.sueldo_prom)}`, d(x.total_dias), m(x.vacaciones)],
-        ['Prima vacacional 65 %', `${d(x.total_dias)} días × (${m(x.sueldo_prom)} + ${m(x.factor_extras)}) × 65 %`, '', m(x.prima)]];
-      if (x.diferencia_destajo) f.push(['Diferencia por destajo', `${d(x.total_dias)} días × ${m(x.destajo_diario)} de destajo diario × 1.65`, '', m(x.diferencia_destajo)]);
-      if (x.comision) f.push(['Diferencia por comisión sindical', `${m(x.comision)} de comisión en el ciclo, integrada al sueldo promedio`, '', m(x.diferencia_comision)]);
+        ['Antigüedad', x.anios != null ? `${x.anios} años${x.dias_antig ? ` · +${x.dias_antig} día${x.dias_antig > 1 ? 's' : ''}` : ''}` : 'sin dato'], ['Días de vacaciones por el ciclo', d(x.dias_vac_ciclo != null ? x.dias_vac_ciclo : x.dias_vac)], ...(x.dias_antig_pag ? [['Días por antigüedad', d(x.dias_antig_pag)]] : []), ['Domingos y festivos pagados', d(x.descansos)],
+        ['Total de días', d(x.total_dias), { negrita: true }], ...(x.vac_del ? [['Se disfrutan', `del ${fdia(x.vac_del)} al ${fdia(x.vac_al)}`]] : []), ['Sueldo promedio (factor diario)', m(x.sueldo_prom)], ['Factor extras', m(x.factor_extras)],
+        ...(x.comision ? [['Factor comisión sindical', `${m(fcom)} (${m(x.comision)} ÷ ${d(x.dias_trab)} días)`]] : []),
+        ...(x.diferencia_destajo ? [['Factor destajo', `${m(x.destajo_diario)} (${m(x.destajo)} ÷ ${d(x.dias_destajo || x.dias_trab)} días)`]] : [])]);
+      const dz = `${d(x.total_dias)} días`;
+      const f = [['Vacaciones', `${dz} × ${m(x.sueldo_prom)} de sueldo promedio`, d(x.total_dias), m(x.vacaciones)],
+        ['Prima vacacional 65 %', `${dz} × (${m(x.sueldo_prom)} de sueldo promedio + ${m(x.factor_extras)} de factor extras) × 65 %`, '', m(x.prima)]];
+      if (x.diferencia_destajo) f.push(['Diferencia por destajo', `${dz} × ${m(x.destajo_diario)} de factor destajo × 1.65 (vacaciones + prima 65 %)`, '', m(x.diferencia_destajo)]);
+      if (x.comision) f.push(['Diferencia por comisión sindical', `${dz} × ${m(fcom)} de factor comisión × 1.65 (vacaciones + prima 65 %)`, '', m(x.diferencia_comision)]);
       P.tabla('Percepciones · ' + (VAC.nombre || ''), COLS, f, { normal: true, total: ['Total', '', '', m(x.comision ? x.total_con_comision : x.total)] });
     }
     if (resumen.length) P.filas('Resumen', resumen);
@@ -1362,12 +1366,12 @@ function buscarVac() {
   const h = el('div', 'hallazgo');
   h.append(fila('Días trabajados', dd(x.dias_trab)), fila('Incapacidades / permisos', `${dd(x.incap)} / ${dd(x.permisos)}`), ...(x.conceptos && x.conceptos.length ? [fila('Conceptos pagados', x.conceptos.map(c => titulo(c.replace(/^\d+\s*/, '').replace(/\s*\([^)]*\)/g, ''))).join(', '))] : []), fila('Días que cuentan del ciclo', `${dd(x.dias_ciclo)} de ${VAC.dias_ordinarios}`),
     fila('Antigüedad', x.anios != null ? `${x.anios} años${x.dias_antig ? ` · +${x.dias_antig} día${x.dias_antig > 1 ? 's' : ''}` : ''}` : 'sin dato'),
-    fila('Días de vacaciones', dd(x.dias_vac)), fila('Descansos pagados', dd(x.descansos)), fila('Total de días', dd(x.total_dias), 'ok'),
+    fila('Días de vacaciones por el ciclo', dd(x.dias_vac_ciclo != null ? x.dias_vac_ciclo : x.dias_vac)), ...(x.dias_antig_pag ? [fila('Días por antigüedad', dd(x.dias_antig_pag))] : []), fila('Domingos y festivos pagados', dd(x.descansos)), fila('Total de días', dd(x.total_dias), 'ok'),
     ...(x.vac_del ? [fila('Se disfrutan', `del ${fdia(x.vac_del)} al ${fdia(x.vac_al)}`)] : []));
   const h2 = el('div', 'hallazgo');
   h2.append(fila('Sueldo promedio', pesos(x.sueldo_prom)), fila('Factor extras', pesos(x.factor_extras)), fila('Vacaciones', pesos(x.vacaciones)), fila('Prima vacacional 65 %', pesos(x.prima)));
-  if (x.diferencia_destajo) h2.append(fila('Destajo diario', pesos(x.destajo_diario)), fila('Más: diferencia por destajo', pesos(x.diferencia_destajo), 'ok'));
-  if (x.comision) h2.append(fila('Subtotal sin comisión', pesos(x.total)), fila('Comisión sindical en el ciclo', pesos(x.comision)), fila('Más: diferencia por comisión', pesos(x.diferencia_comision), 'ok'), fila('Total con comisión', pesos(x.total_con_comision), 'ok'));
+  if (x.diferencia_destajo) h2.append(fila('Factor destajo', pesos(x.destajo_diario)), fila('Más: diferencia por destajo', pesos(x.diferencia_destajo), 'ok'));
+  if (x.comision) h2.append(fila('Subtotal sin comisión', pesos(x.total)), fila('Comisión sindical en el ciclo', pesos(x.comision)), fila('Factor comisión sindical', pesos(x.factor_comision || x.comision / (x.dias_trab || 1))), fila('Más: diferencia por comisión', pesos(x.diferencia_comision), 'ok'), fila('Total con comisión', pesos(x.total_con_comision), 'ok'));
   box.replaceChildren(el('div', 'pin-nom', x.nombre), el('div', 'pin-ibm', `IBM ${soc.replace(/^1/, '').replace(/^0+/, '')}`), tot, h, el('div', null, ''), h2,
     ...(x.revisar ? [el('p', 'err', x.revisar)] : []));
   h2.style.marginTop = '10px';
