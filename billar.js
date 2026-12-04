@@ -249,6 +249,7 @@
     try { iniciar3D(); } catch (e) { caja.innerHTML = '<div class="bil-error">Este teléfono no puede mostrar el billar en 3D.</div>'; return; }
     enlazar();
     menu();
+    if (opciones.unir) setTimeout(() => unirSala(opciones.unir), 300);
     cancelAnimationFrame(bucle); reloj = performance.now(); bucle = requestAnimationFrame(cuadro);
   }
 
@@ -275,7 +276,8 @@
         <div class="bil-botones">
           <button type="button" class="bil-grande bil-continuar" hidden>Continuar partida</button>
           <button type="button" class="bil-grande" data-m="local">Partida local · 2 jugadores</button>
-          <div class="bil-fila"><button type="button" class="bil-grande b2" data-m="crear">En línea · Crear sala</button><button type="button" class="bil-grande b2" data-m="unir">En línea · Unirme</button></div>
+          <div class="bil-fila"><button type="button" class="bil-grande b2" data-m="crear">En línea · Invitar a un compañero</button><button type="button" class="bil-grande b2" data-m="unir">En línea · Mis invitaciones</button></div>
+          <div class="bil-aviso-inv" hidden></div>
         </div>
         <label class="bil-campo">Jugador 1<input type="text" maxlength="14" class="bil-n1"></label>
         <label class="bil-campo">Jugador 2 <small>(partida local)</small><input type="text" maxlength="14" class="bil-n2"></label>
@@ -292,7 +294,12 @@
           <li>Pierdes si metes la 8 antes de tiempo, en otra buchaca o con falta.</li></ul></details>
       </div>
     </div>
-    <div class="bil-capa bil-sala" hidden><div class="bil-panel chico"><h3 class="bil-sala-t"></h3><div class="bil-codigo"></div><input class="bil-cod-in" inputmode="numeric" maxlength="4" placeholder="Código de 4 números" hidden><p class="bil-sala-m"></p><div class="bil-fila"><button type="button" class="bil-grande b2 bil-sala-ok" hidden>Unirme</button><button type="button" class="bil-grande b2 gris bil-sala-no">Cancelar</button></div></div></div>
+    <div class="bil-capa bil-sala" hidden><div class="bil-panel chico"><h3 class="bil-sala-t"></h3><div class="bil-codigo"></div>
+      <input class="bil-ibm-in" inputmode="numeric" maxlength="5" placeholder="IBM de tu rival" hidden>
+      <div class="bil-invs"></div>
+      <input class="bil-cod-in" inputmode="numeric" maxlength="4" placeholder="Código de 4 números" hidden><p class="bil-sala-m"></p>
+      <div class="bil-botones"><button type="button" class="bil-grande bil-wa" hidden>Invitar por WhatsApp</button>
+      <div class="bil-fila"><button type="button" class="bil-grande b2 bil-sala-ok" hidden>Unirme</button><button type="button" class="bil-grande b2 gris bil-sala-no">Cancelar</button></div></div></div></div>
     <div class="bil-capa bil-pausa" hidden><div class="bil-panel chico"><h3>Pausa</h3><div class="bil-botones">
       <button type="button" class="bil-grande" data-p="seguir">Seguir jugando</button>
       <div class="bil-fila bil-sonidos"><button type="button" class="bil-tog" data-t="son"></button><button type="button" class="bil-tog" data-t="mus"></button></div>
@@ -632,13 +639,16 @@
       if (b && b.dataset.m === 'local') empezar([cfg.n1, cfg.n2]);
       if (b && b.dataset.m === 'crear') crearSala();
       if (b && b.dataset.m === 'unir') unirSala();
+      if (b && b.dataset.m === 'inv') unirSala();
       const o = leer(); o.cfg = cfg; guardar(o);
     });
     $('.bil-continuar').addEventListener('click', () => { const p = leer().partida; if (!p) return; online = null; S = p; $('.bil-menu').hidden = true; $('.bil-hud').hidden = false; siguiente(); });
     $('.bil-fin').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; $('.bil-fin').hidden = true;
       if (b.dataset.f === 'otra') { if (online) { menu(); aviso('Para la revancha en línea, crea otra sala.'); } else empezar([S.nombres[1], S.nombres[0]]); } else { online = null; menu(); } });
     $('.bil-sala-no').addEventListener('click', () => { if (online && online.esperando) online = null; clearTimeout(encuesta); $('.bil-sala').hidden = true; });
-    $('.bil-sala-ok').addEventListener('click', entrarSala);
+    $('.bil-sala-ok').addEventListener('click', () => entrarSala());
+    $('.bil-wa').addEventListener('click', invitar);
+    $('.bil-invs').addEventListener('click', ev => { const b = ev.target.closest('[data-sala]'); if (b) entrarSala(b.dataset.sala); });
     if (!window.__bilResize) { window.__bilResize = true; addEventListener('resize', () => medir()); }
   }
   function tog() { vista.querySelectorAll('.bil-tog').forEach(b => { const on = cfg[b.dataset.t]; b.classList.toggle('on', on); b.textContent = (b.dataset.t === 'son' ? 'Sonidos: ' : 'Música: ') + (on ? 'sí' : 'no'); }); }
@@ -650,36 +660,77 @@
     const p = leer().partida; $('.bil-continuar').hidden = !p;
     $('.bil-rec').textContent = cfg.jug ? `Partidas jugadas: ${cfg.jug} · ganadas por ti: ${cfg.gan || 0}` : '';
     if (!S) { S = { bolas: acomodar(), turno: 0, grupos: [null, null], nombres: ['', ''] }; S.bolas[0].x = -L / 4; }
+    revisarInvitaciones();
     guia.visible = false; aros.forEach(a => { a.visible = false; });
   }
-  /* ---------- salas en línea ---------- */
-  async function crearSala() {
-    if (!Red.api) return aviso('Entra con tu IBM para jugar en línea.');
-    const s = $('.bil-sala'); s.hidden = false; $('.bil-sala-t').textContent = 'Crear sala'; $('.bil-codigo').textContent = '…'; $('.bil-cod-in').hidden = true; $('.bil-sala-ok').hidden = true; $('.bil-sala-m').textContent = 'Creando la sala…';
-    const r = await Red.pedir({ tipo: 'billar_crear', nombre: cfg.n1 });
-    if (!r || !r.sala) { $('.bil-codigo').textContent = ''; $('.bil-sala-m').textContent = r && r.error ? 'La hoja de la Sección 80 todavía no tiene el billar en línea.' : 'No hay conexión. Intenta de nuevo.'; return; }
-    online = { sala: r.sala, yo: 0, esperando: true };
-    $('.bil-codigo').textContent = r.sala; $('.bil-sala-m').textContent = 'Pásale este código a tu rival. Esperando a que se una…';
+  /* ---------- salas en línea: se invita por WhatsApp con el IBM del compañero (necesita internet) ---------- */
+  async function clave(ibm) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('s80-billar:' + String(+ibm)))); return [...h].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40); }
+  const conRed = () => { if (!Red.api) { aviso('Entra con tu IBM y PIN para jugar en línea.'); return false; } if (!navigator.onLine) { aviso('Para jugar en línea necesitas conexión a internet.', true); return false; } return true; };
+  const panelSala = (titulo, msg) => { $('.bil-sala').hidden = false; $('.bil-sala-t').textContent = titulo; $('.bil-codigo').textContent = ''; $('.bil-sala-m').textContent = msg || ''; ['.bil-ibm-in', '.bil-cod-in', '.bil-wa', '.bil-sala-ok'].forEach(k => { $(k).hidden = true; }); $('.bil-invs').innerHTML = ''; };
+  function crearSala() {
+    if (!conRed()) return;
+    panelSala('Invitar a un compañero', 'Escribe el IBM del compañero con el que quieres jugar. Le llegará la invitación por WhatsApp.');
+    const i = $('.bil-ibm-in'); i.hidden = false; i.value = ''; $('.bil-wa').hidden = false; $('.bil-wa').textContent = 'Invitar por WhatsApp'; $('.bil-wa').dataset.paso = 'crear'; setTimeout(() => i.focus(), 50);
+  }
+  function mensajeWa(sala) {
+    const url = location.origin + location.pathname + '?billar=' + sala;
+    return `🎱 ${cfg.n1} te reta a una partida de Bola 8 en la app de la Sección 80.\n\nToca el enlace para entrar a la mesa (necesitas internet y entrar con tu IBM y PIN):\n${url}\n\nO en la app: Juegos → Bola 8 → Mis invitaciones. Código de la sala: ${sala}`;
+  }
+  async function invitar() {
+    const b = $('.bil-wa');
+    if (b.dataset.paso === 'otra') return abrirWa(online && online.sala);
+    if (!conRed()) return;
+    const ibm = ($('.bil-ibm-in').value || '').replace(/\D/g, '').replace(/^1(\d{4})$/, '$1');
+    if (!ibm || ibm.length > 4) { $('.bil-sala-m').textContent = 'Escribe el IBM de tu compañero (hasta 4 números).'; return; }
+    if (+ibm === +opciones.ibm) { $('.bil-sala-m').textContent = 'Ese es tu IBM. Escribe el de tu compañero.'; return; }
+    // WhatsApp se abre en el mismo toque (si no, el teléfono lo bloquea); el código se pone cuando la hoja lo da
+    const w = window.open('about:blank', '_blank');
+    $('.bil-sala-m').textContent = 'Creando la sala…';
+    const r = await Red.pedir({ tipo: 'billar_crear', nombre: cfg.n1, yo: await clave(opciones.ibm), inv: await clave(ibm) });
+    if (!r || !r.sala) { try { w && w.close(); } catch (e) {} $('.bil-sala-m').textContent = r && r.error ? 'La hoja de la Sección 80 todavía no tiene el billar en línea.' : 'No hay conexión a internet. Intenta de nuevo.'; return; }
+    online = { sala: r.sala, yo: 0, esperando: true, rival: ibm };
+    abrirWa(r.sala, w);
+    $('.bil-ibm-in').hidden = true; $('.bil-codigo').textContent = r.sala;
+    $('.bil-sala-m').textContent = `Invitación lista para el IBM ${ibm}. Esperando a que entre… (la sala dura un día)`;
+    b.textContent = 'Mandar la invitación otra vez'; b.dataset.paso = 'otra';
     const esperar = async () => {
       if (!online || !online.esperando || !vista.isConnected) return;
       const x = await Red.pedir({ tipo: 'billar_leer', sala: r.sala });
-      if (x && x.j2) { online.esperando = false; $('.bil-sala').hidden = true; empezar([cfg.n1, x.j2], online); aviso(`${x.j2} se unió. Tú abres la mesa.`); return; }
+      if (x && x.j2) { online.esperando = false; $('.bil-sala').hidden = true; empezar([cfg.n1, x.j2], online); aviso(`${x.j2} entró a la mesa. Tú abres.`); return; }
       encuesta = setTimeout(esperar, 2500);
     };
     encuesta = setTimeout(esperar, 2000);
   }
-  function unirSala() {
-    if (!Red.api) return aviso('Entra con tu IBM para jugar en línea.');
-    $('.bil-sala').hidden = false; $('.bil-sala-t').textContent = 'Unirme a una sala'; $('.bil-codigo').textContent = ''; const i = $('.bil-cod-in'); i.hidden = false; i.value = ''; $('.bil-sala-ok').hidden = false; $('.bil-sala-m').textContent = 'Escribe el código que te pasó tu rival.'; setTimeout(() => i.focus(), 50);
+  function abrirWa(sala, w) {
+    const url = 'https://wa.me/?text=' + encodeURIComponent(mensajeWa(sala));
+    if (w && !w.closed) { try { w.location.href = url; return; } catch (e) {} }
+    window.open(url, '_blank') || (location.href = url);
   }
-  async function entrarSala() {
-    const cod = ($('.bil-cod-in').value || '').replace(/\D/g, ''); if (cod.length !== 4) { $('.bil-sala-m').textContent = 'El código tiene 4 números.'; return; }
-    $('.bil-sala-m').textContent = 'Buscando la sala…';
-    const r = await Red.pedir({ tipo: 'billar_unir', sala: cod, nombre: cfg.n1 });
-    if (!r || r.error || !r.j1) { $('.bil-sala-m').textContent = r && r.error === 'llena' ? 'Esa sala ya tiene dos jugadores.' : r && r.error === 'no existe' ? 'No encontré esa sala.' : r && r.error ? 'La hoja de la Sección 80 todavía no tiene el billar en línea.' : 'No hay conexión. Intenta de nuevo.'; return; }
+  async function unirSala(codigo) {
+    if (!conRed()) return;
+    panelSala('Mis invitaciones', 'Buscando invitaciones para tu IBM…');
+    const i = $('.bil-cod-in'); i.hidden = false; i.value = codigo || ''; $('.bil-sala-ok').hidden = false;
+    if (codigo) return entrarSala();
+    const r = await Red.pedir({ tipo: 'billar_mias', yo: await clave(opciones.ibm) });
+    const L = (r && r.salas) || [];
+    $('.bil-invs').innerHTML = L.map(x => `<button type="button" class="bil-grande bil-inv" data-sala="${x.sala}">${String(x.j1).replace(/[<>&"]/g, '')} te invitó · Jugar</button>`).join('');
+    $('.bil-sala-m').textContent = !r ? 'No hay conexión a internet. Intenta de nuevo.' : L.length ? 'Toca una invitación para entrar, o escribe el código de la sala.' : 'No tienes invitaciones. Si te mandaron un código, escríbelo aquí.';
+  }
+  async function entrarSala(sala) {
+    const cod = String(sala || $('.bil-cod-in').value || '').replace(/\D/g, ''); if (cod.length !== 4) { $('.bil-sala-m').textContent = 'El código tiene 4 números.'; return; }
+    if (!conRed()) return;
+    $('.bil-sala-m').textContent = 'Entrando a la mesa…';
+    const r = await Red.pedir({ tipo: 'billar_unir', sala: cod, nombre: cfg.n1, yo: await clave(opciones.ibm) });
+    if (!r || r.error || !r.j1) { $('.bil-sala-m').textContent = r && r.error === 'llena' ? 'Esa partida ya empezó con otro jugador.' : r && r.error === 'no invitado' ? 'Esa invitación es para otro IBM.' : r && r.error === 'no existe' ? 'No encontré esa sala (las invitaciones duran un día).' : r && r.error ? 'La hoja de la Sección 80 todavía no tiene el billar en línea.' : 'No hay conexión a internet. Intenta de nuevo.'; return; }
     $('.bil-sala').hidden = true;
     empezar([r.j1, cfg.n1], { sala: cod, yo: 1 });
-    aviso(`Entraste a la sala de ${r.j1}. Abre la mesa ${r.j1}.`);
+    aviso(`Entraste a la mesa de ${r.j1}. Abre ${r.j1}.`);
+  }
+  async function revisarInvitaciones() {   // aviso en el menú si alguien lo invitó
+    const a = $('.bil-aviso-inv'); a.hidden = true;
+    if (!Red.api || !navigator.onLine || !opciones.ibm) return;
+    const r = await Red.pedir({ tipo: 'billar_mias', yo: await clave(opciones.ibm) });
+    if (r && r.salas && r.salas.length && modo === 'menu') { a.hidden = false; a.innerHTML = `<button type="button" class="bil-grande verde" data-m="inv">🎱 ${String(r.salas[0].j1).replace(/[<>&"]/g, '')} te invitó a jugar · Entrar</button>`; }
   }
   function abandonar() {
     if (!online || !S || S.fin) return;
