@@ -3144,7 +3144,10 @@ async function pintarRecibo() {
   const t1 = el('div', 'rec-tl'); t1.append(el('span', null, 'Percepciones'), el('span', null, money(D.tot[0])));
   const t2 = el('div', 'rec-tl'); t2.append(el('span', null, 'Deducciones'), el('span', 'neg', '−' + money(D.tot[1])));
   const t3 = el('div', 'rec-tl neto'); t3.append(el('span', null, 'Neto'), el('span', null, money(D.tot[2])));
-  if (diasSem) { const t0 = el('div', 'rec-tl'); t0.append(el('span', null, 'Días pagados'), el('span', null, `${fD(diasSem)} ${diasSem === 1 ? 'día' : 'días'}`)); tot.append(t0); }
+  if (diasSem) {   // la comisión sindical se paga en días de salario: se muestra aparte de los días de la semana
+    const dCom = D.rows.filter(r => String(r[0]) === '112').reduce((a, r) => a + (parseFloat(r[7]) || 0), 0), dSem = diasSem - dCom;
+    const txt = dCom ? `${fD(dSem)} de la semana + ${fD(dCom)} de comisión sindical = ${fD(diasSem)}` : `${fD(diasSem)} ${diasSem === 1 ? 'día' : 'días'}`;
+    const t0 = el('div', 'rec-tl'); t0.append(el('span', null, 'Días pagados'), el('span', null, txt)); tot.append(t0); }
   tot.append(t1, t2, t3);
   vista.replaceChildren(...[per, dias, lista, tot].filter(Boolean));
 }
@@ -4232,7 +4235,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261204140252';
+const APP_VERSION = '20261204140921';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
