@@ -1717,8 +1717,10 @@ async function buildDesglose(D, etiqueta, nombreDado, escudo) {
       ['Domingos y festivos dentro del periodo', fmtD(D.vac.d)], ['Total de días que corresponden', fmtD(D.vac.t) + ' días', { negrita: true }],
       ...(D.vac.del ? [['Se disfrutan', `del ${fechaLarga(D.vac.del)} al ${fechaLarga(D.vac.al)}`]] : []),
       // factores diarios con que se calculan vacaciones, prima 65 %, comisión sindical y destajo
-      ...(D.vac.s != null ? [['Sueldo promedio (factor diario)', money(D.vac.s)], ['Factor extras', money(D.vac.u)]] : []),
-      ...(D.vac.fc ? [['Factor comisión sindical', money(D.vac.fc)]] : []), ...(D.vac.fd ? [['Factor destajo', money(D.vac.fd)]] : [])] : []),
+      ...(D.vac.s != null ? [['Sueldo promedio (factor vacaciones)', money(D.vac.s)], ['Factor extras', money(D.vac.u)],
+        ['Factor prima vacacional', `${money((D.vac.s + D.vac.u) * 0.65)} ((sueldo + extras) × 65 %)`]] : []),
+      ...(D.vac.fc ? [['Factor compensación (comisión sindical)', `${money(D.vac.fc * 1.65)} (${money(D.vac.fc)} × 1.65)`]] : []),
+      ...(D.vac.fd ? [['Factor destajo', `${money(D.vac.fd * 1.65)} (${money(D.vac.fd)} × 1.65)`]] : [])] : []),
     ...(diasVac ? [['Días pagados en esta nómina', fmtD(diasVac) + (diasVac === 1 ? ' día' : ' días'), { negrita: true }]] : []),
     ...(turnos.length ? [[turnos.length > 1 ? 'Turnos' : 'Turno', turnos.join(', ')]] : []),
     ...['F', 'P', 'I'].map(c => { const n = D.fal && D.fal.e ? [...D.fal.e].filter(x => x === c).length : 0; return n ? [{ F: 'Faltas', P: 'Permisos', I: 'Incapacidades' }[c], String(n) + (n === 1 ? ' día' : ' días'), { color: c === 'F' ? 'neg' : '' }] : null; }).filter(Boolean),
@@ -1755,6 +1757,15 @@ async function buildDesglose(D, etiqueta, nombreDado, escudo) {
       SEMANAL(r.code) ? '' : r.partes.filter(p => p.puesto).map(p => p.tno.join(', ') || '—').join(' / '),   // turno en que se trabajó (o se pagó el sexto y séptimo día)
       esDia(r) ? r.partes.filter(p => p.dias).map(p => fmtD(p.dias)).join(' / ') : '', money2(r.imp)]),
     { grupo: todas.map(r => clave(r.fecha)), tonos: todas.map(r => r.tono || null), compacto: todas.length > 22, total: ['', 'Total de percepciones', '', '', '', money2(D.tot[0])] });
+  // Vacaciones: cómo se calcula cada concepto, con su factor diario (cálculo de la Sección 80)
+  if (diasVac && D.vac && D.vac.s != null) {
+    const v = D.vac, dz = `${fmtD(v.t)} días`, fp = (v.s + v.u) * 0.65;
+    const c = [['Vacaciones', `${dz} × ${money(v.s)} de factor vacaciones (sueldo promedio)`, money2(v.s * v.t)],
+      ['Prima vacacional 65 %', `${dz} × ${money(fp)} de factor prima ((${money(v.s)} + ${money(v.u)}) × 65 %)`, money2(fp * v.t)]];
+    if (v.fc) c.push(['Compensación (comisión sindical)', `${dz} × ${money(v.fc * 1.65)} de factor compensación (${money(v.fc)} × 1.65)`, money2(v.fc * 1.65 * v.t)]);
+    if (v.fd) c.push(['Destajo', `${dz} × ${money(v.fd * 1.65)} de factor destajo (${money(v.fd)} × 1.65)`, money2(v.fd * 1.65 * v.t)]);
+    P.tabla('Cálculo de los conceptos con su factor', [['Concepto', 130], ['Cálculo', 300], ['Importe', 90, 'r']], c, { normal: true });
+  }
   if (ded.length) P.tabla('Deducciones', [['Concepto', 448], ['Importe', 72, 'r']],
     ded.map(r => [nombreLargo(r.name), '-' + money2(r.imp)]), { color: [null, 'neg'], normal: true, compacto: per.length + ded.length > 30, total: ['Total de deducciones', '-' + money2(D.tot[1])] });
   P.filas('Resumen', [['Percepciones', money2(D.tot[0])], ['Deducciones', '-' + money2(D.tot[1]), { color: 'neg' }], ['Neto a pagar', money2(D.tot[2]), { color: 'ok', negrita: true }]]);
@@ -4190,7 +4201,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261204134712';
+const APP_VERSION = '20261204135321';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
