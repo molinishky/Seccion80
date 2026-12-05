@@ -270,30 +270,30 @@
       </div>
     </div>
     <div class="bil-capa bil-menu" hidden>
-      <div class="bil-panel">
+      <div class="bil-panel bil-pmenu">
         <button type="button" class="bil-x" aria-label="Salir del billar">‹</button>
         <img src="billar_logo.webp" alt="Bola 8" class="bil-logo">
         <div class="bil-botones">
           <button type="button" class="bil-grande bil-continuar" hidden>Continuar partida</button>
-          <button type="button" class="bil-grande" data-m="local">Partida local · 2 jugadores</button>
+          <button type="button" class="bil-grande" data-m="solo">Jugar solo · contra la máquina</button>
           <div class="bil-fila"><button type="button" class="bil-grande b2" data-m="crear">En línea · Invitar a un compañero</button><button type="button" class="bil-grande b2" data-m="unir">En línea · Mis invitaciones</button></div>
           <div class="bil-aviso-inv" hidden></div>
         </div>
-        <label class="bil-campo">Jugador 1<input type="text" maxlength="14" class="bil-n1"></label>
-        <label class="bil-campo">Jugador 2 <small>(partida local)</small><input type="text" maxlength="14" class="bil-n2"></label>
-        <h4>Taco</h4><div class="bil-ops">${sw(TACOS, 'taco', 'taco')}</div>
-        <h4>Mesa</h4><div class="bil-ops">${sw(MESAS, 'mesa', 'mesa')}</div>
-        <div class="bil-fila bil-sonidos"><button type="button" class="bil-tog" data-t="son"></button><button type="button" class="bil-tog" data-t="mus"></button></div>
+        <label class="bil-campo">Tu nombre<input type="text" maxlength="14" class="bil-n1"></label>
+        <div class="bil-elige"><span>Taco</span><div class="bil-ops">${sw(TACOS, 'taco', 'taco')}</div></div>
+        <div class="bil-elige"><span>Mesa</span><div class="bil-ops">${sw(MESAS, 'mesa', 'mesa')}</div></div>
+        <div class="bil-fila bil-sonidos"><button type="button" class="bil-tog" data-t="son"></button><button type="button" class="bil-tog" data-t="mus"></button><button type="button" class="bil-tog bil-ver-reglas">Reglas</button></div>
         <p class="bil-rec"></p>
-        <details class="bil-reglas"><summary>Reglas de Bola 8</summary><ul>
+      </div>
+    </div>
+    <div class="bil-capa bil-reglas-capa" hidden><div class="bil-panel chico bil-reglas"><h3>Reglas de Bola 8</h3><ul>
           <li>Se abre con la blanca detrás de la línea de cabecera. Si en el saque entra la 8, regresa a su punto.</li>
           <li>La mesa está abierta hasta que alguien mete una bola después del saque: ese jugador se queda con las lisas (1-7) o las rayadas (9-15).</li>
           <li>Sigues tirando mientras metas bolas de tu grupo sin cometer falta.</li>
           <li>Falta: meter la blanca, no tocar ninguna bola, tocar primero una bola que no es tuya, o que ninguna bola toque banda ni entre. Tu rival tiene bola en mano en toda la mesa.</li>
           <li>Cuando terminas tus 7 bolas vas por la 8: debes elegir la buchaca. Gana quien la mete ahí sin falta.</li>
-          <li>Pierdes si metes la 8 antes de tiempo, en otra buchaca o con falta.</li></ul></details>
-      </div>
-    </div>
+          <li>Pierdes si metes la 8 antes de tiempo, en otra buchaca o con falta.</li></ul>
+          <button type="button" class="bil-grande bil-cerrar-reglas">Entendido</button></div></div>
     <div class="bil-capa bil-sala" hidden><div class="bil-panel chico"><h3 class="bil-sala-t"></h3><div class="bil-codigo"></div>
       <input class="bil-ibm-in" inputmode="numeric" maxlength="5" placeholder="IBM de tu rival" hidden>
       <div class="bil-invs"></div>
@@ -524,10 +524,10 @@
   }
 
   /* ---------- turnos, red y estado ---------- */
-  const miTurno = () => !online || (S && S.turno === online.yo);
-  function empezar(nombres, enLinea) {
+  const miTurno = () => online ? !!S && S.turno === online.yo : !(S && S.solo && S.turno === 1);
+  function empezar(nombres, enLinea, solo) {
     online = enLinea || null;
-    S = nuevoEstado(nombres); ang = 0; efA = efB = 0; pot = 0; log = null; tiroInfo = null;
+    S = nuevoEstado(nombres); S.solo = !!solo; ang = 0; efA = efB = 0; pot = 0; log = null; tiroInfo = null;
     $('.bil-menu').hidden = true; $('.bil-fin').hidden = true; $('.bil-hud').hidden = false;
     camModo = 'tercera'; siguiente(); salvarPartida();
   }
@@ -538,11 +538,60 @@
     if (c && !S.enMano) { const b = S.bolas.filter(x => !x.fuera && x.n && (S.grupos[S.turno] ? (vaPorLa8(S, S.turno) ? x.n === 8 : deGrupo(x.n, S.grupos[S.turno])) : x.n !== 8)).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]; if (b) ang = Math.atan2(b.y - c.y, b.x - c.x); }
     if (S.enMano === 'cocina' && c) { ang = 0; }
     if (online && !miTurno()) modo = 'esperando';
+    if (S.solo && S.turno === 1) { modo = 'maquina'; hud(); return pensarMaquina(); }
     hud();
     if (online) escuchar();
   }
   function salvarPartida() { const o = leer(); o.cfg = cfg; o.partida = !online && S && !S.fin ? JSON.parse(JSON.stringify(S)) : null; guardar(o); }
 
+  /* ---------- la máquina: busca la bola y la buchaca más fáciles (con un poco de error, como una persona) ---------- */
+  function libreCamino(ax, ay, bx, by, sin) {   // ¿pasa una bola de A a B sin pegarle a otra?
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+    return !S.bolas.some(o => { if (o.fuera || sin.includes(o.n)) return false; const t = clamp(((o.x - ax) * dx + (o.y - ay) * dy) / l2, 0, 1); return Math.hypot(ax + dx * t - o.x, ay + dy * t - o.y) < 2 * R + 0.002; });
+  }
+  function planMaquina(cx, cy, colocar) {
+    const g = S.grupos[1], ocho = vaPorLa8(S, 1);
+    const obj = S.bolas.filter(b => !b.fuera && b.n && (ocho ? b.n === 8 : g ? deGrupo(b.n, g) : b.n !== 8));
+    let mejor = null;
+    obj.forEach(b => BUCH.forEach((p, k) => {
+      const px = p[0] * 0.985, py = p[1] * 0.985, dl = Math.hypot(px - b.x, py - b.y), ux = (px - b.x) / dl, uy = (py - b.y) / dl;
+      const gx = b.x - ux * 2 * R, gy = b.y - uy * 2 * R;
+      if (Math.abs(gx) > HL - R || Math.abs(gy) > HW - R) return;
+      let x0 = cx, y0 = cy;
+      if (colocar) { x0 = gx - ux * 0.3; y0 = gy - uy * 0.3; if (colocar === 'cocina' && x0 > -L / 4) return; if (!libre(S, x0, y0, bolaN(S, 0))) return; }
+      const vx = gx - x0, vy = gy - y0, d1 = Math.hypot(vx, vy); if (d1 < 0.01) return;
+      const cos = (vx * ux + vy * uy) / d1; if (cos < 0.3) return;
+      if (!libreCamino(x0, y0, gx, gy, [0, b.n]) || !libreCamino(b.x, b.y, px, py, [b.n])) return;
+      const nota = cos * cos / (0.4 + d1 + dl * 1.3);
+      if (!mejor || nota > mejor.nota) mejor = { nota, ang: Math.atan2(vy, vx), pot: clamp(0.22 + (d1 + dl / Math.max(cos, 0.4)) * 0.2, 0.22, 0.85), k, x0, y0, n: b.n };
+    }));
+    if (!mejor && obj.length) {   // sin tiro claro: al menos pegarle bien a una bola suya
+      const b = obj.sort((a, c) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(c.x - cx, c.y - cy))[0];
+      mejor = { ang: Math.atan2(b.y - cy, b.x - cx), pot: 0.5, k: cercana(b), x0: cx, y0: cy, n: b.n };
+    }
+    return mejor;
+  }
+  function pensarMaquina() {
+    setTimeout(() => {
+      if (!S || modo !== 'maquina' || !vista.isConnected) return;
+      const c = bolaN(S, 0); let plan;
+      if (S.saque) { ang = (Math.random() - .5) * 0.01; plan = { ang, pot: 0.95 + Math.random() * 0.05, x0: c.x, y0: c.y }; }
+      else {
+        plan = planMaquina(c.x, c.y, S.enMano);
+        if (!plan && S.enMano) plan = planMaquina(c.x, c.y, null);
+        if (!plan) plan = { ang: Math.random() * 6.28, pot: 0.4, x0: c.x, y0: c.y };
+        if (S.enMano && plan.x0 != null) { c.x = plan.x0; c.y = plan.y0; }
+      }
+      const err = (Math.random() + Math.random() - 1) * 0.012;   // pulso de la máquina
+      const a0 = ang, a1 = plan.ang + err; let t = 0;
+      const giro = setInterval(() => { t = Math.min(1, t + 0.06); let d = a1 - a0; d = Math.atan2(Math.sin(d), Math.cos(d)); ang = a0 + d * t; if (t >= 1) clearInterval(giro); }, 30);
+      setTimeout(() => {
+        if (!S || modo !== 'maquina') return;
+        let p = 0; const jala = setInterval(() => { p = Math.min(plan.pot, p + 0.06); pot = p; if (p >= plan.pot) { clearInterval(jala);
+          setTimeout(() => { if (!S || modo !== 'maquina') return; modo = 'apuntar'; lanzar({ ang: a1, pot: plan.pot, a: 0, b: plan.pot > 0.6 ? -0.1 : 0.15, cx: c.x, cy: c.y, llam: vaPorLa8(S, 1) ? plan.k : null }, true); }, 250); } }, 40);
+      }, 1100);
+    }, 900);
+  }
   function tirar() {
     if (modo !== 'apuntar' || !miTurno() || pot < 0.02) return;
     if (vaPorLa8(S, S.turno) && S.llamada == null) { aviso('Primero toca la buchaca donde vas a meter la bola 8.'); return; }
@@ -618,6 +667,7 @@
     let t = '';
     if (modo === 'colocar') t = `${S.nombres[S.turno]}: bola en mano. Arrastra la blanca${S.enMano === 'cocina' ? ' detrás de la línea' : ''} y luego toca la mesa para apuntar.`;
     else if (modo === 'esperando') t = `Esperando el tiro de ${S.nombres[S.turno]}…`;
+    else if (modo === 'maquina') t = 'Tira la máquina…';
     else if (ocho && S.llamada == null) t = 'Vas por la 8: toca la buchaca donde la meterás.';
     if (t) aviso(t);
   }
@@ -670,14 +720,14 @@
     $('.bil-pausa').addEventListener('click', ev => { const b = ev.target.closest('[data-p]'); if (!b) return; $('.bil-pausa').hidden = true;
       if (b.dataset.p === 'menu') { if (online) abandonar(); salvarPartida(); menu(); }
       if (b.dataset.p === 'salir') { if (online) abandonar(); salvarPartida(); opciones.cerrar && opciones.cerrar(); } });
-    vista.querySelectorAll('.bil-tog').forEach(b => b.addEventListener('click', () => { const k = b.dataset.t; cfg[k] = !cfg[k]; Audio.son = cfg.son; Audio.act(); Audio.musica(cfg.mus); tog(); const o = leer(); o.cfg = cfg; guardar(o); }));
+    vista.querySelectorAll('.bil-tog[data-t]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.t; cfg[k] = !cfg[k]; Audio.son = cfg.son; Audio.act(); Audio.musica(cfg.mus); tog(); const o = leer(); o.cfg = cfg; guardar(o); }));
     $('.bil-menu').addEventListener('click', ev => {
       const t = ev.target.closest('[data-taco]'), m = ev.target.closest('[data-mesa]'), b = ev.target.closest('[data-m]');
       Audio.act(); if (cfg.mus) Audio.musica(true);
       if (t) { cfg.taco = t.dataset.taco; construirTaco(); vista.querySelectorAll('[data-taco]').forEach(x => x.classList.toggle('on', x === t)); }
       if (m) { cfg.mesa = m.dataset.mesa; construirMesa(); vista.querySelectorAll('[data-mesa]').forEach(x => x.classList.toggle('on', x === m)); }
       leerNombres();
-      if (b && b.dataset.m === 'local') empezar([cfg.n1, cfg.n2]);
+      if (b && b.dataset.m === 'solo') empezar([cfg.n1, 'Máquina'], null, true);
       if (b && b.dataset.m === 'crear') crearSala();
       if (b && b.dataset.m === 'unir') unirSala();
       if (b && b.dataset.m === 'inv') unirSala();
@@ -685,19 +735,21 @@
     });
     $('.bil-continuar').addEventListener('click', () => { const p = leer().partida; if (!p) return; online = null; S = p; $('.bil-menu').hidden = true; $('.bil-hud').hidden = false; siguiente(); });
     $('.bil-fin').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; $('.bil-fin').hidden = true;
-      if (b.dataset.f === 'otra') { if (online) { menu(); aviso('Para la revancha en línea, crea otra sala.'); } else empezar([S.nombres[1], S.nombres[0]]); } else { online = null; menu(); } });
+      if (b.dataset.f === 'otra') { if (online) { menu(); aviso('Para la revancha en línea, crea otra sala.'); } else empezar(S.solo ? [cfg.n1, 'Máquina'] : [S.nombres[1], S.nombres[0]], null, !!S.solo); } else { online = null; menu(); } });
     $('.bil-sala-no').addEventListener('click', () => { if (online && online.esperando) online = null; clearTimeout(encuesta); $('.bil-sala').hidden = true; });
     $('.bil-sala-ok').addEventListener('click', () => entrarSala());
+    $('.bil-ver-reglas').addEventListener('click', () => { $('.bil-reglas-capa').hidden = false; });
+    $('.bil-cerrar-reglas').addEventListener('click', () => { $('.bil-reglas-capa').hidden = true; });
     $('.bil-wa').addEventListener('click', invitar);
     $('.bil-invs').addEventListener('click', ev => { const b = ev.target.closest('[data-sala]'); if (b) entrarSala(b.dataset.sala); });
     if (!window.__bilResize) { window.__bilResize = true; addEventListener('resize', () => medir()); }
   }
-  function tog() { vista.querySelectorAll('.bil-tog').forEach(b => { const on = cfg[b.dataset.t]; b.classList.toggle('on', on); b.textContent = (b.dataset.t === 'son' ? 'Sonidos: ' : 'Música: ') + (on ? 'sí' : 'no'); }); }
-  function leerNombres() { cfg.n1 = ($('.bil-n1').value || '').trim() || cfg.n1 || 'Jugador 1'; cfg.n2 = ($('.bil-n2').value || '').trim() || 'Jugador 2'; }
+  function tog() { vista.querySelectorAll('.bil-tog[data-t]').forEach(b => { const on = cfg[b.dataset.t]; b.classList.toggle('on', on); b.textContent = (b.dataset.t === 'son' ? 'Sonidos: ' : 'Música: ') + (on ? 'sí' : 'no'); }); }
+  function leerNombres() { cfg.n1 = ($('.bil-n1').value || '').trim() || cfg.n1 || 'Jugador 1'; }
   function menu() {
     modo = 'menu'; online = null; clearTimeout(encuesta); S = S && !S.fin ? S : null;
     $('.bil-hud').hidden = true; $('.bil-menu').hidden = false;
-    $('.bil-n1').value = cfg.n1; $('.bil-n2').value = cfg.n2; tog();
+    $('.bil-n1').value = cfg.n1; tog();
     const p = leer().partida; $('.bil-continuar').hidden = !p;
     $('.bil-rec').textContent = cfg.jug ? `Partidas jugadas: ${cfg.jug} · ganadas por ti: ${cfg.gan || 0}` : '';
     if (!S) { S = { bolas: acomodar(), turno: 0, grupos: [null, null], nombres: ['', ''] }; S.bolas[0].x = -L / 4; }
@@ -801,7 +853,7 @@
       } else { m.visible = true; m.position.copy(v3(b.x, b.y)); }
     });
     // taco
-    const c = S && bolaN(S, 0), verTaco = c && !c.fuera && (modo === 'apuntar' || modo === 'golpe') && (miTurno() || modo === 'golpe');
+    const c = S && bolaN(S, 0), verTaco = c && !c.fuera && (modo === 'apuntar' || modo === 'golpe' || modo === 'maquina') && (miTurno() || modo === 'golpe' || modo === 'maquina');
     taco.visible = !!verTaco;
     if (verTaco) {
       let atras = 0.012 + pot * 0.24; if (modo === 'golpe') atras = Math.max(0, atras * (1 - (0.14 - Math.max(0, tiroT)) / 0.14)) - 0.004;
