@@ -281,9 +281,9 @@
         <img src="billar_logo.webp" alt="Bola 8" class="bil-logo">
         <div class="bil-botones">
           <button type="button" class="bil-grande bil-continuar" hidden>Continuar partida</button>
-          <button type="button" class="bil-grande" data-m="solo">Solitario · Single player</button>
+          <button type="button" class="bil-grande" data-m="solo">Vs. El Jaguar</button>
           <button type="button" class="bil-grande bil-volver-red" hidden></button>
-          <button type="button" class="bil-grande" data-m="red">En línea · Jugar con un compañero</button>
+          <button type="button" class="bil-grande" data-m="red">Jugar con un compañero</button>
           <div class="bil-aviso-inv" hidden></div>
         </div>
         <label class="bil-campo">Tu nombre<input type="text" maxlength="14" class="bil-n1"></label>
