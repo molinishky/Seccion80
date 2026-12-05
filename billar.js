@@ -209,7 +209,7 @@
     function musica(on) {
       if (!act()) return;
       if (!pista) { pista = new window.Audio('bola8_musica.mp3'); pista.loop = true; pista.preload = 'auto'; pista.setAttribute('playsinline', ''); try { fuente = ctx.createMediaElementSource(pista); fuente.connect(musG); } catch (e) { pista.volume = 0.2; } }
-      if (on) { musG.gain.cancelScheduledValues(ctx.currentTime); musG.gain.setTargetAtTime(0.22, ctx.currentTime, 0.6); const p = pista.play(); if (p && p.catch) p.catch(() => {}); prog = 1; }
+      if (on) { musG.gain.cancelScheduledValues(ctx.currentTime); musG.gain.setTargetAtTime(0.13, ctx.currentTime, 0.6); const p = pista.play(); if (p && p.catch) p.catch(() => {}); prog = 1; }
       else if (prog) { prog = null; musG.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => { if (!prog && pista) pista.pause(); }, 700); }
     }
     document.addEventListener('visibilitychange', () => { if (!pista) return; if (document.hidden) pista.pause(); else if (prog) { const p = pista.play(); if (p && p.catch) p.catch(() => {}); } });
@@ -258,6 +258,7 @@
       <div class="bil-msg"></div>
       <div class="bil-fuerza" aria-label="Fuerza del golpe: arrastra hacia abajo y suelta"><div class="bil-fz-txt">Fuerza</div><div class="bil-fz-barra"><i></i></div><div class="bil-fz-taco"></div></div>
       <div class="bil-der">
+        <div class="bil-grados" hidden></div>
         <button type="button" class="bil-btn bil-efecto" aria-label="Efecto"><i></i></button>
         <button type="button" class="bil-btn bil-vista" aria-label="Cambiar vista">3D</button>
         <button type="button" class="bil-btn bil-fino" data-f="1" aria-label="Apuntar a la izquierda">⟲</button>
@@ -383,6 +384,17 @@
     guia.obj = cinta('#ffe14a', 0.95, 0.008); guia.blan = cinta('#7fd0ff', 0.85, 0.006);
     guia.fant = new THREE.Mesh(new THREE.RingGeometry(R * 0.78, R * 1.02, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); guia.fant.rotation.x = -Math.PI / 2; guia.fant.renderOrder = 4;
     guia.add(guia.sombra, guia.linea, guia.obj, guia.blan, guia.fant); esc.add(guia);
+    // compás alrededor de la blanca: marcas cada 5° y números cada 45°, con la flecha del taco atrás de la bola
+    { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), cx = 256, r0 = 196, r1 = 244;
+      g.lineCap = 'round';
+      for (let a = 0; a < 360; a += 5) { const t = a * Math.PI / 180, l = a % 45 === 0 ? 34 : a % 15 === 0 ? 22 : 12; g.strokeStyle = a % 45 === 0 ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.6)'; g.lineWidth = a % 45 === 0 ? 5 : 3; g.beginPath(); g.moveTo(cx + Math.cos(t) * r1, cx - Math.sin(t) * r1); g.lineTo(cx + Math.cos(t) * (r1 - l), cx - Math.sin(t) * (r1 - l)); g.stroke(); }
+      g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, cx, r1, 0, 7); g.stroke();
+      const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+      guia.compas = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85 }));
+      guia.compas.rotation.x = -Math.PI / 2; guia.compas.renderOrder = 2;
+      const fl = new THREE.Shape(); fl.moveTo(0, 0); fl.lineTo(-0.028, 0.011); fl.lineTo(-0.028, -0.011); fl.closePath();
+      guia.flecha = new THREE.Mesh(new THREE.ShapeGeometry(fl), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, depthWrite: false, toneMapped: false })); guia.flecha.rotation.x = -Math.PI / 2; guia.flecha.renderOrder = 4;
+      esc.add(guia.compas, guia.flecha); }
     // aros de las buchacas (para pedir la 8)
     BUCH.forEach((p, k) => { const a = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.068, 32), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false })); a.rotation.x = -Math.PI / 2; a.position.copy(v3(p[0], p[1], 0.05)); a.renderOrder = 5; a.visible = false; esc.add(a); aros.push(a); });
     corregirColores(esc);
@@ -547,6 +559,10 @@
     const l = Math.hypot(bx - ax, by - ay) || 0.001; m.position.copy(v3((ax + bx) / 2, (ay + by) / 2, h)); m.rotation.y = Math.atan2(by - ay, bx - ax); m.scale.set(l, 1, m.ancho);
   }
   function pintarGuia() {
+    { const c0 = S && bolaN(S, 0), ver = modo === 'apuntar' && c0 && !c0.fuera && miTurno();   // compás y grados del tiro
+      guia.compas.visible = guia.flecha.visible = !!ver;
+      if (ver) { guia.compas.position.copy(v3(c0.x, c0.y, 0.003)); const bx = c0.x - Math.cos(ang) * 0.172, by = c0.y - Math.sin(ang) * 0.172; guia.flecha.position.copy(v3(bx, by, 0.004)); guia.flecha.rotation.set(-Math.PI / 2, 0, ang); }
+      const gr = vista.querySelector('.bil-grados'); if (gr) { gr.hidden = !ver; if (ver) gr.textContent = (((ang * 180 / Math.PI) % 360 + 360) % 360).toFixed(1) + '°'; } }
     const c = S && bolaN(S, 0), ver = modo === 'apuntar' && c && !c.fuera && miTurno();
     guia.visible = !!ver; if (!ver) return;
     const tr = trazar(S, c.x, c.y, ang), dx = Math.cos(ang), dy = Math.sin(ang), hx = c.x + dx * tr.t, hy = c.y + dy * tr.t, h = 0.004;
@@ -704,7 +720,7 @@
   }
   function lanzar(tiro, mio) {
     const c = bolaN(S, 0); c.x = tiro.cx; c.y = tiro.cy; c.fuera = false; c.cae = null;
-    S.llamada = tiro.llam; S.enMano = null;
+    S.llamada = tiro.llam; S.enMano = null; agarrada = false;
     log = { primera: null, banda: false, metidas: [], ocho0: vaPorLa8(S, S.turno), llamada: tiro.llam, mio };
     tiroInfo = tiro; tiroT = 0.18; modo = 'golpe'; pot = tiro.pot; ang = tiro.ang;
     const V = golpear(S, tiro.ang, tiro.pot, tiro.a, tiro.b);
@@ -720,7 +736,7 @@
     if (online && !mio && online.finRemoto) { const f = online.finRemoto; online.finRemoto = null; Object.assign(S, f); }
     log = null; tiroInfo = null; pot = 0; efA = efB = 0; pintarEfecto();
     salvarPartida(); siguiente();
-    if (S.msg && !S.fin) aviso(S.msg + (modo === 'colocar' ? ' Arrastra la blanca y luego toca la mesa para apuntar.' : ''), /Falta/.test(S.msg));
+    if (S.msg && !S.fin) aviso(S.msg + (modo === 'colocar' ? ' Toca la blanca para agarrarla y luego toca donde la quieres.' : ''), /Falta/.test(S.msg));
     if (/Falta/.test(S.msg)) Audio.efecto('falta', 1);
     void previo;
   }
@@ -770,7 +786,7 @@
     $('.bil-der').classList.toggle('off', modo !== 'apuntar' && modo !== 'colocar');
     $('.bil-vista').textContent = camModo === 'arriba' ? '3D' : 'Arriba';
     let t = '';
-    if (modo === 'colocar') t = `${S.nombres[S.turno]}: bola en mano. Arrastra la blanca${S.enMano === 'cocina' ? ' detrás de la línea' : ''} y luego toca la mesa para apuntar.`;
+    if (modo === 'colocar') t = agarrada ? 'Toca donde quieres poner la blanca.' : `${S.nombres[S.turno]}: bola en mano. Toca la blanca para agarrarla y luego toca donde la quieres${S.enMano === 'cocina' ? ' (detrás de la línea)' : ''}.`;
     else if (modo === 'esperando') t = `Esperando el tiro de ${S.nombres[S.turno]}…`;
     else if (modo === 'maquina') t = `Tira ${RIVAL}…`;
     else if (ocho && S.llamada == null) t = 'Vas por la 8: toca la buchaca donde la meterás.';
@@ -785,24 +801,43 @@
     const t = (R - rc.ray.origin.y) / rc.ray.direction.y; if (!(t > 0)) return null;
     const p = rc.ray.origin.clone().addScaledVector(rc.ray.direction, t); return { x: p.x, y: -p.z };
   }
+  let agarrada = false;
+  function enPantalla(x, y) { const v = v3(x, y).project(cam), r = cajaCanvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }
+  function moverBlanca(p) {
+    const c = bolaN(S, 0), x = clamp(p.x, -HL + R, S.enMano === 'cocina' ? -L / 4 : HL - R), y = clamp(p.y, -HW + R, HW - R);
+    if (libre(S, x, y, c)) { c.x = x; c.y = y; }
+  }
   function enlazar() {
     let arr = null;
     cajaCanvas.addEventListener('pointerdown', ev => {
       Audio.act(); if (!S || (modo !== 'apuntar' && modo !== 'colocar') || !miTurno()) return;
       const p = alPano(ev), c = bolaN(S, 0);
-      if (modo === 'apuntar' && vaPorLa8(S, S.turno) && p) { const k = BUCH.findIndex(b => Math.hypot(b[0] - p.x, b[1] - p.y) < 0.11); if (k >= 0) { S.llamada = k; aviso(`La 8 va a la buchaca ${NOMBRE_BUCH[k]}.`); hud(); return; } }
-      if (S.enMano && p && c && Math.hypot(p.x - c.x, p.y - c.y) < 0.12) { arr = { tipo: 'blanca' }; modo = 'colocar'; }
+      if (modo === 'apuntar' && vaPorLa8(S, S.turno)) {   // pedir buchaca: basta tocar cerca (en pantalla o en la mesa)
+        let k = -1, mejor = 1e9; BUCH.forEach((b, i) => { const sp = enPantalla(b[0], b[1]), d = Math.hypot(sp.x - ev.clientX, sp.y - ev.clientY); if (d < mejor) { mejor = d; k = i; } });
+        const lejos = p ? Math.min(...BUCH.map(b => Math.hypot(b[0] - p.x, b[1] - p.y))) : 9;
+        if (k >= 0 && (mejor < 90 || lejos < 0.28)) { S.llamada = k; aviso(`La 8 va a la buchaca ${NOMBRE_BUCH[k]}.`); hud(); return; }
+      }
+      const cerca = c && (p && Math.hypot(p.x - c.x, p.y - c.y) < 0.12 || (() => { const sp = enPantalla(c.x, c.y); return Math.hypot(sp.x - ev.clientX, sp.y - ev.clientY) < 60; })());
+      if (S.enMano && c && (cerca || agarrada)) {   // bola en mano: un toque a la blanca la agarra; el siguiente toque la pone ahí
+        arr = { tipo: 'blanca', toque: cerca && !agarrada, x: ev.clientX, y: ev.clientY, movio: false }; modo = 'colocar';
+        if (!cerca && p) moverBlanca(p);
+      }
       else arr = { tipo: 'apunta', x: ev.clientX, a0: ang, desdeArriba: modo === 'colocar' };
       cajaCanvas.setPointerCapture(ev.pointerId);
       if (arr.tipo === 'apunta' && (camModo === 'arriba' || modo === 'colocar') && p && c) ang = Math.atan2(p.y - c.y, p.x - c.x);
     });
     cajaCanvas.addEventListener('pointermove', ev => {
       if (!arr) return; const c = bolaN(S, 0);
-      if (arr.tipo === 'blanca') { const p = alPano(ev); if (!p) return; let x = clamp(p.x, -HL + R, S.enMano === 'cocina' ? -L / 4 : HL - R), y = clamp(p.y, -HW + R, HW - R); if (libre(S, x, y, c)) { c.x = x; c.y = y; } return; }
+      if (arr.tipo === 'blanca') { if (Math.hypot(ev.clientX - arr.x, ev.clientY - arr.y) > 8) arr.movio = true; const p = alPano(ev); if (p && (arr.movio || !arr.toque)) moverBlanca(p); return; }
       if (camModo === 'arriba' || arr.desdeArriba) { const p = alPano(ev); if (p) ang = Math.atan2(p.y - c.y, p.x - c.x); }
       else ang = arr.a0 - (ev.clientX - arr.x) * 0.0042;
     });
-    const fin = () => { if (arr && arr.tipo === 'blanca') { modo = 'apuntar'; hud(); } else if (arr && modo === 'colocar') { modo = 'apuntar'; hud(); } arr = null; };
+    const fin = () => {
+      if (arr && arr.tipo === 'blanca') {
+        if (arr.toque && !arr.movio) { agarrada = true; aviso('Blanca agarrada: toca donde la quieres poner.'); }   // solo un toque: queda en la mano
+        else { agarrada = false; modo = 'apuntar'; hud(); }
+      } else if (arr && modo === 'colocar') { agarrada = false; modo = 'apuntar'; hud(); }
+      arr = null; };
     cajaCanvas.addEventListener('pointerup', fin); cajaCanvas.addEventListener('pointercancel', fin);
     // fuerza: se arrastra hacia abajo en la barra y se suelta para tirar
     const fz = $('.bil-fuerza'); let f0 = null;
@@ -1041,5 +1076,5 @@
     });
   }
 
-  window.S80Billar = { abrir, _estado: () => ({ modo, S, malla, esc, intro }), _ang: v => { if (v != null) ang = v; return ang; } };
+  window.S80Billar = { abrir, _estado: () => ({ modo, S, malla, esc, intro }), _ang: v => { if (v != null) ang = v; return ang; }, _pant: (x, y) => enPantalla(x, y) };
 })();
