@@ -356,7 +356,7 @@
     const luz = new THREE.DirectionalLight('#fff3df', 0.85); luz.position.set(0.3, 3.2, 0.4); luz.castShadow = true;
     luz.shadow.mapSize.set(1024, 1024); Object.assign(luz.shadow.camera, { left: -1.6, right: 1.6, top: 1, bottom: -1, near: 1, far: 5 }); luz.shadow.bias = -0.0008; esc.add(luz);
     [-0.75, 0.75].forEach(x => { const s = new THREE.SpotLight('#fff1d6', 0.55, 4, 0.75, 0.6, 1.6); s.position.set(x, 1.3, 0); s.target.position.set(x, 0, 0); esc.add(s, s.target); });
-    // salón: paredes de madera oscura y anuncios luminosos con el escudo de la Sección 80
+    // salón: paredes de madera oscura y anuncios luminosos con el logo de Bola 8
     construirSalon();
     construirMesa();
     // bolas
@@ -383,19 +383,17 @@
     for (let i = 0; i < 120; i++) { g.strokeStyle = `rgba(255,220,180,${Math.random() * 0.03})`; g.beginPath(); const x = Math.random() * 512; g.moveTo(x, 0); g.lineTo(x + (Math.random() - .5) * 8, 256); g.stroke(); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
   }
-  function texAnuncio() {   // anuncio luminoso: escudo de la app y «SECCIÓN 80» como letrero de neón
-    const c = document.createElement('canvas'); c.width = 512; c.height = 640; const g = c.getContext('2d');
+  function texAnuncio() {   // anuncio luminoso con el logo de Bola 8 y marco de neón
+    const c = document.createElement('canvas'); c.width = 640; c.height = 640; const g = c.getContext('2d');
     const pinta = img => {
-      g.clearRect(0, 0, 512, 640);
-      const gr = g.createRadialGradient(256, 260, 40, 256, 300, 360); gr.addColorStop(0, '#1d2433'); gr.addColorStop(1, '#07090e'); g.fillStyle = gr; g.fillRect(0, 0, 512, 640);
-      g.strokeStyle = '#ffd54a'; g.lineWidth = 10; g.shadowColor = '#ffb300'; g.shadowBlur = 30; g.strokeRect(18, 18, 476, 604); g.shadowBlur = 0;
-      if (img) { g.shadowColor = 'rgba(255,255,255,.55)'; g.shadowBlur = 40; g.drawImage(img, 76, 50, 360, 360); g.shadowBlur = 0; }
-      g.font = '800 70px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff6d0'; g.shadowColor = '#ff9d00'; g.shadowBlur = 28;
-      g.fillText('SECCIÓN 80', 256, 500); g.font = '700 34px Arial, sans-serif'; g.fillStyle = '#ffe9a8'; g.fillText('C.T.M. · BOLA 8', 256, 568); g.shadowBlur = 0;
+      g.fillStyle = '#06080c'; g.fillRect(0, 0, 640, 640);
+      if (img) { g.save(); g.beginPath(); g.roundRect ? g.roundRect(40, 40, 560, 560, 46) : g.rect(40, 40, 560, 560); g.clip(); g.drawImage(img, 40, 40, 560, 560); g.restore(); }
+      g.strokeStyle = '#ffd54a'; g.lineWidth = 12; g.shadowColor = '#ffb300'; g.shadowBlur = 36;
+      g.beginPath(); g.roundRect ? g.roundRect(26, 26, 588, 588, 56) : g.rect(26, 26, 588, 588); g.stroke(); g.stroke(); g.shadowBlur = 0;
     };
     pinta(null);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
-    const im = new Image(); im.onload = () => { pinta(im); t.needsUpdate = true; }; im.src = 'icono-512.png';
+    const im = new Image(); im.onload = () => { pinta(im); t.needsUpdate = true; }; im.src = 'billar_logo.webp';
     return t;
   }
   function construirSalon() {
@@ -404,10 +402,10 @@
     [[0, -FO / 2, 0, AN], [0, FO / 2, Math.PI, AN], [-AN / 2, 0, Math.PI / 2, FO], [AN / 2, 0, -Math.PI / 2, FO]].forEach(([x, z, r, w]) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, AL), pared); m.position.set(x, PISO + AL / 2, z); m.rotation.y = r; esc.add(m);
       const zo = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 0.04), new THREE.MeshStandardMaterial({ color: '#1c120c', roughness: 0.5 })); zo.position.set(x, PISO + 0.45, z); zo.rotation.y = r; zo.translateZ(0.03); esc.add(zo);
-      // anuncio luminoso al centro de cada pared
+      // anuncio luminoso con el logo de Bola 8 al centro de cada pared
       const tx = texAnuncio(), an = new THREE.Group();
-      const marco = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.33, 0.06), new THREE.MeshStandardMaterial({ color: '#111', metalness: 0.6, roughness: 0.3, emissive: '#3a2600', emissiveIntensity: 0.6 }));
-      const cara = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.25), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); cara.position.z = 0.032;
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.06), new THREE.MeshStandardMaterial({ color: '#111', metalness: 0.6, roughness: 0.3, emissive: '#3a2600', emissiveIntensity: 0.6 }));
+      const cara = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.14), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); cara.position.z = 0.032;
       an.add(marco, cara); an.position.set(x, PISO + 1.5, z); an.rotation.y = r; an.translateZ(0.06); esc.add(an);
       const luz = new THREE.PointLight('#ffcf70', 1.4, 4.5, 2); luz.position.copy(an.position); luz.rotation.y = r; luz.translateZ(0.45); esc.add(luz);
     });
