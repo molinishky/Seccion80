@@ -21,6 +21,7 @@
     { id: 'azul', nombre: 'Azul torneo', pano: '#1F5FA6', madera: '#1B1B1F', piso: '#0d1016' },
     { id: 'verde', nombre: 'Verde clásico', pano: '#1E7C3C', madera: '#5B3216', piso: '#120c08' },
     { id: 'vino', nombre: 'Vino', pano: '#7A1F2E', madera: '#A0703C', piso: '#140a08' }];
+  const RIVAL = 'El Jaguar';   // nombre de la máquina en Solitario
   const esLisa = n => n >= 1 && n <= 7, esRayada = n => n >= 9 && n <= 15;
   const deGrupo = (n, g) => g === 'lisas' ? esLisa(n) : g === 'rayadas' ? esRayada(n) : false;
   const NG = { lisas: 'lisas (1 a 7)', rayadas: 'rayadas (9 a 15)' };
@@ -780,7 +781,7 @@
     let t = '';
     if (modo === 'colocar') t = `${S.nombres[S.turno]}: bola en mano. Arrastra la blanca${S.enMano === 'cocina' ? ' detrás de la línea' : ''} y luego toca la mesa para apuntar.`;
     else if (modo === 'esperando') t = `Esperando el tiro de ${S.nombres[S.turno]}…`;
-    else if (modo === 'maquina') t = 'Tira la máquina…';
+    else if (modo === 'maquina') t = `Tira ${RIVAL}…`;
     else if (ocho && S.llamada == null) t = 'Vas por la 8: toca la buchaca donde la meterás.';
     if (t) aviso(t);
   }
@@ -848,15 +849,15 @@
       if (t) { cfg.taco = t.dataset.taco; construirTaco(); vista.querySelectorAll('[data-taco]').forEach(x => x.classList.toggle('on', x === t)); }
       if (m) { cfg.mesa = m.dataset.mesa; construirMesa(); vista.querySelectorAll('[data-mesa]').forEach(x => x.classList.toggle('on', x === m)); }
       leerNombres();
-      if (b && b.dataset.m === 'solo') empezar([cfg.n1, 'Máquina'], null, true);
+      if (b && b.dataset.m === 'solo') empezar([cfg.n1, RIVAL], null, true);
       if (b && b.dataset.m === 'crear') crearSala();
       if (b && b.dataset.m === 'unir') unirSala();
       if (b && b.dataset.m === 'inv') unirSala();
       const o = leer(); o.cfg = cfg; guardar(o);
     });
-    $('.bil-continuar').addEventListener('click', () => { const p = leer().partida; if (!p) return; online = null; S = p; $('.bil-menu').hidden = true; $('.bil-hud').hidden = false; siguiente(); });
+    $('.bil-continuar').addEventListener('click', () => { const p = leer().partida; if (!p) return; online = null; S = p; if (S.solo) S.nombres[1] = RIVAL; $('.bil-menu').hidden = true; $('.bil-hud').hidden = false; siguiente(); });
     $('.bil-fin').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (!b) return; $('.bil-fin').hidden = true;
-      if (b.dataset.f === 'otra') { if (online) { menu(); aviso('Para la revancha en línea, crea otra sala.'); } else empezar(S.solo ? [cfg.n1, 'Máquina'] : [S.nombres[1], S.nombres[0]], null, !!S.solo); } else { online = null; menu(); } });
+      if (b.dataset.f === 'otra') { if (online) { menu(); aviso('Para la revancha en línea, crea otra sala.'); } else empezar(S.solo ? [cfg.n1, RIVAL] : [S.nombres[1], S.nombres[0]], null, !!S.solo); } else { online = null; menu(); } });
     $('.bil-sala-no').addEventListener('click', () => { if (online && online.esperando) online = null; clearTimeout(encuesta); $('.bil-sala').hidden = true; });
     $('.bil-sala-ok').addEventListener('click', () => entrarSala());
     $('.bil-ver-reglas').addEventListener('click', () => { $('.bil-reglas-capa').hidden = false; });
