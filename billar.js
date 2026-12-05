@@ -586,16 +586,18 @@
   function introCam(dt) {   // un solo movimiento continuo (curva suave) por el anuncio, el cuadro y hasta la vista aérea
     intro.t0 = intro.t0 || 1; intro.t += Math.min(dt, 0.034);   // si un cuadro tarda (al cargar), el paseo no se brinca partes
     if (!intro.curva) {
-      const anu = new THREE.Vector3(4.44, 0.72, 0), mem = new THREE.Vector3(4.46, 0.72, 1.45), [pa, tA] = aerea();
-      intro.curva = new THREE.CatmullRomCurve3([new THREE.Vector3(2.7, 0.85, -1.1), new THREE.Vector3(3.1, 0.8, -0.25), new THREE.Vector3(3.2, 0.78, 0.7), new THREE.Vector3(3.3, 0.8, 1.4), new THREE.Vector3(2.2, 1.6, 0.9), pa], false, 'centripetal');
-      intro.mira = new THREE.CatmullRomCurve3([anu, anu.clone(), new THREE.Vector3(4.45, 0.72, 0.8), mem, new THREE.Vector3(1.2, 0, 0.3), tA], false, 'centripetal');
+      // escudo de la Sección 80 → anuncio de Bola 8 → cuadro en memoria → vista aérea
+      const esc8 = new THREE.Vector3(4.48, 0.72, -1.38), anu = new THREE.Vector3(4.44, 0.72, 0), mem = new THREE.Vector3(4.46, 0.72, 1.45), [pa, tA] = aerea();
+      intro.curva = new THREE.CatmullRomCurve3([new THREE.Vector3(2.7, 0.9, -2.3), new THREE.Vector3(3.25, 0.8, -1.42), new THREE.Vector3(3.1, 0.8, -0.05), new THREE.Vector3(3.3, 0.8, 1.42), new THREE.Vector3(2.2, 1.6, 0.9), pa], false, 'centripetal');
+      intro.mira = new THREE.CatmullRomCurve3([esc8.clone().add(new THREE.Vector3(0, 0, -0.3)), esc8, anu, mem, new THREE.Vector3(1.2, 0, 0.3), tA], false, 'centripetal');
     }
     if (!intro.tabla) {   // velocidad del paseo: arranca y llega despacio, y va más lento frente al cuadro en memoria
-      const N = 400, vel = t => (0.18 + 0.82 * Math.sin(Math.PI * t)) * (1 - 0.78 * Math.exp(-(((t - 0.6) / 0.075) ** 2))), tab = [0];
+      const lento = (t, c, w, k) => 1 - k * Math.exp(-(((t - c) / w) ** 2));   // frena frente al escudo, el anuncio y (más) el cuadro
+      const N = 400, vel = t => (0.18 + 0.82 * Math.sin(Math.PI * t)) * lento(t, 0.2, 0.06, 0.65) * lento(t, 0.4, 0.06, 0.65) * lento(t, 0.6, 0.075, 0.78), tab = [0];
       for (let i = 1; i <= N; i++) tab.push(tab[i - 1] + 1 / vel((i - 0.5) / N));
       intro.tabla = tab.map(v => v / tab[N]);
     }
-    const DUR = 12, x = Math.min(1, intro.t / DUR), tb = intro.tabla; let k = 0; while (k < tb.length - 2 && tb[k + 1] < x) k++;
+    const DUR = 16, x = Math.min(1, intro.t / DUR), tb = intro.tabla; let k = 0; while (k < tb.length - 2 && tb[k + 1] < x) k++;
     const e = Math.min(1, (k + (x - tb[k]) / Math.max(1e-6, tb[k + 1] - tb[k])) / (tb.length - 1));
     const r = [intro.curva.getPoint(e), intro.mira.getPoint(e)];
     if (x >= 1) terminarIntro();
@@ -605,7 +607,7 @@
   function camara(dt) {
     const c = S && bolaN(S, 0), asp = cam.aspect, k = 1 - Math.pow(0.0015, dt);
     let P, T, up = new THREE.Vector3(0, 1, 0);
-    if (intro) {   // entrada: paneo por el anuncio de Bola 8 y el cuadro en memoria, y luego a la vista aérea
+    if (intro) {   // entrada: paneo por el escudo, el anuncio de Bola 8 y el cuadro en memoria, y luego a la vista aérea
       const r = introCam(dt); P = r[0]; T = r[1];
       cam.position.copy(P); cam.up.set(0, 1, 0); cam.lookAt(T); camPos.p = P.clone(); camPos.t = T.clone(); camPos.u = up.clone(); return;
     }
