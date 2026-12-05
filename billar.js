@@ -413,7 +413,7 @@
     return t;
   }
   let memTex = null;
-  function texMemoria() { if (!memTex) { memTex = new THREE.TextureLoader().load('billar_memorial.webp'); memTex.encoding = THREE.sRGBEncoding; memTex.anisotropy = 8; } return memTex; }
+  function texMemoria() { if (!memTex) { memTex = new THREE.TextureLoader().load('billar_memorial.webp'); memTex.encoding = THREE.sRGBEncoding; memTex.anisotropy = ren ? ren.capabilities.getMaxAnisotropy() : 8; } return memTex; }
   function construirSalon() {
     const AN = 9, FO = 7, AL = 3.4, PISO = -0.78;
     const pared = new THREE.MeshStandardMaterial({ map: texPared(), roughness: 0.85 }); pared.map.repeat.set(4, 1);
@@ -427,9 +427,9 @@
       an.add(marco, cara); an.position.set(x, PISO + 1.5, z); an.rotation.y = r; an.translateZ(0.06); esc.add(an);
       const luz = new THREE.PointLight('#ffcf70', 1.4, 4.5, 2); luz.position.copy(an.position); luz.rotation.y = r; luz.translateZ(0.45); esc.add(luz);
       // cuadro en memoria de José Luis Molina García (la imagen tal cual), a un lado del anuncio en cada pared
-      const cu = new THREE.Group(), fondo = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.25, 0.04), new THREE.MeshStandardMaterial({ color: '#1a0f08', roughness: 0.6 }));
-      // la imagen recibe la luz real de una lámpara de cuadro: más luz arriba y se va apagando hacia abajo
-      const foto = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.203), new THREE.MeshStandardMaterial({ map: texMemoria(), roughness: 0.6, metalness: 0, emissive: '#ffffff', emissiveMap: texMemoria(), emissiveIntensity: 0.18 })); foto.position.z = 0.022;
+      const cu = new THREE.Group(), fondo = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.8 * 1536 / 1021 + 0.04, 0.04), new THREE.MeshStandardMaterial({ color: '#1a0f08', roughness: 0.6 }));
+      // la imagen se muestra tal cual (sin luces ni filtros encima) y con sus proporciones originales
+      const foto = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8 * 1536 / 1021), new THREE.MeshBasicMaterial({ map: texMemoria(), toneMapped: false })); foto.position.z = 0.022;
       cu.add(fondo, foto);
       // lámpara de latón sobre el cuadro: brazo, cuerpo y la luz cálida que sale por abajo
       const laton = new THREE.MeshStandardMaterial({ color: '#b8893a', metalness: 0.85, roughness: 0.3 });
