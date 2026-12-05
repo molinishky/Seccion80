@@ -18,9 +18,9 @@
     { id: 'ebano', nombre: 'Ébano y oro', vara: '#C9A36E', mango: '#121212', anillo: '#D9A520', puno: '#2A2A2A' },
     { id: 'carbono', nombre: 'Carbono rojo', vara: '#3A3D42', mango: '#B3121F', anillo: '#C9CCD1', puno: '#111111' }];
   const MESAS = [
-    { id: 'verde', nombre: 'Verde clásico', pano: '#1E7C3C', madera: '#5B3216', piso: '#2a1d14' },
-    { id: 'azul', nombre: 'Azul torneo', pano: '#1F5FA6', madera: '#1B1B1F', piso: '#141a24' },
-    { id: 'vino', nombre: 'Vino', pano: '#7A1F2E', madera: '#A0703C', piso: '#231512' }];
+    { id: 'verde', nombre: 'Verde clásico', pano: '#1E7C3C', madera: '#5B3216', piso: '#120c08' },
+    { id: 'azul', nombre: 'Azul torneo', pano: '#1F5FA6', madera: '#1B1B1F', piso: '#0d1016' },
+    { id: 'vino', nombre: 'Vino', pano: '#7A1F2E', madera: '#A0703C', piso: '#140a08' }];
   const esLisa = n => n >= 1 && n <= 7, esRayada = n => n >= 9 && n <= 15;
   const deGrupo = (n, g) => g === 'lisas' ? esLisa(n) : g === 'rayadas' ? esRayada(n) : false;
   const NG = { lisas: 'lisas (1 a 7)', rayadas: 'rayadas (9 a 15)' };
@@ -350,17 +350,14 @@
     ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
     ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
-    esc = new THREE.Scene(); esc.background = new THREE.Color('#0b0f14'); esc.fog = new THREE.Fog('#120d0a', 4.5, 11);
+    esc = new THREE.Scene(); esc.background = new THREE.Color('#0b0f14'); esc.fog = new THREE.Fog('#120d0a', 7, 14);
     cam = new THREE.PerspectiveCamera(50, 1, 0.02, 30); cam.position.set(-2.2, 1.4, 0); cam.lookAt(0, 0, 0);
     esc.add(new THREE.HemisphereLight('#fff6e6', '#1a1410', 0.55));
     const luz = new THREE.DirectionalLight('#fff3df', 0.85); luz.position.set(0.3, 3.2, 0.4); luz.castShadow = true;
     luz.shadow.mapSize.set(1024, 1024); Object.assign(luz.shadow.camera, { left: -1.6, right: 1.6, top: 1, bottom: -1, near: 1, far: 5 }); luz.shadow.bias = -0.0008; esc.add(luz);
     [-0.75, 0.75].forEach(x => { const s = new THREE.SpotLight('#fff1d6', 0.55, 4, 0.75, 0.6, 1.6); s.position.set(x, 1.3, 0); s.target.position.set(x, 0, 0); esc.add(s, s.target); });
-    // cuarto: paredes oscuras con zoclo de madera para que el fondo no quede vacío
-    const cuarto = new THREE.Mesh(new THREE.BoxGeometry(11, 5, 8), new THREE.MeshStandardMaterial({ color: '#3b2b22', roughness: 0.9, side: THREE.BackSide })); cuarto.position.y = 1.72; esc.add(cuarto); malla.cuarto = cuarto;
-    [[0, -3.98, 0], [0, 3.98, Math.PI], [-5.48, 0, Math.PI / 2], [5.48, 0, -Math.PI / 2]].forEach(([x, z, r]) => { const z0 = new THREE.Mesh(new THREE.PlaneGeometry(11, 0.9), new THREE.MeshStandardMaterial({ color: '#24170f', roughness: 0.6 })); z0.position.set(x, -0.33, z); z0.rotation.y = r; esc.add(z0); });
-    // piso
-    const piso = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.position.y = -0.78; piso.receiveShadow = true; esc.add(piso); malla.piso = piso;
+    // salón: paredes de madera oscura y anuncios luminosos con el escudo de la Sección 80
+    construirSalon();
     construirMesa();
     // bolas
     malla.bolas = {}; const geo = new THREE.SphereGeometry(R, 40, 28);
@@ -376,13 +373,54 @@
     guia.add(guia.linea, guia.obj, guia.blan, guia.fant); esc.add(guia);
     // aros de las buchacas (para pedir la 8)
     BUCH.forEach((p, k) => { const a = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.068, 32), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false })); a.rotation.x = -Math.PI / 2; a.position.copy(v3(p[0], p[1], 0.05)); a.renderOrder = 5; a.visible = false; esc.add(a); aros.push(a); });
+    corregirColores(esc);
     medir();
+  }
+  function texPared() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#5a3c2a'; g.fillRect(0, 0, 512, 256);
+    for (let x = 0; x < 512; x += 64) { g.fillStyle = x % 128 ? '#5e3f2c' : '#523625'; g.fillRect(x, 0, 64, 256); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, 0, 2, 256); }
+    for (let i = 0; i < 120; i++) { g.strokeStyle = `rgba(255,220,180,${Math.random() * 0.03})`; g.beginPath(); const x = Math.random() * 512; g.moveTo(x, 0); g.lineTo(x + (Math.random() - .5) * 8, 256); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+  }
+  function texAnuncio() {   // anuncio luminoso: escudo de la app y «SECCIÓN 80» como letrero de neón
+    const c = document.createElement('canvas'); c.width = 512; c.height = 640; const g = c.getContext('2d');
+    const pinta = img => {
+      g.clearRect(0, 0, 512, 640);
+      const gr = g.createRadialGradient(256, 260, 40, 256, 300, 360); gr.addColorStop(0, '#1d2433'); gr.addColorStop(1, '#07090e'); g.fillStyle = gr; g.fillRect(0, 0, 512, 640);
+      g.strokeStyle = '#ffd54a'; g.lineWidth = 10; g.shadowColor = '#ffb300'; g.shadowBlur = 30; g.strokeRect(18, 18, 476, 604); g.shadowBlur = 0;
+      if (img) { g.shadowColor = 'rgba(255,255,255,.55)'; g.shadowBlur = 40; g.drawImage(img, 76, 50, 360, 360); g.shadowBlur = 0; }
+      g.font = '800 70px Arial, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff6d0'; g.shadowColor = '#ff9d00'; g.shadowBlur = 28;
+      g.fillText('SECCIÓN 80', 256, 500); g.font = '700 34px Arial, sans-serif'; g.fillStyle = '#ffe9a8'; g.fillText('C.T.M. · BOLA 8', 256, 568); g.shadowBlur = 0;
+    };
+    pinta(null);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    const im = new Image(); im.onload = () => { pinta(im); t.needsUpdate = true; }; im.src = 'icono-512.png';
+    return t;
+  }
+  function construirSalon() {
+    const AN = 9, FO = 7, AL = 3.4, PISO = -0.78;
+    const pared = new THREE.MeshStandardMaterial({ map: texPared(), roughness: 0.85 }); pared.map.repeat.set(4, 1);
+    [[0, -FO / 2, 0, AN], [0, FO / 2, Math.PI, AN], [-AN / 2, 0, Math.PI / 2, FO], [AN / 2, 0, -Math.PI / 2, FO]].forEach(([x, z, r, w]) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, AL), pared); m.position.set(x, PISO + AL / 2, z); m.rotation.y = r; esc.add(m);
+      const zo = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 0.04), new THREE.MeshStandardMaterial({ color: '#1c120c', roughness: 0.5 })); zo.position.set(x, PISO + 0.45, z); zo.rotation.y = r; zo.translateZ(0.03); esc.add(zo);
+      // anuncio luminoso al centro de cada pared
+      const tx = texAnuncio(), an = new THREE.Group();
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.33, 0.06), new THREE.MeshStandardMaterial({ color: '#111', metalness: 0.6, roughness: 0.3, emissive: '#3a2600', emissiveIntensity: 0.6 }));
+      const cara = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.25), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); cara.position.z = 0.032;
+      an.add(marco, cara); an.position.set(x, PISO + 1.5, z); an.rotation.y = r; an.translateZ(0.06); esc.add(an);
+      const luz = new THREE.PointLight('#ffcf70', 1.4, 4.5, 2); luz.position.copy(an.position); luz.rotation.y = r; luz.translateZ(0.45); esc.add(luz);
+    });
+    const techo = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#15100c', roughness: 1 })); techo.rotation.x = Math.PI / 2; techo.position.y = PISO + AL; esc.add(techo);
+    const piso = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.position.y = PISO; piso.receiveShadow = true; esc.add(piso); malla.piso = piso;
+    // tapete bajo la mesa
+    const tap = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.1), new THREE.MeshStandardMaterial({ color: '#1b1612', roughness: 1 })); tap.rotation.x = -Math.PI / 2; tap.position.y = PISO + 0.004; tap.receiveShadow = true; esc.add(tap);
   }
   function construirMesa() {
     if (mesaG) { esc.remove(mesaG); mesaG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
     const M = MESAS.find(m => m.id === cfg.mesa) || MESAS[0];
     mesaG = new THREE.Group(); esc.add(mesaG);
-    malla.piso && malla.piso.material.color.set(M.piso);
+    malla.piso && malla.piso.material.color.set(M.piso).convertSRGBToLinear();
     const pano = new THREE.Mesh(new THREE.PlaneGeometry(L + 2 * D, W + 2 * D), new THREE.MeshStandardMaterial({ map: texPano(M.pano), roughness: 0.92 }));
     pano.rotation.x = -Math.PI / 2; pano.receiveShadow = true; mesaG.add(pano);
     const panoBanda = new THREE.MeshStandardMaterial({ color: new THREE.Color(M.pano).multiplyScalar(0.82), roughness: 0.9 });
@@ -411,6 +449,7 @@
     // cuerpo y patas
     const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(L + 2 * D + 0.2, 0.22, W + 2 * D + 0.2), madera); cuerpo.position.y = -0.113; cuerpo.castShadow = true; mesaG.add(cuerpo);
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.16), madera); p.position.set(sx * (HL - 0.05), -0.5, sz * (HW - 0.02)); p.castShadow = true; mesaG.add(p); });
+    corregirColores(mesaG);
   }
   function construirTaco() {
     if (taco) { esc.remove(taco); taco.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
@@ -425,7 +464,11 @@
     parte(0.0126, 0.0134, 0.27, 1.082, T.puno, 0.8);           // puño
     parte(0.0135, 0.0142, 0.11, 1.352, T.mango, 0.3, 0.1);
     parte(0.0143, 0.0143, 0.008, LT - 0.008, '#111', 0.6);
-    esc.add(taco);
+    corregirColores(taco); esc.add(taco);
+  }
+  // los colores escritos aquí son sRGB: se pasan a lineal una sola vez para que se vean como deben (no deslavados)
+  function corregirColores(raiz) {
+    raiz.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.__lin) return; m.__lin = true; if (m.color && !m.map) m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); }); });
   }
   function medir() {
     if (!ren || !vista) return;
@@ -610,8 +653,8 @@
     cajaCanvas.addEventListener('pointerup', fin); cajaCanvas.addEventListener('pointercancel', fin);
     // fuerza: se arrastra hacia abajo en la barra y se suelta para tirar
     const fz = $('.bil-fuerza'); let f0 = null;
-    fz.addEventListener('pointerdown', ev => { Audio.act(); if (modo !== 'apuntar' || !miTurno()) return; f0 = { y: ev.clientY, h: fz.querySelector('.bil-fz-barra').clientHeight }; fz.setPointerCapture(ev.pointerId); pot = 0; });
-    fz.addEventListener('pointermove', ev => { if (!f0) return; pot = clamp((ev.clientY - f0.y) / (f0.h * 0.95), 0, 1); });
+    fz.addEventListener('pointerdown', ev => { Audio.act(); if (modo !== 'apuntar' || !miTurno()) return; const r = fz.querySelector('.bil-fz-barra').getBoundingClientRect(); f0 = { y: ev.clientY, h: Math.max(r.height * 0.45, r.bottom - ev.clientY) }; fz.setPointerCapture(ev.pointerId); pot = 0; });   // jalar hasta el fondo de la barra = fuerza máxima
+    fz.addEventListener('pointermove', ev => { if (!f0) return; pot = clamp((ev.clientY - f0.y) / f0.h, 0, 1); });
     const suelta = () => { if (!f0) return; f0 = null; if (pot >= 0.02) tirar(); else pot = 0; };
     fz.addEventListener('pointerup', suelta); fz.addEventListener('pointercancel', () => { f0 = null; pot = 0; });
     // apuntar fino
@@ -783,5 +826,5 @@
     });
   }
 
-  window.S80Billar = { abrir, _estado: () => ({ modo, S }) };
+  window.S80Billar = { abrir, _estado: () => ({ modo, S, malla, esc }) };
 })();
