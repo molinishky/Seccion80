@@ -132,7 +132,7 @@
 
   // golpe del taco: velocidad en la dirección del tiro; a (lado) y bb (arriba/abajo) en fracción del radio
   function golpear(S, ang, pot, a, bb) {
-    const c = bolaN(S, 0), V = 0.35 + Math.pow(pot, 1.25) * 7.2, dx = Math.cos(ang), dy = Math.sin(ang);
+    const c = bolaN(S, 0), V = 0.35 + Math.pow(pot, 1.2) * 8.6, dx = Math.cos(ang), dy = Math.sin(ang);
     const ka = a * 0.5 * R, kb = bb * 0.5 * R, k = 5 * V / (2 * R * R);
     c.vx = V * dx; c.vy = V * dy;
     c.wx = -dy * k * kb; c.wy = dx * k * kb; c.wz = -k * ka;
@@ -324,17 +324,29 @@
     const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.encoding = THREE.sRGBEncoding; return t;
   }
   function texPano(color) {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
+    const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const g = c.getContext('2d');
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;
+    const pinta = logo => {
+    g.setTransform(2, 0, 0, 2, 0, 0);
     g.fillStyle = color; g.fillRect(0, 0, 1024, 512);
-    const img = g.getImageData(0, 0, 1024, 512), d = img.data;
+    const img = g.getImageData(0, 0, 2048, 1024), d = img.data;
     for (let i = 0; i < d.length; i += 4) { const r = (Math.random() - .5) * 14; d[i] += r; d[i + 1] += r; d[i + 2] += r; }
     g.putImageData(img, 0, 0);
+    if (logo) {   // logo de Bola 8 impreso en el centro del paño
+      const sx0 = 1024 / (L + 2 * D), sy0 = 512 / (W + 2 * D), r = 0.27;
+      g.save(); g.globalAlpha = 0.62; g.beginPath(); g.ellipse(512, 256, r * sx0, r * sy0, 0, 0, 7); g.clip(); g.translate(512, 256); g.rotate(Math.PI / 2); g.drawImage(logo, -r * sy0, -r * sx0, 2 * r * sy0, 2 * r * sx0); g.restore();   // se lee de frente desde la cabecera
+      g.save(); g.globalAlpha = 0.35; g.strokeStyle = '#f5c542'; g.lineWidth = 2; g.beginPath(); g.ellipse(512, 256, r * sx0, r * sy0, 0, 0, 7); g.stroke(); g.restore();
+    }
     const gr = g.createRadialGradient(512, 256, 60, 512, 256, 620); gr.addColorStop(0, 'rgba(255,255,255,.10)'); gr.addColorStop(1, 'rgba(0,0,0,.22)'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 512);
     // línea de cabecera y puntos (en coordenadas de la superficie de juego dentro del paño)
     const sx = 1024 / (L + 2 * D), sy = 512 / (W + 2 * D), px = x => (x + HL + D) * sx, py = y => (HW + D - y) * sy;
     g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 2; g.beginPath(); g.moveTo(px(-L / 4), py(HW)); g.lineTo(px(-L / 4), py(-HW)); g.stroke();
     g.fillStyle = 'rgba(255,255,255,.35)'; [[-L / 4, 0], [L / 4, 0]].forEach(([x, y]) => { g.beginPath(); g.arc(px(x), py(y), 4, 0, 7); g.fill(); });
-    const t = new THREE.CanvasTexture(c); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; return t;
+    t.needsUpdate = true;
+    };
+    pinta(null);
+    const im = new Image(); im.onload = () => pinta(im); im.src = 'billar_logo.webp';
+    return t;
   }
   function texMadera(color) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
@@ -502,7 +514,7 @@
   }
 
   /* ---------- cámara ---------- */
-  const camPos = { p: null, t: null, u: null };
+  const camPos = { p: null, t: null, u: null, lado: null, tiro: null };
   function camara(dt) {
     const c = S && bolaN(S, 0), asp = cam.aspect, k = 1 - Math.pow(0.0015, dt);
     let P, T, up = new THREE.Vector3(0, 1, 0);
@@ -511,15 +523,25 @@
       const alto = Math.max(ext, ext2) / Math.tan((cam.fov * Math.PI / 180) / 2) + 0.05;
       if (modo === 'menu') { const t = performance.now() / 9000; P = new THREE.Vector3(Math.cos(t) * 2.6, 1.5, Math.sin(t) * 1.9); T = new THREE.Vector3(0, -0.1, 0); }
       else { P = new THREE.Vector3(0, alto, 0.0001); T = new THREE.Vector3(0, 0, 0); up = vertical ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1); }
-    } else if (modo === 'rodando' || modo === 'esperando' || !c || c.fuera) {
-      const a = tiroInfo ? tiroInfo.ang : ang, dx = Math.cos(a), dy = Math.sin(a);
-      P = v3(-dx * 1.9, -dy * 1.9, 1.75 + (asp < 1 ? 0.9 : 0)); T = v3(dx * 0.2, dy * 0.2, 0);
+    } else if (modo === 'rodando' || modo === 'evaluando' || modo === 'esperando' || !c || c.fuera) {
+      // sigue a las bolas que se mueven: encuadra la blanca y las que golpeó, visto en diagonal desde el lado del tirador
+      const a = tiroInfo ? tiroInfo.ang : ang, vertical = asp < 1, el = 1.0;
+      const mov = S ? S.bolas.filter(b => !b.fuera && (Math.hypot(b.vx, b.vy) > 0.015 || (b.n === 0 && modo !== 'esperando'))) : [];
+      let x0 = -HL, x1 = HL, y0 = -HW, y1 = HW;
+      if (mov.length && modo !== 'esperando') { x0 = Math.min(...mov.map(b => b.x)); x1 = Math.max(...mov.map(b => b.x)); y0 = Math.min(...mov.map(b => b.y)); y1 = Math.max(...mov.map(b => b.y)); }
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, ta = Math.tan(cam.fov * Math.PI / 360);
+      const largo = (vertical ? x1 - x0 : y1 - y0) / 2 + 0.28, ancho = (vertical ? y1 - y0 : x1 - x0) / 2 + 0.28;
+      const dist = clamp(Math.max(largo * Math.sin(el) / ta, ancho / (ta * asp)), 0.9, 6);
+      if (!camPos.lado || modo === 'rodando' && camPos.tiro !== tiroInfo) { camPos.tiro = tiroInfo; camPos.lado = vertical ? [Math.cos(a) >= 0 ? -1 : 1, 0] : [0, Math.sin(a) >= 0 ? -1 : 1]; }
+      const [bx, by] = camPos.lado;
+      P = v3(cx + bx * dist * Math.cos(el), cy + by * dist * Math.cos(el), dist * Math.sin(el)); T = v3(cx, cy, 0);
     } else {
       const dx = Math.cos(ang), dy = Math.sin(ang), dist = asp < 1 ? 0.95 : 0.8, alto = modo === 'colocar' ? 0.9 : (asp < 1 ? 0.42 : 0.32);
       P = v3(c.x - dx * dist, c.y - dy * dist, alto); T = v3(c.x + dx * (asp < 1 ? 0.55 : 0.4), c.y + dy * (asp < 1 ? 0.55 : 0.4), 0);
     }
     if (!camPos.p) { camPos.p = P.clone(); camPos.t = T.clone(); camPos.u = up.clone(); }
-    camPos.p.lerp(P, k); camPos.t.lerp(T, k); camPos.u.lerp(up, k).normalize();
+    const ks = modo === 'rodando' ? 1 - Math.pow(0.02, dt) : k;   // al seguir las bolas se mueve suave
+    camPos.p.lerp(P, ks); camPos.t.lerp(T, ks); camPos.u.lerp(up, k).normalize();
     cam.position.copy(camPos.p); cam.up.copy(camPos.u); cam.lookAt(camPos.t);
   }
 
@@ -701,7 +723,7 @@
     cajaCanvas.addEventListener('pointerup', fin); cajaCanvas.addEventListener('pointercancel', fin);
     // fuerza: se arrastra hacia abajo en la barra y se suelta para tirar
     const fz = $('.bil-fuerza'); let f0 = null;
-    fz.addEventListener('pointerdown', ev => { Audio.act(); if (modo !== 'apuntar' || !miTurno()) return; const r = fz.querySelector('.bil-fz-barra').getBoundingClientRect(); f0 = { y: ev.clientY, h: Math.max(r.height * 0.45, r.bottom - ev.clientY) }; fz.setPointerCapture(ev.pointerId); pot = 0; });   // jalar hasta el fondo de la barra = fuerza máxima
+    fz.addEventListener('pointerdown', ev => { Audio.act(); if (modo !== 'apuntar' || !miTurno()) return; const alto = window.innerHeight || 700; f0 = { y: ev.clientY, h: Math.max(60, Math.min(alto * 0.26, alto - ev.clientY - 24)) }; fz.setPointerCapture(ev.pointerId); pot = 0; });   // jalar hasta el fondo de la barra = fuerza máxima
     fz.addEventListener('pointermove', ev => { if (!f0) return; pot = clamp((ev.clientY - f0.y) / f0.h, 0, 1); });
     const suelta = () => { if (!f0) return; f0 = null; if (pot >= 0.02) tirar(); else pot = 0; };
     fz.addEventListener('pointerup', suelta); fz.addEventListener('pointercancel', () => { f0 = null; pot = 0; });
