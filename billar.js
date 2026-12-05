@@ -240,7 +240,7 @@
   const $ = s => vista.querySelector(s);
 
   function abrir(caja, opts) {
-    opciones = opts || {}; Red.api = opciones.api || null; camPos.p = null; S = null; online = null;
+    opciones = opts || {}; Red.api = opciones.api || null; intro = null; camPos.p = null; S = null; online = null;
     vista = caja; THREE = window.THREE;
     cfg = Object.assign({ n1: opciones.nombre || 'Jugador 1', n2: 'Jugador 2', taco: 'clasico', mesa: 'azul', son: true, mus: true, gan: 0, jug: 0 }, leer().cfg || {});
     if (!cfg.azul) { cfg.azul = 1; cfg.mesa = 'azul'; }   // la mesa azul es la predeterminada (una vez, también para quien ya tenía otra)
@@ -250,6 +250,11 @@
     try { iniciar3D(); } catch (e) { caja.innerHTML = '<div class="bil-error">Este teléfono no puede mostrar el billar en 3D.</div>'; return; }
     enlazar();
     menu();
+    if (!opciones.unir) {   // entrada con paneo (se salta tocando la pantalla)
+      intro = { t: 0, t0: null }; $('.bil-menu').hidden = true;
+      const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'bil-saltar'; sb.textContent = 'Saltar ›'; vista.append(sb);
+      sb.addEventListener('click', terminarIntro); cajaCanvas.addEventListener('pointerdown', terminarIntro, { once: true });
+    }
     if (opciones.unir) setTimeout(() => unirSala(opciones.unir), 300);
     cancelAnimationFrame(bucle); reloj = performance.now(); bucle = requestAnimationFrame(cuadro);
   }
@@ -415,6 +420,19 @@
   }
   let memTex = null;
   function texMemoria() { if (!memTex) { memTex = new THREE.TextureLoader().load('billar_memorial.webp'); memTex.encoding = THREE.sRGBEncoding; memTex.anisotropy = ren ? ren.capabilities.getMaxAnisotropy() : 8; } return memTex; }
+  function texAlfombra() {   // alfombra vino con orilla dorada y grecas, que se distingue desde la vista aérea
+    const c = document.createElement('canvas'); c.width = 1400; c.height = 1000; const g = c.getContext('2d');
+    g.fillStyle = '#5c1620'; g.fillRect(0, 0, 1400, 1000);
+    const banda = (m, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.strokeRect(m, m, 1400 - 2 * m, 1000 - 2 * m); };
+    g.fillStyle = '#1f2a44'; g.fillRect(40, 40, 1320, 920); g.fillStyle = '#6a1823'; g.fillRect(110, 110, 1180, 780);
+    banda(40, 6, '#c9a14a'); banda(108, 5, '#c9a14a'); banda(124, 2, '#e5c77a');
+    g.fillStyle = '#c9a14a'; for (let x = 70; x < 1340; x += 44) { [75, 925].forEach(y => { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-9, -9, 18, 18); g.restore(); }); }
+    for (let y = 114; y < 900; y += 44) { [75, 1325].forEach(x => { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-9, -9, 18, 18); g.restore(); }); }
+    g.strokeStyle = 'rgba(214,170,90,.35)'; g.lineWidth = 3; for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(700, 500, 120 + i * 70, 80 + i * 50, 0, 0, 7); g.stroke(); }
+    [[200, 200], [1200, 200], [200, 800], [1200, 800]].forEach(([x, y]) => { g.fillStyle = 'rgba(214,170,90,.45)'; g.beginPath(); g.moveTo(x, y - 50); g.lineTo(x + 50, y); g.lineTo(x, y + 50); g.lineTo(x - 50, y); g.closePath(); g.fill(); });
+    const img = g.getImageData(0, 0, 1400, 1000), d = img.data; for (let i = 0; i < d.length; i += 4) { const r = (Math.random() - .5) * 18; d[i] += r; d[i + 1] += r; d[i + 2] += r; } g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
+  }
   function construirSalon() {
     const AN = 9, FO = 7, AL = 3.4, PISO = -0.78;
     const pared = new THREE.MeshStandardMaterial({ map: texPared(), roughness: 0.85 }); pared.map.repeat.set(4, 1);
@@ -450,7 +468,7 @@
     const techo = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#15100c', roughness: 1 })); techo.rotation.x = Math.PI / 2; techo.position.y = PISO + AL; esc.add(techo);
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.position.y = PISO; piso.receiveShadow = true; esc.add(piso); malla.piso = piso;
     // tapete bajo la mesa
-    const tap = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.1), new THREE.MeshStandardMaterial({ color: '#1b1612', roughness: 1 })); tap.rotation.x = -Math.PI / 2; tap.position.y = PISO + 0.004; tap.receiveShadow = true; esc.add(tap);
+    const tap = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.0), new THREE.MeshStandardMaterial({ map: texAlfombra(), roughness: 1 })); tap.rotation.x = -Math.PI / 2; tap.position.y = PISO + 0.004; tap.receiveShadow = true; esc.add(tap);
   }
   function construirMesa() {
     if (mesaG) { esc.remove(mesaG); mesaG.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); }   // el marco usa dos materiales
@@ -547,14 +565,38 @@
 
   /* ---------- cámara ---------- */
   const camPos = { p: null, t: null, u: null, lado: null, tiro: null };
+  // vista aérea: un poco inclinada (como desde arriba de la lámpara) para que la mesa se vea en 3D, con la alfombra alrededor
+  function aerea() {
+    const asp = cam.aspect, ta = Math.tan(cam.fov * Math.PI / 360), el = 1.2, vertical = asp < 1;
+    const largo = (L + 1.1) / 2, ancho = (W + 1.0) / 2;
+    const dist = vertical ? Math.max(largo * 1.02 / ta, ancho / (ta * asp)) : Math.max(ancho * 1.05 / ta, largo / (ta * asp));
+    const P = vertical ? new THREE.Vector3(-dist * Math.cos(el), dist * Math.sin(el), 0) : new THREE.Vector3(0, dist * Math.sin(el), dist * Math.cos(el));
+    return [P, new THREE.Vector3(vertical ? 0.06 : 0, -0.05, vertical ? 0 : -0.04)];
+  }
+  let intro = null;
+  function introCam(dt) {
+    if (intro.t0 == null) intro.t0 = performance.now();   // empieza a contar con el primer cuadro ya dibujado
+    intro.t = (performance.now() - intro.t0) / 1000;   // reloj real: dura lo mismo en cualquier teléfono
+    const anu = new THREE.Vector3(4.44, 0.72, 0), mem = new THREE.Vector3(4.46, 0.72, 1.45), [pa, tA] = aerea();
+    const K = [   // tiempo, posición de la cámara, a dónde mira
+      [0, new THREE.Vector3(2.9, 0.8, -0.9), anu], [2.2, new THREE.Vector3(3.15, 0.78, -0.2), anu],
+      [4.0, new THREE.Vector3(3.2, 0.78, 1.2), mem], [6.2, new THREE.Vector3(3.35, 0.76, 1.42), mem],
+      [9.0, pa, tA]];
+    const t = Math.min(intro.t, K[K.length - 1][0]); let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], u = (t - a[0]) / (b[0] - a[0]), e = u * u * (3 - 2 * u);
+    if (intro.t >= K[K.length - 1][0]) terminarIntro();
+    return [a[1].clone().lerp(b[1], e), a[2].clone().lerp(b[2], e)];
+  }
+  function terminarIntro() { if (!intro) return; intro = null; const m = $('.bil-menu'); if (m && modo === 'menu') m.hidden = false; const s = $('.bil-saltar'); if (s) s.remove(); }
   function camara(dt) {
     const c = S && bolaN(S, 0), asp = cam.aspect, k = 1 - Math.pow(0.0015, dt);
     let P, T, up = new THREE.Vector3(0, 1, 0);
+    if (intro) {   // entrada: paneo por el anuncio de Bola 8 y el cuadro en memoria, y luego a la vista aérea
+      const r = introCam(dt); P = r[0]; T = r[1];
+      cam.position.copy(P); cam.up.set(0, 1, 0); cam.lookAt(T); camPos.p = P.clone(); camPos.t = T.clone(); camPos.u = up.clone(); return;
+    }
     if (camModo === 'arriba' || modo === 'menu' || modo === 'colocar') {
-      const vertical = asp < 1, ext = vertical ? (L + 0.5) / 2 : (L + 0.5) / 2 / asp, ext2 = vertical ? (W + 0.5) / 2 / asp : (W + 0.5) / 2;
-      const alto = Math.max(ext, ext2) / Math.tan((cam.fov * Math.PI / 180) / 2) + 0.05;
-      if (modo === 'menu') { const t = performance.now() / 9000; P = new THREE.Vector3(Math.cos(t) * 2.6, 1.5, Math.sin(t) * 1.9); T = new THREE.Vector3(0, -0.1, 0); }
-      else { P = new THREE.Vector3(0, alto, 0.0001); T = new THREE.Vector3(0, 0, 0); up = vertical ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, -1); }
+      const [pa, ta] = aerea(); P = pa; T = ta;
     } else if (modo === 'rodando' || modo === 'evaluando' || modo === 'esperando' || !c || c.fuera) {
       // sigue a las bolas que se mueven: encuadra la blanca y las que golpeó, visto en diagonal desde el lado del tirador
       const a = tiroInfo ? tiroInfo.ang : ang, vertical = asp < 1, el = 1.0;
