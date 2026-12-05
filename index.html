@@ -625,6 +625,11 @@ body.jugando #juegos-caja>.bil{padding:0;background:#0b0f14;overflow:hidden}
 .bil-reglas{text-align:left!important}
 .bil-reglas ul{padding-left:18px;margin:6px 0 12px;font-size:14px;line-height:1.4}
 .bil-reglas .bil-grande{width:100%}
+.bil-red h4{margin:10px 0 6px;text-align:left}
+.bil-retos,.bil-amigos{display:flex;flex-direction:column;gap:7px}
+.bil-amigo{text-align:left;font-size:14px}.bil-amigo small{opacity:.7;font-weight:600}
+.bil-nuevo{display:flex;gap:8px;margin:12px 0 10px}.bil-nuevo .bil-ibm-in{flex:1;min-width:0;margin:0;font-size:18px!important;letter-spacing:0}.bil-nuevo .bil-retar{flex:0 0 96px}
+.bil-retos[hidden],.bil-amigos[hidden],.bil-nuevo[hidden]{display:none}
 .bil-saltar{position:absolute;right:calc(env(safe-area-inset-right,0px) + 14px);bottom:calc(var(--sab) + 16px);border:0;border-radius:20px;padding:9px 16px;background:rgba(10,14,20,.7);color:#fff;font-weight:700;font-size:14px;font-family:inherit;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 @media (orientation:landscape) and (max-height:560px){
   .bil-arriba{top:calc(var(--sat) + 6px);left:calc(env(safe-area-inset-left,0px) + 64px);right:calc(env(safe-area-inset-right,0px) + 64px)}
@@ -4350,7 +4355,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261205103938';
+const APP_VERSION = '20261205105720';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
