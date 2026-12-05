@@ -568,7 +568,7 @@
       const [bx, by] = camPos.lado;
       P = v3(cx + bx * dist * Math.cos(el), cy + by * dist * Math.cos(el), dist * Math.sin(el)); T = v3(cx, cy, 0);
     } else {
-      const dx = Math.cos(ang), dy = Math.sin(ang), dist = asp < 1 ? 0.95 : 0.8, alto = modo === 'colocar' ? 0.9 : (asp < 1 ? 0.42 : 0.32);
+      const dx = Math.cos(ang), dy = Math.sin(ang), dist = asp < 1 ? 0.95 : 0.8, alto = (modo === 'colocar' ? 0.9 : (asp < 1 ? 0.42 : 0.32)) + Math.max(0, elevSuave - 0.09) * 0.9;   // si el taco va levantado, la cámara sube con él
       P = v3(c.x - dx * dist, c.y - dy * dist, alto); T = v3(c.x + dx * (asp < 1 ? 0.55 : 0.4), c.y + dy * (asp < 1 ? 0.55 : 0.4), 0);
     }
     if (window.__bilCam) { const q = window.__bilCam; P = new THREE.Vector3(...q.p); T = new THREE.Vector3(...q.t); up = new THREE.Vector3(0, 1, 0); }   // solo para revisar el salón en pruebas
@@ -925,13 +925,31 @@
       const a = tiroInfo ? tiroInfo.ang : ang, dx = Math.cos(a), dy = Math.sin(a), ea0 = tiroInfo ? tiroInfo.a : efA, eb0 = tiroInfo ? tiroInfo.b : efB;
       const lado = ea0 * 0.5 * R, alto = eb0 * 0.5 * R;
       taco.position.copy(v3(c.x - dx * (R + atras) - dy * -lado, c.y - dy * (R + atras) + dx * -lado, R + alto));
-      taco.rotation.set(0, Math.atan2(dy, dx), 0); taco.rotateZ(-0.09);   // el mango va un poco más alto que la punta
+      const el = elevTaco(c, dx, dy, alto); elevSuave += (el - elevSuave) * Math.min(1, dt * 12);
+      taco.rotation.set(0, Math.atan2(dy, dx), 0); taco.rotateZ(-elevSuave);   // el taco se levanta lo necesario para pasar sobre bolas y bandas
     }
     pintarGuia();
     // barra de fuerza
     const fz = vista.querySelector('.bil-fz-barra i'); if (fz) fz.style.height = (pot * 100).toFixed(1) + '%';
     camara(dt);
     ren.render(esc, cam);
+  }
+  // inclinación del taco: como un jugador, lo levanta para no atravesar las bolas que estén detrás ni la banda de la mesa
+  let elevSuave = 0.09;
+  function elevTaco(c, dx, dy, alto) {
+    let e = 0.09; const h0 = R + alto, LT = 1.5;
+    S.bolas.forEach(b => {
+      if (b.fuera || b.n === 0) return;
+      const rx = b.x - c.x, ry = b.y - c.y, t = -(rx * dx + ry * dy); if (t <= 0 || t > LT) return;   // solo bolas detrás de la blanca
+      const per = Math.abs(rx * dy - ry * dx); if (per > R + 0.016) return;
+      const sobre = Math.sqrt(Math.max(0, (R + 0.016) ** 2 - per * per));   // altura de la bola en ese punto + grosor del taco
+      e = Math.max(e, Math.atan2(R + sobre + 0.004 - h0, Math.max(0.01, t - sobre)));
+    });
+    // banda y marco: distancia por detrás hasta la orilla de la mesa
+    const tx = dx > 0 ? (c.x + HL) / dx : dx < 0 ? (c.x - HL) / dx : 1e9, ty = dy > 0 ? (c.y + HW) / dy : dy < 0 ? (c.y - HW) / dy : 1e9;
+    const dr = Math.max(0.01, Math.min(tx, ty));
+    e = Math.max(e, Math.atan2(0.075 - h0, dr));
+    return Math.min(e, 0.75);
   }
   function girar(dt) {   // giro visible de cada bola según su velocidad angular
     S.bolas.forEach(b => {
@@ -940,5 +958,5 @@
     });
   }
 
-  window.S80Billar = { abrir, _estado: () => ({ modo, S, malla, esc }) };
+  window.S80Billar = { abrir, _estado: () => ({ modo, S, malla, esc }), _ang: v => { if (v != null) ang = v; return ang; } };
 })();
