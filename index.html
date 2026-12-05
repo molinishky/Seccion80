@@ -788,7 +788,8 @@ body.jugando .est .sdk-cab{margin-top:8px}
 .sb::before{display:none;content:"";position:absolute;left:-10%;right:-10%;top:4%;height:70px;background:radial-gradient(40px 18px at 20% 50%,#fff 98%,transparent),radial-gradient(55px 22px at 30% 40%,#fff 98%,transparent),radial-gradient(45px 18px at 75% 55%,#fff 98%,transparent),radial-gradient(60px 24px at 85% 40%,#fff 98%,transparent);opacity:.75;pointer-events:none}
 .sb>*{position:relative}
 .sb-cab{display:flex;align-items:center;gap:6px;margin-bottom:8px}
-.sb-acc .sb-mus.off{opacity:.45;text-decoration:line-through}
+.sb-acc .sb-mus.off,.sb-acc .sb-son.off{opacity:.45;text-decoration:line-through}
+.sb-acc .sb-son{font-size:15px}
 .sb-cab .sdk-salir{background:rgba(255,255,255,.75);border-radius:50%;width:38px;height:38px;display:grid;place-items:center;color:#5B1E8C;border:0}
 .sb-logo{flex:1;min-width:0;height:62px;object-fit:contain;object-position:center;filter:drop-shadow(0 3px 4px rgba(60,10,90,.35))}
 @keyframes sbPay{0%,100%{transform:rotate(-1.5deg) translateY(0)}50%{transform:rotate(1.5deg) translateY(-4px)}}
@@ -4356,7 +4357,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261205155158';
+const APP_VERSION = '20261205155912';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -4629,14 +4630,14 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const esp1 = [A, B].find(x => x.p === 'bomba' || x.p === 'estrella');
     if (esp1) {   // bomba de color (rueda) o estrella mágica cambiada con una figura: truenan todas las de ese color
       G.mov--; vibrar(); const otro = esp1 === A ? B : A, pos = esp1 === A ? b : a;
-      const tipo = otro.t;
+      const tipo = otro.t; sfx(esp1.p);
       sumar(valorPoder(esp1.p, esp1.n), pos[1], pos[0]);
       const hits = [pos]; todos(tipo).forEach(p => { hits.push([p[0], p[1], PFIG[esp1.p]]); efectos.push({ k: 'chispazo', x0: pos[1], y0: pos[0], x1: p[1], y1: p[0], v: 1, c: COL[tipo][1] }); });
       esp1.hecho = true; await golpear(hits, false, [], PFIG[esp1.p]); await cascada(); return cerrarJugada();
     }
     const gr = buscar(g, [a, b]);
     if (!gr.length) {   // no forma combinación: regresan y no cuenta el movimiento
-      try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+      try { navigator.vibrate && navigator.vibrate(30); } catch (e) {} sfx('no');
       await animar(170, p => { const q = suave(p); A.dx = (a[1] - b[1]) * q; A.dy = (a[0] - b[0]) * q; B.dx = (b[1] - a[1]) * q; B.dy = (b[0] - a[0]) * q; });
       A.dx = A.dy = B.dx = B.dy = 0; g[a[0]][a[1]] = A; g[b[0]][b[1]] = B; anim = false; quieto = performance.now(); return;
     }
@@ -4650,6 +4651,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const tipo = x => x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p, a = tipo(A), b = tipo(B), par = [a, b].sort().join('+');
     const con = k => (a === k ? A : B), hits = [];
     A.hecho = B.hecho = true;
+    sfx(a); setTimeout(() => sfx(b === a ? (b === 'cohete' ? 'barril' : 'bomba') : b), 120);   // las dos figuras suenan, una tras otra
     const vc = PTS.combo + valorPoder(a, A.n) + valorPoder(b, B.n);   // la combinación suma lo que vale cada poder
     sumar(vc, c, r, '¡Combinación! +' + vc);
     const lineas = (rs, cs) => { rs.forEach(i => { if (i >= 0 && i < N) { hits.push(...fila(i)); efectos.push({ k: 'fila', r: i, v: 1 }); } }); cs.forEach(j => { if (j >= 0 && j < N) { hits.push(...col(j)); efectos.push({ k: 'col', c: j, v: 1 }); } }); };
@@ -4679,19 +4681,20 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     // cada casilla lleva lo que vale su figura: [fila, columna, puntos]; las de una línea normal ya se pagaron en cascada()
     // el 4º dato dice si a esa casilla la alcanzó una explosión (rompe hielo, cajas y cadenas aunque venga de una línea normal)
     const g = G.g, quitar = new Set(), cola = hits.map(h => [h[0], h[1], h[2] != null ? h[2] : (porCombinacion ? 0 : vIni), !porCombinacion || h[2] != null]), visto = new Set(), adyacentes = new Set();
-    let ptsFig = 0, donde = null;
+    let ptsFig = 0, donde = null, sonoPoder = false;
     const conservar = new Set(nuevos.map(([[r, c]]) => r * N + c));
     while (cola.length) {
       const [r, c, v, exp] = cola.shift(), k = r * N + c; if (!dentro(r, c) || visto.has(k)) continue; visto.add(k);
       const f = G.fx[r][c], x = g[r][c];
       if (f.blk) { if (exp) danar(r, c); continue; }
       if (!x) continue;
-      if (x.lock) { x.lock = false; G.rotas.cad = (G.rotas.cad || 0) + 1; chispa(r, c, 7, '#9AA5B1'); sumar(30, c, r, false); continue; }   // la cadena se rompe (cuenta y da puntos) y la figura se queda
+      if (x.lock) { x.lock = false; sfx('cadena'); G.rotas.cad = (G.rotas.cad || 0) + 1; chispa(r, c, 7, '#9AA5B1'); sumar(30, c, r, false); continue; }   // la cadena se rompe (cuenta y da puntos) y la figura se queda
       if (conservar.has(k)) continue;
       quitar.add(k); ptsFig += v;
       if (porCombinacion && !exp) [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([a, b]) => { if (dentro(r + a, c + b) && G.fx[r + a][c + b].blk) adyacentes.add((r + a) * N + c + b); });
       if (x.p && !x.hecho) {
         x.hecho = true; const tp = x.p === 'ch' || x.p === 'cv' ? 'cohete' : x.p, vp = PFIG[tp], tag = L => L.map(([i, j]) => [i, j, vp, true]);
+        sfx(tp); sonoPoder = true;
         sumar(valorPoder(tp, x.n), c, r); if (!donde) donde = [r, c];
         if (x.p === 'ch') { cola.push(...tag(fila(r))); efectos.push({ k: 'fila', r, v: 1, cohete: 1 }); }
         if (x.p === 'cv') { cola.push(...tag(col(c))); efectos.push({ k: 'col', c, v: 1, cohete: 1 }); }
@@ -4701,6 +4704,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       }
     }
     adyacentes.forEach(k => danar(Math.floor(k / N), k % N));
+    if (quitar.size && !sonoPoder) sfx('pop', G.combo || 0);   // combinación normal: «pop» que sube de tono con cada cascada
     if (ptsFig) { if (!donde) donde = [hits[0][0], hits[0][1]]; sumar(ptsFig, donde[1], donde[0] + .7, '+' + ptsFig + ' figuras'); }
     quitar.forEach(k => { const r = Math.floor(k / N), c = k % N, x = g[r][c]; if (x.t >= 0 && G.prog[x.t] !== undefined) G.prog[x.t]++; if (G.fx[r][c].jel) { G.fx[r][c].jel--; chispa(r, c, 6, '#FF7AB6'); } chispa(r, c, 7, (COL[x.t] || COL[1])[1]); });
     pintarDatos();
@@ -4708,11 +4712,12 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     quitar.forEach(k => { g[Math.floor(k / N)][k % N] = null; });
     // el poder nuevo crece en su lugar; se anima la pieza misma (no la casilla), así queda de tamaño normal aunque caiga
     const nacen = nuevos.map(([[r, c], poder, t, n]) => { const x = pieza(poder === 'bomba' ? -1 : t); x.p = poder; x.n = n; x.k = .3; g[r][c] = x; return x; });
+    if (nacen.length) { sfx('nace'); }
     if (nacen.length) animar(240, p => nacen.forEach(x => { x.k = p < 1 ? .3 + .7 * p + Math.sin(p * Math.PI) * .25 : 1; }));
     await caer();
   }
   function danar(r, c) {
-    const b = G.fx[r][c].blk; if (!b) return; b.hp--; b.golpe = 1;
+    const b = G.fx[r][c].blk; if (!b) return; b.hp--; b.golpe = 1; sfx(b.k === 'hielo' ? 'hielo' : 'caja');
     chispa(r, c, 8, b.k === 'hielo' ? '#CFEFFF' : '#B07A3A');
     if (b.k === 'caja' && b.hp > 0) sumar(20, c, r, false);
     if (b.hp <= 0) { G.fx[r][c].blk = null; G.rotas[b.k] = (G.rotas[b.k] || 0) + 1; sumar(b.k === 'caja' ? 60 : 40, c, r, false); }
@@ -4769,6 +4774,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   const estrellas = () => (restante() ? 0 : 1) + (G.pts >= G.L.s2 ? 1 : 0) + (G.pts >= G.L.s3 ? 1 : 0);
   function terminar(gano) {
+    sfx(gano ? 'gana' : 'pierde');
     const d = leer(), e = gano ? estrellas() : 0, nuevoRec = G.pts > (d.rec || 0);
     if (gano) { d.est[G.n] = Math.max(d.est[G.n] || 0, e); d.max = Math.max(d.max || 1, G.n + 1); if (d.fal) delete d.fal[G.n]; }
     else if (!G.extra) { d.fal = d.fal || {}; d.fal[G.n] = (d.fal[G.n] || 0) + 1; }
@@ -5017,7 +5023,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const v = el('div', 'pad sdk sb');
     v.innerHTML = `<img class="sb-princesa" src="sb_pay_v.webp" alt="" aria-hidden="true"><div class="sb-cab"><button type="button" class="sdk-salir" aria-label="Salir de Rintin Blast"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
         <img class="sb-logo" src="rb_logo.webp" alt="Rintin Blast">
-        <div class="sb-acc"><button type="button" data-x="mus" class="sb-mus" aria-label="Música">♪</button><button type="button" data-x="mapa" aria-label="Niveles">☰</button><button type="button" data-x="reglas" aria-label="Reglas">?</button><button type="button" data-x="otra" aria-label="Reiniciar el nivel">↻</button></div></div>
+        <div class="sb-acc"><button type="button" data-x="son" class="sb-son" aria-label="Sonidos">🔊</button><button type="button" data-x="mus" class="sb-mus" aria-label="Música">♪</button><button type="button" data-x="mapa" aria-label="Niveles">☰</button><button type="button" data-x="reglas" aria-label="Reglas">?</button><button type="button" data-x="otra" aria-label="Reiniciar el nivel">↻</button></div></div>
       <div class="sb-datos">
         <div class="sb-dato"><span>Nivel</span><b class="sb-niv">1</b></div>
         <div class="sb-dato"><span>Movimientos</span><b class="sb-mov">0</b></div>
@@ -5028,8 +5034,9 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       <p class="sb-lema">¡Combina, explota y disfruta!</p>`;
     cv = v.querySelector('.sb-cv'); cx = cv.getContext('2d');
     v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('juegos'); });
-    v.querySelector('.sb-mus').classList.toggle('off', !musOn);
-    v.querySelector('.sb-acc').addEventListener('click', ev => { const x = ev.target.closest('button'); if (!x) return; vibrar(); if (x.dataset.x === 'mus') { musOn = !musOn; try { localStorage.setItem('s80_sb_mus', musOn ? '1' : '0'); } catch (e) {} musica(musOn); x.classList.toggle('off', !musOn); return; } if (x.dataset.x === 'reglas') return reglas(); if (anim) return; v.querySelectorAll('.sb-tab .sb-fin').forEach(f => f.remove()); if (x.dataset.x === 'mapa') mapa(); else nuevoNivel(G.n); });
+    v.querySelector('.sb-mus').classList.toggle('off', !musOn); { const so = v.querySelector('.sb-son'); so.classList.toggle('off', !sonOn); so.textContent = sonOn ? '🔊' : '🔇'; }
+    v.querySelector('.sb-acc').addEventListener('click', ev => { const x = ev.target.closest('button'); if (!x) return; vibrar(); if (x.dataset.x === 'son') { sonOn = !sonOn; try { localStorage.setItem('s80_sb_son', sonOn ? '1' : '0'); } catch (e) {} x.classList.toggle('off', !sonOn); x.textContent = sonOn ? '🔊' : '🔇'; if (sonOn) sfx('pop'); return; }
+      if (x.dataset.x === 'mus') { musOn = !musOn; try { localStorage.setItem('s80_sb_mus', musOn ? '1' : '0'); } catch (e) {} musica(musOn); x.classList.toggle('off', !musOn); return; } if (x.dataset.x === 'reglas') return reglas(); if (anim) return; v.querySelectorAll('.sb-tab .sb-fin').forEach(f => f.remove()); if (x.dataset.x === 'mapa') mapa(); else nuevoNivel(G.n); });
     let p0 = null;
     const casilla = e => { const b = cv.getBoundingClientRect(), s = b.width / N; return [Math.floor((e.clientY - b.top) / s), Math.floor((e.clientX - b.left) / s)]; };
     cv.addEventListener('pointerdown', e => { if (anim || G.fin) return; e.preventDefault(); const k = casilla(e); if (!dentro(k[0], k[1])) return; cv.setPointerCapture(e.pointerId); quieto = performance.now(); pista = null;
@@ -5069,9 +5076,42 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (on) { if (ctxSB && ctxSB.state === 'suspended') ctxSB.resume(); const p = pistaSB.play(); if (p && p.catch) p.catch(() => {}); } else pistaSB.pause();
   }
   document.addEventListener('visibilitychange', () => { if (!pistaSB) return; if (document.hidden) pistaSB.pause(); else if (musOn && vista && vista.isConnected) musica(true); });
+  // efectos de sonido (hechos aquí con el sintetizador del teléfono): cada figura especial suena distinto
+  let sonOn = true; try { sonOn = localStorage.getItem('s80_sb_son') !== '0'; } catch (e) {}
+  let ctxE = null, salE = null, ruidoE = null; const ultE = {};
+  function actE() {
+    if (!ctxE) { try { ctxE = ctxSB || new (window.AudioContext || window.webkitAudioContext)(); salE = ctxE.createGain(); salE.gain.value = 0.42; salE.connect(ctxE.destination); const n = ctxE.sampleRate; ruidoE = ctxE.createBuffer(1, n, n); const d = ruidoE.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; } catch (e) { ctxE = null; } }
+    if (ctxE && ctxE.state === 'suspended') ctxE.resume(); return ctxE;
+  }
+  const osc = (tipo, f0, f1, t, dur, vol, at = 0.004) => { const o = ctxE.createOscillator(), g = ctxE.createGain(); o.type = tipo; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(salE); o.start(t); o.stop(t + dur + 0.03); };
+  const sopl = (t, dur, vol, tipo, f0, f1 = f0, q = 1, at = 0.004) => { const s = ctxE.createBufferSource(), f = ctxE.createBiquadFilter(), g = ctxE.createGain(); s.buffer = ruidoE; f.type = tipo; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(salE); s.start(t, Math.random() * 0.4); s.stop(t + dur + 0.03); };
+  function sfx(k, extra = 0) {
+    if (!sonOn || !actE()) return; const t = ctxE.currentTime; if (ultE[k] && t - ultE[k] < 0.05) return; ultE[k] = t;
+    if (k === 'pop') { const f = 520 * Math.pow(1.12, Math.min(8, extra)); osc('sine', f, f * 1.8, t, 0.12, 0.35); osc('triangle', f * 2, f * 2.6, t + 0.02, 0.08, 0.12); sopl(t, 0.05, 0.12, 'highpass', 3000); }
+    else if (k === 'cohete') {   // misil: silbido que sube, motor y estallido al final
+      sopl(t, 0.55, 0.5, 'bandpass', 500, 4200, 2.5, 0.03); osc('sawtooth', 140, 520, t, 0.5, 0.12, 0.03); osc('square', 900, 2400, t, 0.4, 0.04, 0.02);
+      sopl(t + 0.45, 0.4, 0.55, 'lowpass', 1200, 200, 0.8); osc('sine', 110, 45, t + 0.45, 0.4, 0.5); }
+    else if (k === 'rayo') {   // rayo: chasquidos eléctricos, zumbido y trueno
+      for (let i = 0; i < 6; i++) sopl(t + i * 0.035 + Math.random() * 0.02, 0.04, 0.45, 'highpass', 4000 + Math.random() * 3000, 4000, 0.7, 0.001);
+      osc('square', 1800, 90, t, 0.28, 0.12, 0.002); osc('sawtooth', 120, 60, t + 0.05, 0.3, 0.1);
+      sopl(t + 0.12, 0.9, 0.5, 'lowpass', 600, 90, 0.7, 0.08); }
+    else if (k === 'barril') {   // barril explosivo: golpe grave y estruendo
+      osc('sine', 95, 35, t, 0.55, 0.75, 0.003); sopl(t, 0.6, 0.7, 'lowpass', 2500, 120, 0.7, 0.003); sopl(t + 0.02, 0.18, 0.3, 'bandpass', 1500, 600, 1.2); }
+    else if (k === 'bomba') {   // rueda: explosión grande con barrido brillante
+      osc('sine', 80, 30, t, 0.8, 0.8, 0.003); sopl(t, 0.9, 0.7, 'lowpass', 3000, 100, 0.6, 0.003); [0, 1, 2, 3, 4, 5].forEach(i => osc('triangle', 900 + i * 260, 1200 + i * 300, t + 0.15 + i * 0.05, 0.25, 0.08)); }
+    else if (k === 'estrella') {   // estrella mágica: campanitas que suben y destello
+      [784, 988, 1175, 1568, 1976].forEach((f, i) => { osc('sine', f, f, t + i * 0.06, 0.45, 0.22, 0.003); osc('sine', f * 2.01, f * 2.01, t + i * 0.06, 0.25, 0.06, 0.003); }); sopl(t, 0.7, 0.15, 'highpass', 6000, 9000, 0.5, 0.05); }
+    else if (k === 'hielo') { [2400, 3100, 3700].forEach((f, i) => osc('sine', f, f * 0.98, t + i * 0.03, 0.18, 0.12)); sopl(t, 0.12, 0.25, 'highpass', 5000); }
+    else if (k === 'caja') { sopl(t, 0.12, 0.5, 'bandpass', 700, 400, 2); osc('triangle', 220, 140, t, 0.1, 0.25); }
+    else if (k === 'cadena') { [1250, 1680].forEach((f, i) => osc('square', f, f, t + i * 0.05, 0.12, 0.06)); sopl(t, 0.1, 0.2, 'bandpass', 3000, 3000, 4); }
+    else if (k === 'nace') { osc('triangle', 440, 1320, t, 0.22, 0.2); osc('sine', 880, 1760, t + 0.05, 0.2, 0.1); }
+    else if (k === 'no') { osc('sine', 220, 160, t, 0.15, 0.18); }
+    else if (k === 'gana') { [523, 659, 784, 1047, 1319].forEach((f, i) => osc('triangle', f, f, t + i * 0.11, 0.5, 0.2)); }
+    else if (k === 'pierde') { [392, 330, 262].forEach((f, i) => osc('triangle', f, f * 0.97, t + i * 0.2, 0.45, 0.18)); }
+  }
   function abrirSB() {
     const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
-    musica(musOn);
+    musica(musOn); actE();
     document.body.classList.add('jugando', 'sbj'); colorBarra('#9DBBD0');   // la barra de la hora del color del cielo del jardín
     vista = construir(); abrirSub('juegos', base, vista);
     anim = false; sel = null; pista = null; chispas = []; texto = []; efectos = []; G = null;
