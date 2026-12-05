@@ -250,10 +250,9 @@
     try { iniciar3D(); } catch (e) { caja.innerHTML = '<div class="bil-error">Este teléfono no puede mostrar el billar en 3D.</div>'; return; }
     enlazar();
     menu();
-    if (!opciones.unir) {   // entrada con paneo (se salta tocando la pantalla)
+    if (!opciones.unir) {   // entrada con paneo
       intro = { t: 0, t0: null }; $('.bil-menu').hidden = true;
-      const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'bil-saltar'; sb.textContent = 'Saltar ›'; vista.append(sb);
-      sb.addEventListener('click', terminarIntro); cajaCanvas.addEventListener('pointerdown', terminarIntro, { once: true });
+      cajaCanvas.addEventListener('pointerdown', terminarIntro, { once: true });   // tocar la pantalla lo adelanta
     }
     if (opciones.unir) setTimeout(() => unirSala(opciones.unir), 300);
     cancelAnimationFrame(bucle); reloj = performance.now(); bucle = requestAnimationFrame(cuadro);
@@ -574,20 +573,19 @@
     return [P, new THREE.Vector3(vertical ? 0.06 : 0, -0.05, vertical ? 0 : -0.04)];
   }
   let intro = null;
-  function introCam(dt) {
-    if (intro.t0 == null) intro.t0 = performance.now();   // empieza a contar con el primer cuadro ya dibujado
-    intro.t = (performance.now() - intro.t0) / 1000;   // reloj real: dura lo mismo en cualquier teléfono
-    const anu = new THREE.Vector3(4.44, 0.72, 0), mem = new THREE.Vector3(4.46, 0.72, 1.45), [pa, tA] = aerea();
-    const K = [   // tiempo, posición de la cámara, a dónde mira
-      [0, new THREE.Vector3(2.9, 0.8, -0.9), anu], [2.2, new THREE.Vector3(3.15, 0.78, -0.2), anu],
-      [4.0, new THREE.Vector3(3.2, 0.78, 1.2), mem], [6.2, new THREE.Vector3(3.35, 0.76, 1.42), mem],
-      [9.0, pa, tA]];
-    const t = Math.min(intro.t, K[K.length - 1][0]); let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
-    const a = K[i], b = K[i + 1], u = (t - a[0]) / (b[0] - a[0]), e = u * u * (3 - 2 * u);
-    if (intro.t >= K[K.length - 1][0]) terminarIntro();
-    return [a[1].clone().lerp(b[1], e), a[2].clone().lerp(b[2], e)];
+  function introCam(dt) {   // un solo movimiento continuo (curva suave) por el anuncio, el cuadro y hasta la vista aérea
+    intro.t0 = intro.t0 || 1; intro.t += Math.min(dt, 0.034);   // si un cuadro tarda (al cargar), el paseo no se brinca partes
+    if (!intro.curva) {
+      const anu = new THREE.Vector3(4.44, 0.72, 0), mem = new THREE.Vector3(4.46, 0.72, 1.45), [pa, tA] = aerea();
+      intro.curva = new THREE.CatmullRomCurve3([new THREE.Vector3(2.7, 0.85, -1.1), new THREE.Vector3(3.1, 0.8, -0.25), new THREE.Vector3(3.2, 0.78, 0.7), new THREE.Vector3(3.3, 0.8, 1.4), new THREE.Vector3(2.2, 1.6, 0.9), pa], false, 'centripetal');
+      intro.mira = new THREE.CatmullRomCurve3([anu, anu.clone(), new THREE.Vector3(4.45, 0.72, 0.8), mem, new THREE.Vector3(1.2, 0, 0.3), tA], false, 'centripetal');
+    }
+    const DUR = 10, x = Math.min(1, intro.t / DUR), e = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // arranca y llega despacio
+    const r = [intro.curva.getPointAt(e), intro.mira.getPointAt(e)];
+    if (x >= 1) terminarIntro();
+    return r;
   }
-  function terminarIntro() { if (!intro) return; intro = null; const m = $('.bil-menu'); if (m && modo === 'menu') m.hidden = false; const s = $('.bil-saltar'); if (s) s.remove(); }
+  function terminarIntro() { if (!intro) return; intro = null; const m = $('.bil-menu'); if (m && modo === 'menu') m.hidden = false; }
   function camara(dt) {
     const c = S && bolaN(S, 0), asp = cam.aspect, k = 1 - Math.pow(0.0015, dt);
     let P, T, up = new THREE.Vector3(0, 1, 0);
@@ -1000,5 +998,5 @@
     });
   }
 
-  window.S80Billar = { abrir, _estado: () => ({ modo, S, malla, esc }), _ang: v => { if (v != null) ang = v; return ang; } };
+  window.S80Billar = { abrir, _estado: () => ({ modo, S, malla, esc, intro }), _ang: v => { if (v != null) ang = v; return ang; } };
 })();
