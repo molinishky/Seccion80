@@ -280,7 +280,7 @@
         <img src="billar_logo.webp" alt="Bola 8" class="bil-logo">
         <div class="bil-botones">
           <button type="button" class="bil-grande bil-continuar" hidden>Continuar partida</button>
-          <button type="button" class="bil-grande" data-m="solo">Jugar solo · contra la máquina</button>
+          <button type="button" class="bil-grande" data-m="solo">Solitario · Single player</button>
           <div class="bil-fila"><button type="button" class="bil-grande b2" data-m="crear">En línea · Invitar a un compañero</button><button type="button" class="bil-grande b2" data-m="unir">En línea · Mis invitaciones</button></div>
           <div class="bil-aviso-inv" hidden></div>
         </div>
