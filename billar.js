@@ -18,8 +18,8 @@
     { id: 'ebano', nombre: 'Ébano y oro', vara: '#C9A36E', mango: '#121212', anillo: '#D9A520', puno: '#2A2A2A' },
     { id: 'carbono', nombre: 'Carbono rojo', vara: '#3A3D42', mango: '#B3121F', anillo: '#C9CCD1', puno: '#111111' }];
   const MESAS = [
-    { id: 'verde', nombre: 'Verde clásico', pano: '#1E7C3C', madera: '#5B3216', piso: '#120c08' },
     { id: 'azul', nombre: 'Azul torneo', pano: '#1F5FA6', madera: '#1B1B1F', piso: '#0d1016' },
+    { id: 'verde', nombre: 'Verde clásico', pano: '#1E7C3C', madera: '#5B3216', piso: '#120c08' },
     { id: 'vino', nombre: 'Vino', pano: '#7A1F2E', madera: '#A0703C', piso: '#140a08' }];
   const esLisa = n => n >= 1 && n <= 7, esRayada = n => n >= 9 && n <= 15;
   const deGrupo = (n, g) => g === 'lisas' ? esLisa(n) : g === 'rayadas' ? esRayada(n) : false;
@@ -242,7 +242,8 @@
   function abrir(caja, opts) {
     opciones = opts || {}; Red.api = opciones.api || null; camPos.p = null; S = null; online = null;
     vista = caja; THREE = window.THREE;
-    cfg = Object.assign({ n1: opciones.nombre || 'Jugador 1', n2: 'Jugador 2', taco: 'clasico', mesa: 'verde', son: true, mus: true, gan: 0, jug: 0 }, leer().cfg || {});
+    cfg = Object.assign({ n1: opciones.nombre || 'Jugador 1', n2: 'Jugador 2', taco: 'clasico', mesa: 'azul', son: true, mus: true, gan: 0, jug: 0 }, leer().cfg || {});
+    if (!cfg.azul) { cfg.azul = 1; cfg.mesa = 'azul'; }   // la mesa azul es la predeterminada (una vez, también para quien ya tenía otra)
     Audio.son = cfg.son;
     caja.innerHTML = plantilla();
     cajaCanvas = $('.bil-lienzo');
@@ -452,7 +453,7 @@
     const tap = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.1), new THREE.MeshStandardMaterial({ color: '#1b1612', roughness: 1 })); tap.rotation.x = -Math.PI / 2; tap.position.y = PISO + 0.004; tap.receiveShadow = true; esc.add(tap);
   }
   function construirMesa() {
-    if (mesaG) { esc.remove(mesaG); mesaG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+    if (mesaG) { esc.remove(mesaG); mesaG.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); }   // el marco usa dos materiales
     const M = MESAS.find(m => m.id === cfg.mesa) || MESAS[0];
     mesaG = new THREE.Group(); esc.add(mesaG);
     malla.piso && malla.piso.material.color.set(M.piso).convertSRGBToLinear();
@@ -488,7 +489,7 @@
     corregirColores(mesaG);
   }
   function construirTaco() {
-    if (taco) { esc.remove(taco); taco.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    if (taco) { esc.remove(taco); taco.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); }); }
     const T = TACOS.find(t => t.id === cfg.taco) || TACOS[0], LT = 1.47;
     taco = new THREE.Group(); const cuerpo = new THREE.Group(); taco.add(cuerpo); taco.cuerpo = cuerpo;
     const parte = (r0, r1, largo, desde, color, rough = 0.4, metal = 0) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, largo, 24), new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal })); m.rotation.z = Math.PI / 2; m.position.x = -(desde + largo / 2); m.castShadow = true; cuerpo.add(m); };
