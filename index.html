@@ -788,6 +788,7 @@ body.jugando .est .sdk-cab{margin-top:8px}
 .sb::before{display:none;content:"";position:absolute;left:-10%;right:-10%;top:4%;height:70px;background:radial-gradient(40px 18px at 20% 50%,#fff 98%,transparent),radial-gradient(55px 22px at 30% 40%,#fff 98%,transparent),radial-gradient(45px 18px at 75% 55%,#fff 98%,transparent),radial-gradient(60px 24px at 85% 40%,#fff 98%,transparent);opacity:.75;pointer-events:none}
 .sb>*{position:relative}
 .sb-cab{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.sb-acc .sb-mus.off{opacity:.45;text-decoration:line-through}
 .sb-cab .sdk-salir{background:rgba(255,255,255,.75);border-radius:50%;width:38px;height:38px;display:grid;place-items:center;color:#5B1E8C;border:0}
 .sb-logo{flex:1;min-width:0;height:62px;object-fit:contain;object-position:center;filter:drop-shadow(0 3px 4px rgba(60,10,90,.35))}
 @keyframes sbPay{0%,100%{transform:rotate(-1.5deg) translateY(0)}50%{transform:rotate(1.5deg) translateY(-4px)}}
@@ -4355,7 +4356,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261205110434';
+const APP_VERSION = '20261205155158';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5016,7 +5017,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const v = el('div', 'pad sdk sb');
     v.innerHTML = `<img class="sb-princesa" src="sb_pay_v.webp" alt="" aria-hidden="true"><div class="sb-cab"><button type="button" class="sdk-salir" aria-label="Salir de Rintin Blast"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
         <img class="sb-logo" src="rb_logo.webp" alt="Rintin Blast">
-        <div class="sb-acc"><button type="button" data-x="mapa" aria-label="Niveles">☰</button><button type="button" data-x="reglas" aria-label="Reglas">?</button><button type="button" data-x="otra" aria-label="Reiniciar el nivel">↻</button></div></div>
+        <div class="sb-acc"><button type="button" data-x="mus" class="sb-mus" aria-label="Música">♪</button><button type="button" data-x="mapa" aria-label="Niveles">☰</button><button type="button" data-x="reglas" aria-label="Reglas">?</button><button type="button" data-x="otra" aria-label="Reiniciar el nivel">↻</button></div></div>
       <div class="sb-datos">
         <div class="sb-dato"><span>Nivel</span><b class="sb-niv">1</b></div>
         <div class="sb-dato"><span>Movimientos</span><b class="sb-mov">0</b></div>
@@ -5027,7 +5028,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       <p class="sb-lema">¡Combina, explota y disfruta!</p>`;
     cv = v.querySelector('.sb-cv'); cx = cv.getContext('2d');
     v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('juegos'); });
-    v.querySelector('.sb-acc').addEventListener('click', ev => { const x = ev.target.closest('button'); if (!x) return; vibrar(); if (x.dataset.x === 'reglas') return reglas(); if (anim) return; v.querySelectorAll('.sb-tab .sb-fin').forEach(f => f.remove()); if (x.dataset.x === 'mapa') mapa(); else nuevoNivel(G.n); });
+    v.querySelector('.sb-mus').classList.toggle('off', !musOn);
+    v.querySelector('.sb-acc').addEventListener('click', ev => { const x = ev.target.closest('button'); if (!x) return; vibrar(); if (x.dataset.x === 'mus') { musOn = !musOn; try { localStorage.setItem('s80_sb_mus', musOn ? '1' : '0'); } catch (e) {} musica(musOn); x.classList.toggle('off', !musOn); return; } if (x.dataset.x === 'reglas') return reglas(); if (anim) return; v.querySelectorAll('.sb-tab .sb-fin').forEach(f => f.remove()); if (x.dataset.x === 'mapa') mapa(); else nuevoNivel(G.n); });
     let p0 = null;
     const casilla = e => { const b = cv.getBoundingClientRect(), s = b.width / N; return [Math.floor((e.clientY - b.top) / s), Math.floor((e.clientX - b.left) / s)]; };
     cv.addEventListener('pointerdown', e => { if (anim || G.fin) return; e.preventDefault(); const k = casilla(e); if (!dentro(k[0], k[1])) return; cv.setPointerCapture(e.pointerId); quieto = performance.now(); pista = null;
@@ -5058,9 +5060,18 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const r = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * r;
     tab.style.minHeight = Math.max(S * N, libre) + 'px';
   }
-  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); colorBarra(null); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
+  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); colorBarra(null); if (pistaSB) pistaSB.pause(); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
+  // música de fondo de Rintin Blast: suave (volumen bajo por el mezclador, también en iPhone) y en bucle; ♪ la apaga
+  let pistaSB = null, ctxSB = null, musOn = true; try { musOn = localStorage.getItem('s80_sb_mus') !== '0'; } catch (e) {}
+  function musica(on) {
+    if (!pistaSB) { pistaSB = new Audio('rintin_musica.mp3'); pistaSB.loop = true; pistaSB.setAttribute('playsinline', '');
+      try { ctxSB = new (window.AudioContext || window.webkitAudioContext)(); const g = ctxSB.createGain(); g.gain.value = 0.2; ctxSB.createMediaElementSource(pistaSB).connect(g); g.connect(ctxSB.destination); } catch (e) { pistaSB.volume = 0.2; } }
+    if (on) { if (ctxSB && ctxSB.state === 'suspended') ctxSB.resume(); const p = pistaSB.play(); if (p && p.catch) p.catch(() => {}); } else pistaSB.pause();
+  }
+  document.addEventListener('visibilitychange', () => { if (!pistaSB) return; if (document.hidden) pistaSB.pause(); else if (musOn && vista && vista.isConnected) musica(true); });
   function abrirSB() {
     const base = $('#juegos-caja > .pad'); if (!base || SUB.juegos) return;
+    musica(musOn);
     document.body.classList.add('jugando', 'sbj'); colorBarra('#9DBBD0');   // la barra de la hora del color del cielo del jardín
     vista = construir(); abrirSub('juegos', base, vista);
     anim = false; sel = null; pista = null; chispas = []; texto = []; efectos = []; G = null;

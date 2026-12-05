@@ -204,27 +204,15 @@
       else if (k === 'gana') { [523, 659, 784, 1046].forEach((f, i) => tono(f, t + i * 0.12, 0.5, 0.18, 'triangle')); }
       else if (k === 'falta') { tono(220, t, 0.25, 0.18, 'square'); tono(165, t + 0.18, 0.3, 0.16, 'square'); }
     }
-    // música: lounge tranquilo (acordes de piano eléctrico, bajo caminante y escobillas), original y en bucle
-    const ACORDES = [[50, 53, 57, 60], [43, 47, 50, 53], [48, 52, 55, 59], [45, 49, 52, 55], [41, 45, 48, 52], [40, 44, 47, 50], [45, 48, 52, 55], [43, 47, 50, 53]];
-    const BAJO = [[38, 41, 45, 48], [31, 35, 38, 41], [36, 40, 43, 47], [33, 37, 40, 43], [29, 33, 36, 40], [28, 32, 35, 38], [33, 36, 40, 43], [31, 35, 38, 43]];
-    const hz = m => 440 * Math.pow(2, (m - 69) / 12), NEGRA = 60 / 88;
-    function programar() {
-      if (!ctx) return;
-      while (sig < ctx.currentTime + 0.6) {
-        const comp = Math.floor(paso / 4) % ACORDES.length, tiempo = paso % 4, t = sig;
-        if (tiempo === 0 || tiempo === 2.5) ACORDES[comp].forEach(m => { tono(hz(m + 12), t, NEGRA * 1.8, 0.035, 'triangle', musG, 0.02); tono(hz(m + 12) * 1.003, t, NEGRA * 1.6, 0.02, 'sine', musG, 0.02); });
-        if (tiempo === 2 && Math.random() < .6) ACORDES[comp].slice(1).forEach(m => tono(hz(m + 12), t + NEGRA * 0.5, NEGRA, 0.022, 'triangle', musG, 0.015));
-        tono(hz(BAJO[comp][tiempo]), t, NEGRA * 0.9, 0.11, 'sine', musG, 0.01);
-        sopla(t, 0.09, tiempo % 2 ? 0.05 : 0.025, 7000, 0.6, 'highpass', musG);
-        if (tiempo % 2) sopla(t + NEGRA * 0.66, 0.06, 0.025, 7000, 0.6, 'highpass', musG);
-        sig += NEGRA; paso++;
-      }
-    }
+    // música de fondo de Bola 8 (bola8_musica.mp3), suave y en bucle; pasa por el mezclador para que el volumen bajo también se respete en iPhone
+    let pista = null, fuente = null;
     function musica(on) {
       if (!act()) return;
-      if (on && !prog) { sig = ctx.currentTime + 0.1; prog = setInterval(programar, 200); programar(); musG.gain.setTargetAtTime(0.9, ctx.currentTime, 0.5); }
-      if (!on && prog) { clearInterval(prog); prog = null; musG.gain.setTargetAtTime(0, ctx.currentTime, 0.15); }
+      if (!pista) { pista = new window.Audio('bola8_musica.mp3'); pista.loop = true; pista.preload = 'auto'; pista.setAttribute('playsinline', ''); try { fuente = ctx.createMediaElementSource(pista); fuente.connect(musG); } catch (e) { pista.volume = 0.2; } }
+      if (on) { musG.gain.cancelScheduledValues(ctx.currentTime); musG.gain.setTargetAtTime(0.22, ctx.currentTime, 0.6); const p = pista.play(); if (p && p.catch) p.catch(() => {}); prog = 1; }
+      else if (prog) { prog = null; musG.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => { if (!prog && pista) pista.pause(); }, 700); }
     }
+    document.addEventListener('visibilitychange', () => { if (!pista) return; if (document.hidden) pista.pause(); else if (prog) { const p = pista.play(); if (p && p.catch) p.catch(() => {}); } });
     return { act, efecto, musica, son: true };
   })();
 
@@ -251,6 +239,7 @@
     try { iniciar3D(); } catch (e) { caja.innerHTML = '<div class="bil-error">Este teléfono no puede mostrar el billar en 3D.</div>'; return; }
     enlazar();
     menu();
+    if (cfg.mus) { Audio.act(); Audio.musica(true); vista.addEventListener('pointerdown', () => { if (cfg.mus) Audio.musica(true); }, { once: true }); }   // la música empieza con la entrada (o al primer toque)
     if (!opciones.unir) {   // entrada con paneo
       intro = { t: 0, t0: null }; $('.bil-menu').hidden = true;
       cajaCanvas.addEventListener('pointerdown', terminarIntro, { once: true });   // tocar la pantalla lo adelanta
