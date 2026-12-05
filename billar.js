@@ -280,8 +280,8 @@
           <div class="bil-aviso-inv" hidden></div>
         </div>
         <label class="bil-campo">Tu nombre<input type="text" maxlength="14" class="bil-n1"></label>
-        <div class="bil-elige"><span>Taco</span><div class="bil-ops">${sw(TACOS, 'taco', 'taco')}</div></div>
-        <div class="bil-elige"><span>Mesa</span><div class="bil-ops">${sw(MESAS, 'mesa', 'mesa')}</div></div>
+        <div class="bil-elige bil-el-t"><span>Taco</span><div class="bil-ops">${sw(TACOS, 'taco', 'taco')}</div></div>
+        <div class="bil-elige bil-el-m"><span>Mesa</span><div class="bil-ops">${sw(MESAS, 'mesa', 'mesa')}</div></div>
         <div class="bil-fila bil-sonidos"><button type="button" class="bil-tog" data-t="son"></button><button type="button" class="bil-tog" data-t="mus"></button><button type="button" class="bil-tog bil-ver-reglas">Reglas</button></div>
         <p class="bil-rec"></p>
       </div>
@@ -305,7 +305,7 @@
       <div class="bil-fila bil-sonidos"><button type="button" class="bil-tog" data-t="son"></button><button type="button" class="bil-tog" data-t="mus"></button></div>
       <button type="button" class="bil-grande gris" data-p="menu">Dejar la partida (menú)</button>
       <button type="button" class="bil-grande gris" data-p="salir">Salir del billar</button></div></div></div>
-    <div class="bil-capa bil-spin" hidden><div class="bil-panel chico"><h3>Efecto</h3><p class="bil-ayuda">Toca dónde le pega el taco a la blanca: arriba corre, abajo regresa, a los lados abre en la banda.</p><div class="bil-bola-grande"><i></i></div><div class="bil-fila"><button type="button" class="bil-grande b2 gris" data-s="centro">Al centro</button><button type="button" class="bil-grande b2" data-s="listo">Listo</button></div></div></div>
+    <div class="bil-capa bil-spin" hidden><div class="bil-panel chico"><h3>Efecto</h3><p class="bil-ayuda">Toca dónde le pega el taco a la blanca: arriba corre, abajo regresa, a los lados abre en la banda.</p><div class="bil-bola-grande"><i></i><div class="bil-lupa" hidden><div class="bil-lupa-in"><i></i></div><b></b></div></div><div class="bil-fila"><button type="button" class="bil-grande b2 gris" data-s="centro">Al centro</button><button type="button" class="bil-grande b2" data-s="listo">Listo</button></div></div></div>
     <div class="bil-capa bil-fin" hidden><div class="bil-panel chico"><img src="billar_logo.webp" alt="" class="bil-logo chico"><h3 class="bil-fin-t"></h3><p class="bil-fin-m"></p><div class="bil-botones"><button type="button" class="bil-grande" data-f="otra">Revancha</button><button type="button" class="bil-grande gris" data-f="menu">Menú</button></div></div></div>`;
   }
 
@@ -349,10 +349,12 @@
     return t;
   }
   function texMadera(color) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
-    g.fillStyle = color; g.fillRect(0, 0, 512, 128);
-    for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${0.04 + Math.random() * 0.08})`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); const y = Math.random() * 128; g.moveTo(0, y); for (let x = 0; x <= 512; x += 32) g.lineTo(x, y + Math.sin(x / 60 + i) * 4 + (Math.random() - .5) * 2); g.stroke(); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 1); t.encoding = THREE.sRGBEncoding; return t;
+    // veta de madera: líneas finas y largas a lo largo, sin manchas
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = color; g.fillRect(0, 0, 1024, 256);
+    for (let y = 0; y < 256; y++) { const v = Math.sin(y * 0.21) * 0.5 + Math.sin(y * 0.047 + 1.3) * 0.35 + (Math.random() - .5) * 0.5; g.fillStyle = v > 0 ? `rgba(255,236,210,${Math.min(0.06, v * 0.05)})` : `rgba(0,0,0,${Math.min(0.14, -v * 0.1)})`; g.fillRect(0, y, 1024, 1); }
+    for (let i = 0; i < 40; i++) { const y = Math.random() * 256; g.strokeStyle = `rgba(0,0,0,${0.05 + Math.random() * 0.07})`; g.lineWidth = 0.6 + Math.random(); g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= 1024; x += 64) g.lineTo(x, y + Math.sin(x / 180 + i) * 2.5); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.7, 2.5); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
   }
 
   /* ---------- escena ---------- */
@@ -377,12 +379,14 @@
     construirTaco();
     // guía de tiro
     guia = new THREE.Group();
-    const lm = new THREE.LineDashedMaterial({ color: '#ffffff', dashSize: 0.025, gapSize: 0.015, transparent: true, opacity: 0.85 });
-    guia.linea = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), lm);
-    guia.obj = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: '#ffe680', transparent: true, opacity: 0.9 }));
-    guia.blan = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]), new THREE.LineBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: 0.6 }));
-    guia.fant = new THREE.Mesh(new THREE.RingGeometry(R * 0.9, R, 32), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, side: THREE.DoubleSide })); guia.fant.rotation.x = -Math.PI / 2;
-    guia.add(guia.linea, guia.obj, guia.blan, guia.fant); esc.add(guia);
+    // guía gruesa (cintas planas sobre el paño, con sombra oscura para que se vea en cualquier color de mesa)
+    const cinta = (color, op, ancho, map) => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, map: map || null, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); m.ancho = ancho; m.renderOrder = 3; return m; };
+    const cd = document.createElement('canvas'); cd.width = 64; cd.height = 4; const gd = cd.getContext('2d'); gd.fillStyle = '#fff'; gd.fillRect(0, 0, 40, 4);
+    const raya = new THREE.CanvasTexture(cd); raya.wrapS = THREE.RepeatWrapping;
+    guia.sombra = cinta('#000000', 0.45, 0.012); guia.linea = cinta('#ffffff', 0.95, 0.006, raya); guia.linea.raya = raya;
+    guia.obj = cinta('#ffe14a', 0.95, 0.008); guia.blan = cinta('#7fd0ff', 0.85, 0.006);
+    guia.fant = new THREE.Mesh(new THREE.RingGeometry(R * 0.78, R * 1.02, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); guia.fant.rotation.x = -Math.PI / 2; guia.fant.renderOrder = 4;
+    guia.add(guia.sombra, guia.linea, guia.obj, guia.blan, guia.fant); esc.add(guia);
     // aros de las buchacas (para pedir la 8)
     BUCH.forEach((p, k) => { const a = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.068, 32), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthTest: false })); a.rotation.x = -Math.PI / 2; a.position.copy(v3(p[0], p[1], 0.05)); a.renderOrder = 5; a.visible = false; esc.add(a); aros.push(a); });
     corregirColores(esc);
@@ -408,6 +412,8 @@
     const im = new Image(); im.onload = () => { pinta(im); t.needsUpdate = true; }; im.src = 'billar_logo.webp';
     return t;
   }
+  let memTex = null;
+  function texMemoria() { if (!memTex) { memTex = new THREE.TextureLoader().load('billar_memorial.webp'); memTex.encoding = THREE.sRGBEncoding; memTex.anisotropy = 8; } return memTex; }
   function construirSalon() {
     const AN = 9, FO = 7, AL = 3.4, PISO = -0.78;
     const pared = new THREE.MeshStandardMaterial({ map: texPared(), roughness: 0.85 }); pared.map.repeat.set(4, 1);
@@ -420,6 +426,25 @@
       const cara = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.14), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); cara.position.z = 0.032;
       an.add(marco, cara); an.position.set(x, PISO + 1.5, z); an.rotation.y = r; an.translateZ(0.06); esc.add(an);
       const luz = new THREE.PointLight('#ffcf70', 1.4, 4.5, 2); luz.position.copy(an.position); luz.rotation.y = r; luz.translateZ(0.45); esc.add(luz);
+      // cuadro en memoria de José Luis Molina García (la imagen tal cual), a un lado del anuncio en cada pared
+      const cu = new THREE.Group(), fondo = new THREE.Mesh(new THREE.BoxGeometry(0.84, 1.25, 0.04), new THREE.MeshStandardMaterial({ color: '#1a0f08', roughness: 0.6 }));
+      // la imagen recibe la luz real de una lámpara de cuadro: más luz arriba y se va apagando hacia abajo
+      const foto = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.203), new THREE.MeshStandardMaterial({ map: texMemoria(), roughness: 0.6, metalness: 0, emissive: '#ffffff', emissiveMap: texMemoria(), emissiveIntensity: 0.18 })); foto.position.z = 0.022;
+      cu.add(fondo, foto);
+      // lámpara de latón sobre el cuadro: brazo, cuerpo y la luz cálida que sale por abajo
+      const laton = new THREE.MeshStandardMaterial({ color: '#b8893a', metalness: 0.85, roughness: 0.3 });
+      const brazo = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 10), laton); brazo.rotation.x = Math.PI / 2; brazo.position.set(0, 0.68, 0.08);
+      const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.42, 20), laton); cuerpo.rotation.z = Math.PI / 2; cuerpo.position.set(0, 0.68, 0.16);
+      const foco = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.018), new THREE.MeshBasicMaterial({ color: '#fff3d0', toneMapped: false })); foco.rotation.x = Math.PI / 2; foco.position.set(0, 0.649, 0.16);
+      cu.add(brazo, cuerpo, foco);
+      cu.position.set(x, PISO + 1.5, z); cu.rotation.y = r; cu.translateX(w > 8 ? -1.6 : 1.45); cu.translateZ(0.04); esc.add(cu); cu.updateMatrixWorld(true);
+      // resplandor cálido en la pared alrededor de la lámpara (como la luz que rebota)
+      const cr = document.createElement('canvas'); cr.width = cr.height = 256; const gr2 = cr.getContext('2d'), rg = gr2.createRadialGradient(128, 70, 4, 128, 110, 140);
+      rg.addColorStop(0, 'rgba(255,214,150,0.95)'); rg.addColorStop(0.35, 'rgba(255,190,110,0.45)'); rg.addColorStop(1, 'rgba(255,170,90,0)'); gr2.fillStyle = rg; gr2.fillRect(0, 0, 256, 256);
+      const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cr), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 }));
+      halo.position.set(0, 0.25, -0.015); cu.add(halo);
+      const lc = new THREE.SpotLight('#ffd9a0', 7, 2.6, 0.7, 0.75, 2);
+      lc.position.copy(new THREE.Vector3(0, 0.64, 0.26).applyMatrix4(cu.matrixWorld)); lc.target.position.copy(new THREE.Vector3(0, -0.25, 0).applyMatrix4(cu.matrixWorld)); esc.add(lc, lc.target);
     });
     const techo = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#15100c', roughness: 1 })); techo.rotation.x = Math.PI / 2; techo.position.y = PISO + AL; esc.add(techo);
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.position.y = PISO; piso.receiveShadow = true; esc.add(piso); malla.piso = piso;
@@ -444,7 +469,8 @@
     const ex = HL + D, ey = HW + D, A = 0.13;
     const sh = new THREE.Shape(); sh.moveTo(-ex - A, -ey - A); sh.lineTo(ex + A, -ey - A); sh.lineTo(ex + A, ey + A); sh.lineTo(-ex - A, ey + A); sh.closePath();
     const hueco = new THREE.Path(); hueco.moveTo(-ex, -ey); hueco.lineTo(-ex, ey); hueco.lineTo(ex, ey); hueco.lineTo(ex, -ey); hueco.closePath(); sh.holes.push(hueco);
-    const marco = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 3 }), madera);
+    const costado = new THREE.MeshStandardMaterial({ color: new THREE.Color(M.madera).multiplyScalar(0.8), roughness: 0.5 });
+    const marco = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 3 }), [madera, costado]);   // arriba con veta, los costados lisos
     marco.rotation.x = -Math.PI / 2; marco.castShadow = true; marco.receiveShadow = true; mesaG.add(marco);
     const nacar = new THREE.MeshStandardMaterial({ color: '#EDE6D6', roughness: 0.3, metalness: 0.2 });
     for (let i = 1; i < 8; i++) { if (i === 4) continue; const x = -HL + i * L / 8; [ey + A / 2, -ey - A / 2].forEach(y => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 4), nacar); d.position.copy(v3(x, y, 0.062)); mesaG.add(d); }); }
@@ -480,9 +506,10 @@
   function corregirColores(raiz) {
     raiz.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.__lin) return; m.__lin = true; if (m.color && !m.map) m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); }); });
   }
+  const medida = { w: 0, h: 0 };
   function medir() {
     if (!ren || !vista) return;
-    const w = vista.clientWidth || innerWidth, h = vista.clientHeight || innerHeight;
+    const w = cajaCanvas.clientWidth || vista.clientWidth || innerWidth, h = cajaCanvas.clientHeight || vista.clientHeight || innerHeight; medida.w = cajaCanvas.clientWidth; medida.h = cajaCanvas.clientHeight;
     ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   }
 
@@ -497,17 +524,21 @@
     });
     return best;
   }
+  function tender(m, ax, ay, bx, by, h) {   // pone una cinta de A a B
+    const l = Math.hypot(bx - ax, by - ay) || 0.001; m.position.copy(v3((ax + bx) / 2, (ay + by) / 2, h)); m.rotation.y = Math.atan2(by - ay, bx - ax); m.scale.set(l, 1, m.ancho);
+  }
   function pintarGuia() {
     const c = S && bolaN(S, 0), ver = modo === 'apuntar' && c && !c.fuera && miTurno();
     guia.visible = !!ver; if (!ver) return;
     const tr = trazar(S, c.x, c.y, ang), dx = Math.cos(ang), dy = Math.sin(ang), hx = c.x + dx * tr.t, hy = c.y + dy * tr.t, h = 0.004;
-    guia.linea.geometry.setFromPoints([v3(c.x + dx * R, c.y + dy * R, h), v3(hx, hy, h)]); guia.linea.computeLineDistances();
+    tender(guia.sombra, c.x + dx * R, c.y + dy * R, hx, hy, h * 0.8); tender(guia.linea, c.x + dx * R, c.y + dy * R, hx, hy, h);
+    guia.linea.raya.repeat.x = Math.max(1, Math.hypot(hx - c.x, hy - c.y) / 0.045);
     guia.fant.position.copy(v3(hx, hy, h)); guia.fant.visible = true;
     if (tr.tipo === 'bola') {
       const b = tr.b, nx = (b.x - hx) / (2 * R), ny = (b.y - hy) / (2 * R), largo = 0.35;
-      guia.obj.visible = true; guia.obj.geometry.setFromPoints([v3(b.x, b.y, h), v3(b.x + nx * largo, b.y + ny * largo, h)]);
+      guia.obj.visible = true; tender(guia.obj, b.x, b.y, b.x + nx * largo, b.y + ny * largo, h);
       const dot = dx * nx + dy * ny, tx = dx - dot * nx, ty = dy - dot * ny, tl = Math.hypot(tx, ty) || 1;
-      guia.blan.visible = tl > 0.05; guia.blan.geometry.setFromPoints([v3(hx, hy, h), v3(hx + tx / tl * 0.18, hy + ty / tl * 0.18, h)]);
+      guia.blan.visible = tl > 0.05; tender(guia.blan, hx, hy, hx + tx / tl * 0.2, hy + ty / tl * 0.2, h);
       const ilegal = S.grupos[S.turno] && (vaPorLa8(S, S.turno) ? b.n !== 8 : !deGrupo(b.n, S.grupos[S.turno])) || (S.abierta && !S.saque && b.n === 8);
       guia.fant.material.color.set(ilegal ? '#ff5a5a' : '#ffffff');
     } else { guia.obj.visible = false; guia.blan.visible = false; guia.fant.material.color.set('#ffffff'); }
@@ -539,6 +570,7 @@
       const dx = Math.cos(ang), dy = Math.sin(ang), dist = asp < 1 ? 0.95 : 0.8, alto = modo === 'colocar' ? 0.9 : (asp < 1 ? 0.42 : 0.32);
       P = v3(c.x - dx * dist, c.y - dy * dist, alto); T = v3(c.x + dx * (asp < 1 ? 0.55 : 0.4), c.y + dy * (asp < 1 ? 0.55 : 0.4), 0);
     }
+    if (window.__bilCam) { const q = window.__bilCam; P = new THREE.Vector3(...q.p); T = new THREE.Vector3(...q.t); up = new THREE.Vector3(0, 1, 0); }   // solo para revisar el salón en pruebas
     if (!camPos.p) { camPos.p = P.clone(); camPos.t = T.clone(); camPos.u = up.clone(); }
     const ks = modo === 'rodando' ? 1 - Math.pow(0.02, dt) : k;   // al seguir las bolas se mueve suave
     camPos.p.lerp(P, ks); camPos.t.lerp(T, ks); camPos.u.lerp(up, k).normalize();
@@ -693,7 +725,7 @@
     else if (ocho && S.llamada == null) t = 'Vas por la 8: toca la buchaca donde la meterás.';
     if (t) aviso(t);
   }
-  function pintarEfecto() { const i = vista && vista.querySelectorAll('.bil-efecto i, .bil-bola-grande i'); if (i) i.forEach(x => { x.style.left = 50 + efA * 38 + '%'; x.style.top = 50 - efB * 38 + '%'; }); }
+  function pintarEfecto() { const i = vista && vista.querySelectorAll('.bil-efecto > i, .bil-bola-grande > i, .bil-lupa-in > i'); if (i) i.forEach(x => { x.style.left = 50 + efA * 38 + '%'; x.style.top = 50 - efB * 38 + '%'; }); }
 
   /* ---------- controles ---------- */
   function alPano(ev) {   // punto del paño (física) bajo el dedo
@@ -733,8 +765,16 @@
     // efecto
     $('.bil-efecto').addEventListener('click', () => { $('.bil-spin').hidden = false; pintarEfecto(); });
     const bg = $('.bil-bola-grande'); let sp = false;
-    const ponerEf = ev => { const r = bg.getBoundingClientRect(); let a = ((ev.clientX - r.left) / r.width - 0.5) / 0.38, b = -((ev.clientY - r.top) / r.height - 0.5) / 0.38; const m = Math.hypot(a, b); if (m > 1) { a /= m; b /= m; } efA = a; efB = b; pintarEfecto(); };
-    bg.addEventListener('pointerdown', ev => { sp = true; bg.setPointerCapture(ev.pointerId); ponerEf(ev); }); bg.addEventListener('pointermove', ev => { if (sp) ponerEf(ev); }); bg.addEventListener('pointerup', () => { sp = false; });
+    // lupa: mientras arrastras, arriba del dedo se ve ampliado el punto donde pegará el taco
+    const lupa = bg.querySelector('.bil-lupa'), lupaIn = bg.querySelector('.bil-lupa-in'), ZOOM = 3;
+    const ponerEf = ev => {
+      const r = bg.getBoundingClientRect(); let a = ((ev.clientX - r.left) / r.width - 0.5) / 0.38, b = -((ev.clientY - r.top) / r.height - 0.5) / 0.38; const m = Math.hypot(a, b); if (m > 1) { a /= m; b /= m; } efA = a; efB = b; pintarEfecto();
+      const px = (0.5 + efA * 0.38) * r.width, py = (0.5 - efB * 0.38) * r.height, L0 = lupa.offsetWidth || 110;
+      lupa.style.left = px - L0 / 2 + 'px'; lupa.style.top = py - L0 - 46 + 'px';
+      lupaIn.style.width = lupaIn.style.height = r.width * ZOOM + 'px'; lupaIn.style.left = L0 / 2 - px * ZOOM + 'px'; lupaIn.style.top = L0 / 2 - py * ZOOM + 'px';
+    };
+    bg.addEventListener('pointerdown', ev => { sp = true; bg.setPointerCapture(ev.pointerId); lupa.hidden = false; ponerEf(ev); }); bg.addEventListener('pointermove', ev => { if (sp) ponerEf(ev); });
+    ['pointerup', 'pointercancel'].forEach(e => bg.addEventListener(e, () => { sp = false; lupa.hidden = true; }));
     $('.bil-spin').addEventListener('click', ev => { const s = ev.target.closest('[data-s]'); if (!s) return; if (s.dataset.s === 'centro') { efA = efB = 0; pintarEfecto(); } else $('.bil-spin').hidden = true; });
     // menú
     $('.bil-salir').addEventListener('click', () => { $('.bil-pausa').hidden = false; tog(); });
@@ -861,6 +901,7 @@
     if (!vista || !vista.isConnected) { Audio.musica(false); clearTimeout(encuesta); try { ren.dispose(); ren.forceContextLoss(); } catch (e) {} ren = null; return; }
     bucle = requestAnimationFrame(cuadro);
     const dt = Math.min(0.05, (t - reloj) / 1000); reloj = t;
+    if (cajaCanvas.clientWidth !== medida.w || cajaCanvas.clientHeight !== medida.h) medir();   // al girar la pantalla, sin bolas aplastadas
     if (!qa) { qa = q(); ea = eje(); }
     if (S && modo === 'rodando') {
       acum += dt; let pasos = 0;
