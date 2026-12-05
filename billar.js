@@ -418,6 +418,8 @@
     return t;
   }
   let memTex = null;
+  let escTex = null;
+  function texEscudo() { if (!escTex) { escTex = new THREE.TextureLoader().load('billar_escudo.webp'); escTex.encoding = THREE.sRGBEncoding; escTex.anisotropy = 8; } return escTex; }
   function texMemoria() { if (!memTex) { memTex = new THREE.TextureLoader().load('billar_memorial.webp'); memTex.encoding = THREE.sRGBEncoding; memTex.anisotropy = ren ? ren.capabilities.getMaxAnisotropy() : 8; } return memTex; }
   function texAlfombra() {   // alfombra vino con orilla dorada y grecas, que se distingue desde la vista aérea
     const c = document.createElement('canvas'); c.width = 1400; c.height = 1000; const g = c.getContext('2d');
@@ -444,6 +446,14 @@
       const cara = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.14), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); cara.position.z = 0.032;
       an.add(marco, cara); an.position.set(x, PISO + 1.5, z); an.rotation.y = r; an.translateZ(0.06); esc.add(an);
       const luz = new THREE.PointLight('#ffcf70', 1.4, 4.5, 2); luz.position.copy(an.position); luz.rotation.y = r; luz.translateZ(0.45); esc.add(luz);
+      // escudo luminoso de la Sección 80 al otro lado del anuncio
+      const es = new THREE.Group(), ew = 0.82, eh = 0.82 * 1051 / 800;
+      const ce = document.createElement('canvas'); ce.width = ce.height = 256; const ge = ce.getContext('2d'), rge = ge.createRadialGradient(128, 128, 30, 128, 128, 128);
+      rge.addColorStop(0, 'rgba(255,240,205,0.75)'); rge.addColorStop(0.5, 'rgba(255,215,150,0.28)'); rge.addColorStop(1, 'rgba(255,200,120,0)'); ge.fillStyle = rge; ge.fillRect(0, 0, 256, 256);
+      const brillo = new THREE.Mesh(new THREE.PlaneGeometry(ew * 1.9, eh * 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(ce), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85 }));
+      const placa = new THREE.Mesh(new THREE.PlaneGeometry(ew, eh), new THREE.MeshBasicMaterial({ map: texEscudo(), transparent: true, alphaTest: 0.04, toneMapped: false })); placa.position.z = 0.03;
+      es.add(brillo, placa); es.position.set(x, PISO + 1.5, z); es.rotation.y = r; es.translateX(w > 8 ? 1.42 : -1.38); es.translateZ(0.02); esc.add(es);
+      const le = new THREE.PointLight('#ffe9c4', 0.9, 2.4, 2); le.position.copy(es.position); le.rotation.y = r; le.translateZ(0.35); esc.add(le);
       // cuadro en memoria de José Luis Molina García (la imagen tal cual), a un lado del anuncio en cada pared
       const cu = new THREE.Group(), fondo = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.8 * 1536 / 1021 + 0.04, 0.04), new THREE.MeshStandardMaterial({ color: '#1a0f08', roughness: 0.6 }));
       // la imagen se muestra tal cual (sin luces ni filtros encima) y con sus proporciones originales
