@@ -580,8 +580,14 @@
       intro.curva = new THREE.CatmullRomCurve3([new THREE.Vector3(2.7, 0.85, -1.1), new THREE.Vector3(3.1, 0.8, -0.25), new THREE.Vector3(3.2, 0.78, 0.7), new THREE.Vector3(3.3, 0.8, 1.4), new THREE.Vector3(2.2, 1.6, 0.9), pa], false, 'centripetal');
       intro.mira = new THREE.CatmullRomCurve3([anu, anu.clone(), new THREE.Vector3(4.45, 0.72, 0.8), mem, new THREE.Vector3(1.2, 0, 0.3), tA], false, 'centripetal');
     }
-    const DUR = 10, x = Math.min(1, intro.t / DUR), e = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // arranca y llega despacio
-    const r = [intro.curva.getPointAt(e), intro.mira.getPointAt(e)];
+    if (!intro.tabla) {   // velocidad del paseo: arranca y llega despacio, y va más lento frente al cuadro en memoria
+      const N = 400, vel = t => (0.18 + 0.82 * Math.sin(Math.PI * t)) * (1 - 0.78 * Math.exp(-(((t - 0.6) / 0.075) ** 2))), tab = [0];
+      for (let i = 1; i <= N; i++) tab.push(tab[i - 1] + 1 / vel((i - 0.5) / N));
+      intro.tabla = tab.map(v => v / tab[N]);
+    }
+    const DUR = 12, x = Math.min(1, intro.t / DUR), tb = intro.tabla; let k = 0; while (k < tb.length - 2 && tb[k + 1] < x) k++;
+    const e = Math.min(1, (k + (x - tb[k]) / Math.max(1e-6, tb[k + 1] - tb[k])) / (tb.length - 1));
+    const r = [intro.curva.getPoint(e), intro.mira.getPoint(e)];
     if (x >= 1) terminarIntro();
     return r;
   }
