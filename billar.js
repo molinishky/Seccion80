@@ -358,8 +358,8 @@
   const v3 = (x, y, h = R) => new THREE.Vector3(x, h, -y);   // física (x, y) → escena (x, altura, -y)
   function iniciar3D() {
     ren = new THREE.WebGLRenderer({ canvas: cajaCanvas, antialias: true, powerPreference: 'high-performance' });
-    ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFSoftShadowMap;
+    pr = Math.min(window.devicePixelRatio || 1, 1.5); ren.setPixelRatio(pr);   // resolución que se ajusta sola si el equipo se traba
+    ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap;
     ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
     esc = new THREE.Scene(); esc.background = new THREE.Color('#0b0f14'); esc.fog = new THREE.Fog('#120d0a', 7, 14);
     cam = new THREE.PerspectiveCamera(50, 1, 0.02, 30); cam.position.set(-2.2, 1.4, 0); cam.lookAt(0, 0, 0);
@@ -439,7 +439,7 @@
   }
   function construirSalon() {
     const AN = 9, FO = 7, AL = 3.4, PISO = -0.78;
-    const pared = new THREE.MeshStandardMaterial({ map: texPared(), roughness: 0.85 }); pared.map.repeat.set(4, 1);
+    const pared = new THREE.MeshStandardMaterial({ map: texPared(), roughness: 0.85, emissive: '#ffffff', emissiveIntensity: 0.22 }); pared.emissiveMap = pared.map; pared.map.repeat.set(4, 1);
     [[0, -FO / 2, 0, AN], [0, FO / 2, Math.PI, AN], [-AN / 2, 0, Math.PI / 2, FO], [AN / 2, 0, -Math.PI / 2, FO]].forEach(([x, z, r, w]) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, AL), pared); m.position.set(x, PISO + AL / 2, z); m.rotation.y = r; esc.add(m);
       const zo = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 0.04), new THREE.MeshStandardMaterial({ color: '#1c120c', roughness: 0.5 })); zo.position.set(x, PISO + 0.45, z); zo.rotation.y = r; zo.translateZ(0.03); esc.add(zo);
@@ -448,7 +448,11 @@
       const marco = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.06), new THREE.MeshStandardMaterial({ color: '#111', metalness: 0.6, roughness: 0.3, emissive: '#3a2600', emissiveIntensity: 0.6 }));
       const cara = new THREE.Mesh(new THREE.PlaneGeometry(1.14, 1.14), new THREE.MeshBasicMaterial({ map: tx, toneMapped: false })); cara.position.z = 0.032;
       an.add(marco, cara); an.position.set(x, PISO + 1.5, z); an.rotation.y = r; an.translateZ(0.06); esc.add(an);
-      const luz = new THREE.PointLight('#ffcf70', 1.4, 4.5, 2); luz.position.copy(an.position); luz.rotation.y = r; luz.translateZ(0.45); esc.add(luz);
+      // resplandor del anuncio en la pared (sin luz real: así el iPad no se traba)
+      const ca = document.createElement('canvas'); ca.width = ca.height = 256; const ga = ca.getContext('2d'), rga = ga.createRadialGradient(128, 128, 40, 128, 128, 128);
+      rga.addColorStop(0, 'rgba(255,205,110,0.6)'); rga.addColorStop(0.55, 'rgba(255,180,80,0.22)'); rga.addColorStop(1, 'rgba(255,170,60,0)'); ga.fillStyle = rga; ga.fillRect(0, 0, 256, 256);
+      const haloA = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 2.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(ca), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 }));
+      haloA.position.copy(an.position); haloA.rotation.y = r; haloA.translateZ(-0.025); esc.add(haloA);
       // escudo luminoso de la Sección 80 al otro lado del anuncio
       const es = new THREE.Group(), ew = 0.82, eh = 0.82 * 1051 / 800;
       const ce = document.createElement('canvas'); ce.width = ce.height = 256; const ge = ce.getContext('2d'), rge = ge.createRadialGradient(128, 128, 30, 128, 128, 128);
@@ -456,7 +460,6 @@
       const brillo = new THREE.Mesh(new THREE.PlaneGeometry(ew * 1.9, eh * 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(ce), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.85 }));
       const placa = new THREE.Mesh(new THREE.PlaneGeometry(ew, eh), new THREE.MeshBasicMaterial({ map: texEscudo(), transparent: true, alphaTest: 0.04, toneMapped: false })); placa.position.z = 0.03;
       es.add(brillo, placa); es.position.set(x, PISO + 1.5, z); es.rotation.y = r; es.translateX(w > 8 ? 1.42 : -1.38); es.translateZ(0.02); esc.add(es);
-      const le = new THREE.PointLight('#ffe9c4', 0.9, 2.4, 2); le.position.copy(es.position); le.rotation.y = r; le.translateZ(0.35); esc.add(le);
       // cuadro en memoria de José Luis Molina García (la imagen tal cual), a un lado del anuncio en cada pared
       const cu = new THREE.Group(), fondo = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.8 * 1536 / 1021 + 0.04, 0.04), new THREE.MeshStandardMaterial({ color: '#1a0f08', roughness: 0.6 }));
       // la imagen se muestra tal cual (sin luces ni filtros encima) y con sus proporciones originales
@@ -474,8 +477,7 @@
       rg.addColorStop(0, 'rgba(255,214,150,0.95)'); rg.addColorStop(0.35, 'rgba(255,190,110,0.45)'); rg.addColorStop(1, 'rgba(255,170,90,0)'); gr2.fillStyle = rg; gr2.fillRect(0, 0, 256, 256);
       const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cr), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 }));
       halo.position.set(0, 0.25, -0.015); cu.add(halo);
-      const lc = new THREE.SpotLight('#ffd9a0', 7, 2.6, 0.7, 0.75, 2);
-      lc.position.copy(new THREE.Vector3(0, 0.64, 0.26).applyMatrix4(cu.matrixWorld)); lc.target.position.copy(new THREE.Vector3(0, -0.25, 0).applyMatrix4(cu.matrixWorld)); esc.add(lc, lc.target);
+      // la lámpara del cuadro alumbra con su resplandor (halo); sin luz real para que el juego vaya fluido
     });
     const techo = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#15100c', roughness: 1 })); techo.rotation.x = Math.PI / 2; techo.position.y = PISO + AL; esc.add(techo);
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.position.y = PISO; piso.receiveShadow = true; esc.add(piso); malla.piso = piso;
@@ -493,7 +495,7 @@
     POLIS.forEach(p => {
       const sh = new THREE.Shape(); sh.moveTo(p[0][0], p[0][1]); p.slice(1).forEach(q => sh.lineTo(q[0], q[1])); sh.closePath();
       const g = new THREE.ExtrudeGeometry(sh, { depth: 0.042, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.0015, bevelSegments: 2 });
-      const m = new THREE.Mesh(g, panoBanda); m.rotation.x = -Math.PI / 2; m.castShadow = true; m.receiveShadow = true; mesaG.add(m);
+      const m = new THREE.Mesh(g, panoBanda); m.rotation.x = -Math.PI / 2; m.m.receiveShadow = true; mesaG.add(m);
     });
     // marco de madera con diamantes
     const madera = new THREE.MeshStandardMaterial({ map: texMadera(M.madera), roughness: 0.45, metalness: 0.05 });
@@ -502,7 +504,7 @@
     const hueco = new THREE.Path(); hueco.moveTo(-ex, -ey); hueco.lineTo(-ex, ey); hueco.lineTo(ex, ey); hueco.lineTo(ex, -ey); hueco.closePath(); sh.holes.push(hueco);
     const costado = new THREE.MeshStandardMaterial({ color: new THREE.Color(M.madera).multiplyScalar(0.8), roughness: 0.5 });
     const marco = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 3 }), [madera, costado]);   // arriba con veta, los costados lisos
-    marco.rotation.x = -Math.PI / 2; marco.castShadow = true; marco.receiveShadow = true; mesaG.add(marco);
+    marco.rotation.x = -Math.PI / 2; marco.marco.receiveShadow = true; mesaG.add(marco);
     const nacar = new THREE.MeshStandardMaterial({ color: '#EDE6D6', roughness: 0.3, metalness: 0.2 });
     for (let i = 1; i < 8; i++) { if (i === 4) continue; const x = -HL + i * L / 8; [ey + A / 2, -ey - A / 2].forEach(y => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 4), nacar); d.position.copy(v3(x, y, 0.062)); mesaG.add(d); }); }
     for (let i = 1; i < 4; i++) { const y = -HW + i * W / 4; [ex + A / 2, -ex - A / 2].forEach(x => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 4), nacar); d.position.copy(v3(x, y, 0.062)); mesaG.add(d); }); }
@@ -514,8 +516,8 @@
       const t = new THREE.Mesh(new THREE.CircleGeometry(r, 32), negro); t.rotation.x = -Math.PI / 2; t.position.copy(v3(x, y, 0.0012)); mesaG.add(t);
     });
     // cuerpo y patas
-    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(L + 2 * D + 0.2, 0.22, W + 2 * D + 0.2), madera); cuerpo.position.y = -0.113; cuerpo.castShadow = true; mesaG.add(cuerpo);
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.16), madera); p.position.set(sx * (HL - 0.05), -0.5, sz * (HW - 0.02)); p.castShadow = true; mesaG.add(p); });
+    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(L + 2 * D + 0.2, 0.22, W + 2 * D + 0.2), madera); cuerpo.position.y = -0.113; mesaG.add(cuerpo);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.16), madera); p.position.set(sx * (HL - 0.05), -0.5, sz * (HW - 0.02)); mesaG.add(p); });
     corregirColores(mesaG);
   }
   function construirTaco() {
@@ -538,6 +540,13 @@
     raiz.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.__lin) return; m.__lin = true; if (m.color && !m.map) m.color.convertSRGBToLinear(); if (m.emissive) m.emissive.convertSRGBToLinear(); }); });
   }
   const medida = { w: 0, h: 0 };
+  let pr = 1, prT = 0, prN = 0;
+  function ajustarCalidad(dt) {   // cada ~1.5 s: si los cuadros tardan, baja la resolución; si sobra, la sube (hasta 2x)
+    prT += dt; prN++; if (prT < 1.5) return;
+    const ms = prT / prN * 1000, max = Math.min(window.devicePixelRatio || 1, 2); prT = 0; prN = 0;
+    let n = pr; if (ms > 21 && pr > 1) n = Math.max(1, pr - 0.25); else if (ms < 14 && pr < max) n = Math.min(max, pr + 0.25);
+    if (n !== pr) { pr = n; ren.setPixelRatio(pr); medir(); }
+  }
   function medir() {
     if (!ren || !vista) return;
     const w = cajaCanvas.clientWidth || vista.clientWidth || innerWidth, h = cajaCanvas.clientHeight || vista.clientHeight || innerHeight; medida.w = cajaCanvas.clientWidth; medida.h = cajaCanvas.clientHeight;
@@ -1020,7 +1029,8 @@
     if (!vista || !vista.isConnected) { Audio.musica(false); clearTimeout(encuesta); try { ren.dispose(); ren.forceContextLoss(); } catch (e) {} ren = null; return; }
     bucle = requestAnimationFrame(cuadro);
     const dt = Math.min(0.05, (t - reloj) / 1000); reloj = t;
-    if (cajaCanvas.clientWidth !== medida.w || cajaCanvas.clientHeight !== medida.h) medir();   // al girar la pantalla, sin bolas aplastadas
+    if (cajaCanvas.clientWidth !== medida.w || cajaCanvas.clientHeight !== medida.h) medir();
+    if (!document.hidden) ajustarCalidad((t - (cuadro.ant || t)) / 1000); cuadro.ant = t;   // al girar la pantalla, sin bolas aplastadas
     if (!qa) { qa = q(); ea = eje(); }
     if (S && modo === 'rodando') {
       acum += dt; let pasos = 0;
