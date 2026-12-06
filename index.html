@@ -691,6 +691,9 @@ body.jugando #juegos-caja>.bil{padding:0;background:#0b0f14;overflow:hidden}
 .bil-lupa b{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid #111;box-shadow:0 0 0 1px #fff}
 .bil-lupa[hidden]{display:none}
 .bil-bola-grande i{width:18px;height:18px;margin:-9px 0 0 -9px;box-shadow:0 0 0 3px rgba(211,33,31,.3)}
+/* en los juegos, dejar presionado no selecciona texto ni abre el menú de Copiar / Traducir */
+body.jugando #juegos-caja, body.jugando #juegos-caja *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+body.jugando #juegos-caja input{-webkit-user-select:text!important;user-select:text!important}
 /* juegos a pantalla completa: el juego ocupa toda la pantalla fija y la página de atrás no se mueve */
 html:has(body.jugando),body.jugando{overflow:hidden;height:100%;overscroll-behavior:none}
 body.jugando .scr{will-change:auto}
@@ -4358,7 +4361,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261205161444';
+const APP_VERSION = '20261206141010';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5305,6 +5308,9 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   window.__abrirEstiba = abrirEstiba;
 })();
 /* ================= Bola 8: billar en 3D (billar.js y three.min.js se cargan solo al abrirlo) ================= */
+// en los juegos no sale el menú de dejar presionado (Copiar, Traducir…) ni se selecciona texto
+document.addEventListener('contextmenu', e => { if (document.body.classList.contains('jugando') && !(e.target.closest && e.target.closest('input'))) e.preventDefault(); });
+document.addEventListener('selectstart', e => { if (document.body.classList.contains('jugando') && !(e.target.closest && e.target.closest('input'))) e.preventDefault(); });
 let cargaBillar = null;
 // invitación de Bola 8 que llegó por WhatsApp (enlace con ?billar=código): al entrar abre la mesa
 function invitacionBillar() {

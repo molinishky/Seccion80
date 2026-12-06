@@ -209,7 +209,7 @@
     function musica(on) {
       if (!act()) return;
       if (!pista) { pista = new window.Audio('bola8_musica.mp3'); pista.loop = true; pista.preload = 'auto'; pista.setAttribute('playsinline', ''); try { fuente = ctx.createMediaElementSource(pista); fuente.connect(musG); } catch (e) { pista.volume = 0.2; } }
-      if (on) { musG.gain.cancelScheduledValues(ctx.currentTime); musG.gain.setTargetAtTime(0.13, ctx.currentTime, 0.6); const p = pista.play(); if (p && p.catch) p.catch(() => {}); prog = 1; }
+      if (on) { musG.gain.cancelScheduledValues(ctx.currentTime); musG.gain.setTargetAtTime(0.08, ctx.currentTime, 0.6); const p = pista.play(); if (p && p.catch) p.catch(() => {}); prog = 1; }
       else if (prog) { prog = null; musG.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => { if (!prog && pista) pista.pause(); }, 700); }
     }
     document.addEventListener('visibilitychange', () => { if (!pista) return; if (document.hidden) pista.pause(); else if (prog) { const p = pista.play(); if (p && p.catch) p.catch(() => {}); } });
