@@ -236,7 +236,7 @@
     Audio.son = cfg.son;
     caja.innerHTML = plantilla();
     cajaCanvas = $('.bil-lienzo');
-    try { iniciar3D(); } catch (e) { caja.innerHTML = '<div class="bil-error">Este teléfono no puede mostrar el billar en 3D.</div>'; return; }
+    try { iniciar3D(); } catch (e) { console.error('billar', e && e.message, e && e.stack && e.stack.split('\n')[1]); caja.innerHTML = '<div class="bil-error">Este teléfono no puede mostrar el billar en 3D.</div>'; return; }
     enlazar();
     menu();
     if (cfg.mus) { Audio.act(); Audio.musica(true); vista.addEventListener('pointerdown', () => { if (cfg.mus) Audio.musica(true); }, { once: true }); }   // la música empieza con la entrada (o al primer toque)
@@ -495,7 +495,7 @@
     POLIS.forEach(p => {
       const sh = new THREE.Shape(); sh.moveTo(p[0][0], p[0][1]); p.slice(1).forEach(q => sh.lineTo(q[0], q[1])); sh.closePath();
       const g = new THREE.ExtrudeGeometry(sh, { depth: 0.042, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.0015, bevelSegments: 2 });
-      const m = new THREE.Mesh(g, panoBanda); m.rotation.x = -Math.PI / 2; m.m.receiveShadow = true; mesaG.add(m);
+      const m = new THREE.Mesh(g, panoBanda); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; mesaG.add(m);
     });
     // marco de madera con diamantes
     const madera = new THREE.MeshStandardMaterial({ map: texMadera(M.madera), roughness: 0.45, metalness: 0.05 });
@@ -504,7 +504,7 @@
     const hueco = new THREE.Path(); hueco.moveTo(-ex, -ey); hueco.lineTo(-ex, ey); hueco.lineTo(ex, ey); hueco.lineTo(ex, -ey); hueco.closePath(); sh.holes.push(hueco);
     const costado = new THREE.MeshStandardMaterial({ color: new THREE.Color(M.madera).multiplyScalar(0.8), roughness: 0.5 });
     const marco = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 3 }), [madera, costado]);   // arriba con veta, los costados lisos
-    marco.rotation.x = -Math.PI / 2; marco.marco.receiveShadow = true; mesaG.add(marco);
+    marco.rotation.x = -Math.PI / 2; marco.receiveShadow = true; mesaG.add(marco);
     const nacar = new THREE.MeshStandardMaterial({ color: '#EDE6D6', roughness: 0.3, metalness: 0.2 });
     for (let i = 1; i < 8; i++) { if (i === 4) continue; const x = -HL + i * L / 8; [ey + A / 2, -ey - A / 2].forEach(y => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 4), nacar); d.position.copy(v3(x, y, 0.062)); mesaG.add(d); }); }
     for (let i = 1; i < 4; i++) { const y = -HW + i * W / 4; [ex + A / 2, -ex - A / 2].forEach(x => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 4), nacar); d.position.copy(v3(x, y, 0.062)); mesaG.add(d); }); }
