@@ -434,7 +434,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261207171438';
+const PANEL_V = '20261207172433';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2127,6 +2127,33 @@ async function chTemaPara(tema, t, Q) {
   return chPrestacion(tema, t, Q);
 }
 /* ---------- Entender la pregunta ---------- */
+/* ---------- Faltas de ortografía en el chat: cada palabra se compara con las que conoce el asistente y se corrige si está a 1-2 letras ---------- */
+const ORTO_BASE = ('cuanto cuantos cuantas gana ganan pagan paga salario salarios sueldo sueldos tabulador tabuladores categoria categorias puesto puestos departamento escalafon escalafones ' +
+  'antiguedad antiguedades zafra reparacion fondo ahorro aportacion aportaciones prestamo prestamos economico sindical personal abono abonos saldo saldos debe adeudo descuento descuentos ' +
+  'vacaciones vacacion vacacional prima aguinaldo recreacion utiles escolares bono productividad gratificacion faltas falta asistencia incapacidad permiso desglose recibo nomina nominas semana semanas ' +
+  'dias pagados pagado comision trabajados trabajado reporte descargar imprimir lista listado quiero dame necesito cual cuales donde cuando porque como ayuda ayudante soldador soldadura ' +
+  'contrato articulo clausula jubilacion pension defuncion finiquito indemnizacion despido secretario delegado sindicato hablar total general mayores pendientes movimientos historial ' + 'hola buenas buenos tardes noches gracias favor porfa puedo puede pueden quiero quieres tengo tiene tienen tenia saber sabes sabe hacer dime dame mira oye este esta esto eso esas esos estos estas estan estoy para pero cuando donde algo nada todo todos todas mucho mucha poco mas menos bien ayer manana meses tiempo dinero cuenta pasa paso pasado ahora luego despues antes entonces tambien solo sobre desde hasta entre hacia segun sera seria fueron habia aqui alla alguno alguna ningun nunca siempre otra otro otros otras mismo misma cada cosa cosas forma parte vale sale salen ganar ganaba ganaria cobrar cobro cobra cobran pago pagar pagos llega llegar faltan viene vienen vez veces bueno buena malo mala nuevo nueva primero primera segundo segunda tercero tercera numero nombre trabajo trabajador trabajadores companero companera companeros empresa ingenio planta plaza ayudame explicame decir dice dicen saldra saldria tocaria toca tocan esposa esposo hijo hijos hija hijas mama papa ellos ellas nosotros usted ustedes' + '').split(' ');
+function ortoDist(a, b) {   // distancia de Damerau (letras cambiadas, de más, de menos o volteadas)
+  const m = a.length, n = b.length; if (Math.abs(m - n) > 2) return 9;
+  const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]); for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[m][n];
+}
+function ortoCorregir(texto, extra) {   // → { texto, cambios: [[mal, bien]] }; las palabras que ya conoce (o nombres) no se tocan
+  const voc = new Set([...ORTO_BASE, ...(extra || [])]), lista = [...voc].filter(w => w.length >= 4), cambios = [];
+  const corta = ['gana', 'paga', 'bono', 'debe'];   // palabras de 3 letras solo se comparan con estas («gna» → gana)
+  const sale = String(texto).replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{3,}/g, w => {
+    const k = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); if (voc.has(k)) return w;
+    const tope = k.length >= 7 ? 2 : 1; let mejor = null, dm = 9, emp = false;
+    for (const v of (k.length === 3 ? corta : lista)) { const x = ortoDist(k, v); if (x < dm) { dm = x; mejor = v; emp = false; } else if (x === dm && v !== mejor) emp = true; }
+    if (mejor && dm <= tope && !emp) { cambios.push([w, mejor]); return mejor; }
+    return w;
+  });
+  return { texto: sale, cambios };
+}
 /* ---------- Tabuladores y escalafones por puesto o departamento (no hace falta nombrar a un compañero) ---------- */
 let TABP = null;
 async function chTab() { if (!TABP) TABP = await (await fetch('../tabulador.json?t=' + Date.now(), { cache: 'no-store' })).json(); return TABP; }
@@ -2201,12 +2228,20 @@ async function chEscDepto(L, Q, cs) {   // quién está en cada puesto del escal
   chBurbuja('el', out);
   if (/PDF|REPORTE|DESCARG|IMPRIM/.test(Q) && ch.length) await ch[0][1]();
 }
+let ORTO_VOC = null;
+async function chOrtoVoc() {   // palabras del tabulador, escalafones y nombres de los compañeros: no se «corrigen»
+  if (ORTO_VOC) return ORTO_VOC; const v = new Set(), add = t => chSin(t).toLowerCase().split(/[^a-zñ]+/).forEach(w => w.length >= 4 && v.add(w));
+  try { const T = await chTab(); T.deptos.forEach(d => { add(d.nombre); d.cats.forEach(c => { add(c.nombre); add(nombreLargo(c.nombre)); }); }); } catch (e) {}
+  try { (SAL && SAL.trab || []).forEach(t => add(t.n)); } catch (e) {}
+  return (ORTO_VOC = [...v]);
+}
 async function chResponder(q) {
   if (!SAL) { try { await cargarSaldos(); } catch (e) { chBurbuja('el', chP(e.message, 'err')); return; } }
+  try { const cz = ortoCorregir(q, await chOrtoVoc()); if (cz.cambios.length) { q = cz.texto; chBurbuja('el', chP(`Entendí: «${q}» (corregí ${cz.cambios.map(([a, b]) => `${a} → ${b}`).join(', ')}).`, 'mu')); } } catch (e) {}
   const Q = chSin(q), num = (Q.replace(/SEMANA\s*\d+|\bS\d{1,2}\b|\b20\d\d\b|\b\d+[-\/]\d+\b|3\.5/g, ' ').match(/\b\d{1,5}\b/) || [])[0];
   const quiereMov = /MOVIMIENT|APORTACION|HISTORIAL|DETALLE/.test(Q), quiereAb = /ABONO|PAGO|DESCUENTO/.test(Q), quierePdf = /EXCEL|PDF|REPORTE|DESCARG|BAJAR|IMPRIM/.test(Q);
   const tema = chTema(Q);
-  if (/AYUDA|QUE PUEDES|COMO FUNCIONA|^HOLA/.test(Q)) return chBurbuja('el', chAyuda());
+  if (/\bAYUDA\b|QUE PUEDES|COMO FUNCIONA|^HOLA/.test(Q)) return chBurbuja('el', chAyuda());
   try { if (await chSalarios(q)) return; } catch (e) { console.warn('tabulador', e); }   // «¿cuánto gana el ayudante de soldador?», «tabulador del depto. 17», «escalafón de molinos»
   if (!num && /ERROR|PUBLICA|FALL[OA]|NO SE (SUBIO|PUBLICO)|REINTENT|ARREGL|SOLUCION|PROBLEMA|COMO VA|NO CUADR/.test(Q)) return chEstadoPub(false);
   if (!num) {
