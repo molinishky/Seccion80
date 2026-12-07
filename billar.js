@@ -260,7 +260,7 @@
   }
 
   function plantilla() {
-    const sw = (lista, k, tipo) => lista.map(x => `<button type="button" class="bil-op${cfg[k] === x.id ? ' on' : ''}" data-${tipo}="${x.id}"><i style="background:${tipo === 'taco' ? `linear-gradient(90deg,${x.vara} 0 55%,${x.anillo} 55% 58%,${x.mango} 58% 90%,${x.puno} 90%)` : `radial-gradient(circle at 50% 45%,${x.pano},${x.pano} 55%,${x.madera} 57%)`}"></i><span>${x.nombre}</span></button>`).join('');
+    const sw = (lista, k, tipo) => lista.map(x => `<button type="button" class="bil-op${cfg[k] === x.id ? ' on' : ''}" data-${tipo}="${x.id}"><i style="background:${tipo === 'taco' ? `linear-gradient(90deg,${x.vara} 0 55%,${x.anillo} 55% 58%,${x.mango} 58% 90%,${x.puno} 90%)` : `radial-gradient(circle at 50% 45%,${x.pano},${x.pano} 55%,#6a6c70 57%)`}"></i><span>${x.nombre}</span></button>`).join('');
     return `<canvas class="bil-lienzo"></canvas>
     <div class="bil-hud" hidden>
       <div class="bil-arriba"><button type="button" class="bil-btn bil-salir" aria-label="Menú del billar">☰</button>
@@ -356,6 +356,12 @@
     pinta(null);
     const im = new Image(); im.onload = () => pinta(im); im.src = 'billar_logo.webp';
     return t;
+  }
+  function texMetal() {   // metal cepillado: rayitas finas a lo largo
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#777a7e'; g.fillRect(0, 0, 1024, 128);
+    for (let i = 0; i < 900; i++) { const y = Math.random() * 128, v = 100 + Math.random() * 60 | 0; g.strokeStyle = `rgba(${v},${v + 2},${v + 5},${0.08 + Math.random() * 0.12})`; g.lineWidth = 0.6 + Math.random(); g.beginPath(); g.moveTo(Math.random() * 300 - 100, y); g.lineTo(Math.random() * 400 + 700, y + Math.random() * 1.5 - 0.75); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1.5, 2); return t;
   }
   function texMadera(color) {
     // veta de madera: líneas finas y largas a lo largo, sin manchas
@@ -534,17 +540,17 @@
       const g = new THREE.ExtrudeGeometry(sh, { depth: 0.042, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.0015, bevelSegments: 2 });
       const m = new THREE.Mesh(g, panoBanda); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; mesaG.add(m);
     });
-    // marco de madera con diamantes
-    const madera = new THREE.MeshStandardMaterial({ map: texMadera(M.madera), roughness: 0.45, metalness: 0.05 });
+    // marco de metal cepillado gris oxford con filo plateado (siempre igual, solo cambia el paño)
+    const metal = new THREE.MeshStandardMaterial({ map: texMetal(), color: '#6c6e72', roughness: 0.4, metalness: 0.4, emissive: '#151618', emissiveIntensity: 0.6 });
     const ex = HL + D, ey = HW + D, A = 0.13;
     const sh = new THREE.Shape(); sh.moveTo(-ex - A, -ey - A); sh.lineTo(ex + A, -ey - A); sh.lineTo(ex + A, ey + A); sh.lineTo(-ex - A, ey + A); sh.closePath();
     const hueco = new THREE.Path(); hueco.moveTo(-ex, -ey); hueco.lineTo(-ex, ey); hueco.lineTo(ex, ey); hueco.lineTo(ex, -ey); hueco.closePath(); sh.holes.push(hueco);
-    const costado = new THREE.MeshStandardMaterial({ color: new THREE.Color(M.madera).multiplyScalar(0.8), roughness: 0.5 });
-    const marco = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.012, bevelSegments: 3 }), [madera, costado]);   // arriba con veta, los costados lisos
+    const filo = new THREE.MeshStandardMaterial({ color: '#cfcac2', metalness: 0.7, roughness: 0.25, emissive: '#4a4844', emissiveIntensity: 0.45 });
+    const marco = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 }), [metal, filo]);   // arriba cepillado, el canto plateado
     marco.rotation.x = -Math.PI / 2; marco.receiveShadow = true; mesaG.add(marco);
-    const nacar = new THREE.MeshStandardMaterial({ color: '#EDE6D6', roughness: 0.3, metalness: 0.2 });
-    for (let i = 1; i < 8; i++) { if (i === 4) continue; const x = -HL + i * L / 8; [ey + A / 2, -ey - A / 2].forEach(y => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 4), nacar); d.position.copy(v3(x, y, 0.062)); mesaG.add(d); }); }
-    for (let i = 1; i < 4; i++) { const y = -HW + i * W / 4; [ex + A / 2, -ex - A / 2].forEach(x => { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.003, 4), nacar); d.position.copy(v3(x, y, 0.062)); mesaG.add(d); }); }
+    // filo plateado alrededor de la orilla de afuera
+    const fx = ex + A + 0.006, fy = ey + A + 0.006;
+    [[0, fy, 2 * fx, 0.012], [0, -fy, 2 * fx, 0.012], [fx, 0, 0.012, 2 * fy], [-fx, 0, 0.012, 2 * fy]].forEach(([x, y, a, b]) => { const t = new THREE.Mesh(new THREE.BoxGeometry(a + 0.012, 0.012, b + 0.012), filo); t.position.copy(v3(x, y, 0.052)); mesaG.add(t); });
     // buchacas: boca negra y cuero alrededor
     const cuero = new THREE.MeshStandardMaterial({ color: '#2b1a10', roughness: 0.6 }), negro = new THREE.MeshBasicMaterial({ color: '#030303' });
     BUCH.forEach(([x, y, r]) => {
@@ -561,9 +567,23 @@
       t.rotation.z = esquina ? hacia - Math.PI * 0.55 : (y > 0 ? 0 : Math.PI);
       mesaG.add(t);
     });
-    // cuerpo y patas
-    const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(L + 2 * D + 0.2, 0.22, W + 2 * D + 0.2), madera); cuerpo.position.y = -0.113; mesaG.add(cuerpo);
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.56, 0.16), madera); p.position.set(sx * (HL - 0.05), -0.5, sz * (HW - 0.02)); mesaG.add(p); });
+    // cuerpo: faldón recto y debajo una base en V que se angosta hasta el piso (estilo moderno)
+    const lx = ex + A, ly = ey + A, cuerpoMat = new THREE.MeshStandardMaterial({ map: texMetal(), color: '#9a9ca0', roughness: 0.35, metalness: 0.4, emissive: '#3a3b3e', emissiveIntensity: 0.9 });
+    const faldon = new THREE.Mesh(new THREE.BoxGeometry(2 * lx, 0.16, 2 * ly), cuerpoMat); const lin = new THREE.Mesh(new THREE.BoxGeometry(2 * lx + 0.004, 0.008, 2 * ly + 0.004), filo); lin.position.y = -0.03; mesaG.add(lin); faldon.position.y = -0.085; faldon.receiveShadow = true; mesaG.add(faldon);
+    const alto = 0.78 - 0.165 - 0.03, g = new THREE.CylinderGeometry(1, 1, alto, 4, 1); g.rotateY(Math.PI / 4);
+    const pos = g.attributes.position, s2 = Math.SQRT1_2;
+    for (let i = 0; i < pos.count; i++) { const abajo = pos.getY(i) < 0; pos.setX(i, pos.getX(i) / s2 * (abajo ? lx * 0.62 : lx * 0.97)); pos.setZ(i, pos.getZ(i) / s2 * (abajo ? ly * 0.2 : ly * 0.97)); }
+    g.computeVertexNormals();
+    const base = new THREE.Mesh(g, cuerpoMat); base.position.y = -0.165 - alto / 2; base.receiveShadow = true; mesaG.add(base);
+    // hueco oscuro en V en cada cabecera (como el corte de la mesa de la foto)
+    const sombra = new THREE.MeshBasicMaterial({ color: '#0c0c0d', side: THREE.DoubleSide }), yA = -0.185, yB = -0.165 - alto * 0.85, t = 0.85;
+    [-1, 1].forEach(sx => {
+      const xa = sx * (lx * (0.97 - 0.35 * (0.02 / alto)) + 0.004), xb = sx * (lx * (0.97 + (0.62 - 0.97) * t) + 0.004), za = ly * 0.97 * 0.78;
+      const gt = new THREE.BufferGeometry(); gt.setAttribute('position', new THREE.Float32BufferAttribute([xa, yA, -za, xa, yA, za, xb, yB, 0], 3));
+      mesaG.add(new THREE.Mesh(gt, sombra));
+    });
+    // regatones al piso
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.03, 16), filo); r.position.set(sx * lx * 0.55, -0.765, sz * ly * 0.14); mesaG.add(r); });
     corregirColores(mesaG);
   }
   function construirTaco() {
