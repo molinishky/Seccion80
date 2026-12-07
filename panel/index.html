@@ -434,7 +434,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261204135729';
+const PANEL_V = '20261207171438';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1719,7 +1719,7 @@ async function cargarSaldos() {
   return SAL_CARGA;
 }
 function chAyuda() {
-  return [chP('Escríbeme el IBM o el nombre de un compañero y lo que necesitas: su fondo de ahorro, préstamos, vacaciones, aguinaldo, recreación, útiles, bono, gratificación, faltas, desglose de nómina de una semana, escalafón o su PIN, y te doy el reporte en PDF igual que en la app. Por ejemplo: «vacaciones del 5006» o «desglose 5006 semana 46». Si una publicación falla, te digo qué pasó y lo arreglo desde aquí. También puedes pedirme:'),
+  return [chP('Escríbeme el IBM o el nombre de un compañero y lo que necesitas: su fondo de ahorro, préstamos, vacaciones, aguinaldo, recreación, útiles, bono, gratificación, faltas, desglose de nómina de una semana, escalafón o su PIN, y te doy el reporte en PDF igual que en la app. Por ejemplo: «vacaciones del 5006» o «desglose 5006 semana 46». Si una publicación falla, te digo qué pasó y lo arreglo desde aquí. También te digo cuánto gana un puesto («¿cuánto gana el ayudante de soldador?»), el tabulador de un departamento («tabulador de molinos» o «tabulador depto. 17») y quién está en su escalafón («escalafón de soldadura zafra»). También puedes pedirme:'),
     chChips([['Total del fondo de ahorro', chTotalFondo], ['Préstamos pendientes', chTotalPrest], ['Mayores saldos del fondo', () => chTop('fondo')], ['Mayores adeudos', () => chTop('prest')], ['Reporte del fondo (PDF)', chPdfFondo], ['Reporte de préstamos (PDF)', chPdfPrest], ['Revisar publicaciones', () => chEstadoPub(false)]])];
 }
 async function abrirSaldos() {
@@ -2127,12 +2127,87 @@ async function chTemaPara(tema, t, Q) {
   return chPrestacion(tema, t, Q);
 }
 /* ---------- Entender la pregunta ---------- */
+/* ---------- Tabuladores y escalafones por puesto o departamento (no hace falta nombrar a un compañero) ---------- */
+let TABP = null;
+async function chTab() { if (!TABP) TABP = await (await fetch('../tabulador.json?t=' + Date.now(), { cache: 'no-store' })).json(); return TABP; }
+const CH_NO = /^(CUANTO|CUANTOS|GANA|GANAN|PAGAN|PAGA|SALARIO|SALARIOS|SUELDO|SUELDOS|DIARIO|DIARIOS|AL|DIA|EL|LA|LOS|LAS|DE|DEL|UN|UNA|QUE|ES|ESTA|EN|Y|O|TABULADOR|TABULADORES|CATEGORIA|CATEGORIAS|PUESTO|PUESTOS|CUAL|CUALES|COMO|DIME|DAME|VER|POR|FAVOR|ACTUAL|VIGENTE|HOY|LE|LES|SE|A|MI|ME|SON|TIENE|TIENEN|DEPARTAMENTO|DEPTO|ESCALAFON|ESCALAFONES|ZAFRA|REPARACION|PDF|REPORTE|QUIEN|QUIENES|ESTAN|PLANTA|PLAZA|PLAZAS|LISTA|MANDA|MANDAME|PASAME|QUIERO|SABER)$/;
+const chOrd = s => s.replace(/\b(1RA|1A|1O|1RO|1ER|PRIMERA|PRIMERO)\b/g, 'ORD1').replace(/\b(2DA|2A|2O|2DO|SEGUNDA|SEGUNDO)\b/g, 'ORD2').replace(/\b(3RA|3A|3O|3RO|3ER|TERCERA|TERCERO)\b/g, 'ORD3');
+const chPal = s => chOrd(chSin(s).replace(/[^A-Z0-9Ñ ]/g, ' ')).split(/\s+/).filter(w => w.length > 1 && !/^\d+$/.test(w) && !CH_NO.test(w));
+function chCoincide(pal, nombre) {   // todas las palabras de la pregunta aparecen en el nombre (con o sin abreviatura, singular o plural)
+  if (!pal.length) return false;
+  const ws = chOrd(chSin(nombre).replace(/[^A-Z0-9Ñ ]/g, ' ') + ' ' + chSin(nombreLargo(nombre)).replace(/[^A-Z0-9Ñ ]/g, ' ')).split(/\s+/).filter(Boolean);
+  return pal.every(p => ws.some(w => w.slice(0, 5) === p.slice(0, 5) || (p.length >= 4 && w.startsWith(p)) || (w.length >= 4 && p.startsWith(w))));
+}
+const chPuesto = n => nombreLargo(String(n).replace(/^\s*\d+\.-\s*/, ''));
+async function chSalarios(q) {
+  const Q = chSin(q), quiereEsc = /ESCALAFON|QUIEN(ES)? (ESTA|TIENE)|PLANTA/.test(Q), quiereSal = /GANA|SALARIO|SUELDO|PAGA|TABULADOR|CATEGORIA/.test(Q);
+  if (!quiereSal && !quiereEsc) return false;
+  const T = await chTab(), dn = (Q.match(/(?:DEPARTAMENTO|DEPTO|DEP\.?)\s*(\d{1,2})\b/) || [])[1], pal = chPal(q);
+  if (quiereEsc) {   // el escalafón tiene su propia numeración de departamentos (distinta a la del tabulador)
+    if (!ESCP) ESCP = await leerJSON('esc/esc.json');
+    const ciclos = /ZAFRA/.test(Q) ? ['zafra'] : /REPARACION/.test(Q) ? ['reparacion'] : ['zafra', 'reparacion'];
+    const L = ciclos.flatMap(k => (ESCP[k] || { deps: [] }).deps.filter(e => dn ? +e.num === +dn : chCoincide(pal, e.nombre)).map(e => [k, e]));
+    if (!L.length) return false;
+    await chEscDepto(L, Q); return true;
+  }
+  const dep = dn ? T.deptos.find(d => d.n === +dn) : pal.length ? T.deptos.find(d => chCoincide(pal, d.nombre)) : null;
+  if (dep) { chTabDepto(dep); return true; }
+  const cats = T.deptos.flatMap(d => d.cats.map(c => ({ ...c, d }))).filter(c => chCoincide(pal, c.nombre));
+  if (!cats.length) {
+    if (/TABULADOR/.test(Q) && !pal.length) { chBurbuja('el', [chP('¿De qué departamento? Te doy el tabulador completo de cualquiera.'), chChips(T.deptos.map(d => [`${d.n} · ${titulo(d.nombre)}`, () => chTabDepto(d)]))]); return true; }
+    return false;
+  }
+  const vig = (T.vigente || '').replace(/^desde el /, 'desde el ');
+  const out = [el('h3', null, cats.length === 1 ? chPuesto(cats[0].nombre) : 'Salarios del tabulador')];
+  if (cats.length === 1) {
+    const c = cats[0];
+    out.push(chP(`Gana ${chM(c.ahora)} diarios (categoría ${c.c}, departamento ${c.d.n} · ${titulo(c.d.nombre)}).${c.antes ? ` Antes ganaba ${chM(c.antes)}: +${chM(c.ahora - c.antes)}.` : ''}`));
+    if (c.nota) out.push(chP(c.nota, 'mu'));
+  } else out.push(chTabla(['Cat.', 'Puesto', 'Depto.', 'Diario'], cats.slice(0, 25).map(c => [String(c.c), chPuesto(c.nombre), `${c.d.n} · ${titulo(c.d.nombre)}`, chM(c.ahora)]), [3]));
+  if (cats.length > 25) out.push(chP(`Son ${cats.length}; te muestro 25. Escribe más del nombre del puesto.`, 'mu'));
+  out.push(chP(`Salario diario del tabulador vigente ${vig}.`, 'mu'));
+  const ds = [...new Map(cats.map(c => [c.d.n, c.d])).values()].slice(0, 4);
+  out.push(chChips([...ds.map(d => [`Tabulador depto. ${d.n}`, () => chTabDepto(d)]), ...(cats.length <= 3 ? [['¿Quién está en ese puesto?', () => chEscCats(cats.map(c => c.c))]] : [])]));
+  chBurbuja('el', out); return true;
+}
+function chTabDepto(d) {
+  const T = TABP, out = [el('h3', null, `Tabulador · Departamento ${d.n} · ${titulo(d.nombre)}`)];
+  out.push(chTabla(['Cat.', 'Puesto', 'Antes', 'Diario'], d.cats.map(c => [String(c.c), chPuesto(c.nombre), c.antes ? chM(c.antes) : '—', chM(c.ahora)]), [2, 3]));
+  if (d.cats.some(c => c.nota)) out.push(chP(d.cats.find(c => c.nota).nota, 'mu'));
+  out.push(chP(`Salario diario del tabulador vigente ${(T && T.vigente) || ''}.`, 'mu'), chChips([['Escalafones de estos puestos', () => chEscCats(d.cats.map(c => c.c))]]));
+  chBurbuja('el', out);
+}
+async function chEscCats(cs) {   // escalafones (zafra y reparación) que tienen puestos de esas categorías
+  if (!ESCP) ESCP = await leerJSON('esc/esc.json');
+  const T = await chTab(), L = [];
+  ['zafra', 'reparacion'].forEach(k => ((T.esc || {})[k] || []).forEach(te => { if (te.puestos.some(p => cs.includes(+p.cat))) { const e = ESCP[k].deps.find(x => x.num === te.num); if (e) L.push([k, e]); } }));
+  if (!L.length) return chBurbuja('el', chP('Ningún puesto del escalafón tiene esa categoría.'));
+  return chEscDepto(L, '', cs);
+}
+async function chEscDepto(L, Q, cs) {   // quién está en cada puesto del escalafón, con el salario vigente del tabulador
+  const T = await chTab(), out = [el('h3', null, 'Escalafón')], ch = [];
+  L.forEach(([k, e]) => {
+    const te = ((T.esc || {})[k] || []).find(x => x.num === e.num), cic = k === 'zafra' ? 'Zafra' : 'Reparación';
+    const s = el('div', 'ch-sec'); s.append(el('b', null, `${cic} · departamento ${e.num} · ${titulo(e.nombre)}`));
+    e.puestos.forEach((p, i) => {
+      const tp = te && te.puestos[i]; if (cs && !(tp && cs.includes(+tp.cat))) return;
+      const sal = tp && tp.ahora ? tp.ahora : p.salario;
+      s.append(chFila(`${chPuesto(p.nombre)}${tp && tp.cat ? ' · cat. ' + tp.cat : ''}`, sal ? chM(sal) : '—'));
+      s.append(p.trab.length ? chTabla(['No.', 'Nombre', 'IBM'], p.trab.map(x => [String(x.n), titulo(x.nombre), String(x.ibm)]), [2]) : chP('Sin trabajadores en este puesto.', 'mu'));
+    });
+    out.push(s); ch.push([`PDF ${cic.toLowerCase()} · ${titulo(e.nombre)}`, () => chPdfEsc(k, e, null)]);
+  });
+  out.push(chP('El salario es el diario del tabulador vigente para cada puesto.', 'mu'), chChips(ch));
+  chBurbuja('el', out);
+  if (/PDF|REPORTE|DESCARG|IMPRIM/.test(Q) && ch.length) await ch[0][1]();
+}
 async function chResponder(q) {
   if (!SAL) { try { await cargarSaldos(); } catch (e) { chBurbuja('el', chP(e.message, 'err')); return; } }
   const Q = chSin(q), num = (Q.replace(/SEMANA\s*\d+|\bS\d{1,2}\b|\b20\d\d\b|\b\d+[-\/]\d+\b|3\.5/g, ' ').match(/\b\d{1,5}\b/) || [])[0];
   const quiereMov = /MOVIMIENT|APORTACION|HISTORIAL|DETALLE/.test(Q), quiereAb = /ABONO|PAGO|DESCUENTO/.test(Q), quierePdf = /EXCEL|PDF|REPORTE|DESCARG|BAJAR|IMPRIM/.test(Q);
   const tema = chTema(Q);
   if (/AYUDA|QUE PUEDES|COMO FUNCIONA|^HOLA/.test(Q)) return chBurbuja('el', chAyuda());
+  try { if (await chSalarios(q)) return; } catch (e) { console.warn('tabulador', e); }   // «¿cuánto gana el ayudante de soldador?», «tabulador del depto. 17», «escalafón de molinos»
   if (!num && /ERROR|PUBLICA|FALL[OA]|NO SE (SUBIO|PUBLICO)|REINTENT|ARREGL|SOLUCION|PROBLEMA|COMO VA|NO CUADR/.test(Q)) return chEstadoPub(false);
   if (!num) {
     if (quierePdf && /TODOS|TODAS|GENERAL/.test(Q)) return /PRESTAM|ADEUD|DEBE/.test(Q) ? chPdfPrest() : chPdfFondo();
