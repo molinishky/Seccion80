@@ -625,7 +625,20 @@ body.jugando #juegos-caja>.bil{padding:0;background:#0b0f14;overflow:hidden}
 .bil-reglas{text-align:left!important}
 .bil-reglas ul{padding-left:18px;margin:6px 0 12px;font-size:14px;line-height:1.4}
 .bil-reglas .bil-grande{width:100%}
-.bil-zoom{position:absolute;right:calc(env(safe-area-inset-right,0px) + 70px);top:calc(var(--sat) + 84px);border:0;border-radius:12px;padding:9px 13px;background:rgba(12,24,48,.85);color:#fff;font-weight:700;font-size:13.5px;font-family:inherit;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.bil-zoom[hidden]{display:none}
+.bil-zoom{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 64px);display:flex;align-items:center;gap:8px;border:1px solid rgba(255,214,102,.55);border-radius:999px;padding:8px 16px 8px 8px;background:linear-gradient(180deg,rgba(28,32,40,.92),rgba(10,12,16,.92));color:#fff;font:700 14px/1 system-ui,-apple-system,sans-serif;letter-spacing:.2px;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:bilZoomIn .25s ease-out}
+.bil-zoom b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:linear-gradient(180deg,#ffd666,#e0a92e);color:#1a1405;font-size:16px}
+.bil-zoom:active{transform:translateX(-50%) scale(.96)}
+@keyframes bilZoomIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.bil-cae{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 96px);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.bil-cae-i{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:999px;background:rgba(10,12,16,.86);color:#fff;font:700 14px/1 system-ui,-apple-system,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4);animation:bilCae .3s ease-out;transition:opacity .35s,transform .35s;border:1px solid rgba(255,255,255,.14)}
+.bil-cae-i.mala{background:rgba(150,20,20,.9);border-color:rgba(255,150,150,.5)}
+.bil-cae-i.ocho{border-color:rgba(255,214,102,.7)}
+.bil-cae-i.fuera{opacity:0;transform:translateY(-8px)}
+.bil-cae-i i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#111;font:800 11px/1 system-ui,sans-serif;font-style:normal;box-shadow:inset -3px -3px 6px rgba(0,0,0,.35)}
+.bil-cae-i i:not(:empty){background:radial-gradient(circle,#fff 0 42%,var(--c) 44%)}
+.bil-cae-i i.ray{background:linear-gradient(180deg,#fff 0 22%,var(--c) 22% 78%,#fff 78%)}
+.bil-cae-i i.ray:not(:empty){background:radial-gradient(circle,#fff 0 40%,transparent 42%),linear-gradient(180deg,#fff 0 22%,var(--c) 22% 78%,#fff 78%)}
+@keyframes bilCae{from{opacity:0;transform:translateY(-10px) scale(.9)}to{opacity:1;transform:none}}.bil-zoom[hidden]{display:none!important}
 .bil-incl{display:block;margin:4px 0 8px;font-size:13px;text-align:left}.bil-incl b{color:#ffd84a}
 .bil-incl input{display:block;width:100%;margin:6px 0 2px;accent-color:#f5c542}.bil-incl small{display:block;opacity:.7;font-size:11.5px;line-height:1.3}
 .bil-efecto[data-incl]:not([data-incl=""])::after{content:attr(data-incl);position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#f5c542;color:#1d1400;font:800 10px/1 inherit;padding:2px 4px;border-radius:6px;font-family:inherit}
@@ -4365,7 +4378,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261206231853';
+const APP_VERSION = '20261206234525';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
