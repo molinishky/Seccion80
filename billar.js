@@ -267,6 +267,7 @@
         <div class="bil-jug" data-j="0"><b></b><span class="bil-gr"></span><div class="bil-mini"></div></div>
         <div class="bil-jug" data-j="1"><b></b><span class="bil-gr"></span><div class="bil-mini"></div></div></div>
       <div class="bil-msg"></div>
+      <button type="button" class="bil-zoom" hidden></button>
       <div class="bil-fuerza" aria-label="Fuerza del golpe: arrastra hacia abajo y suelta"><div class="bil-fz-txt">Fuerza</div><div class="bil-fz-barra"><i></i></div><div class="bil-fz-taco"></div></div>
       <div class="bil-der">
         <div class="bil-grados" hidden></div>
@@ -681,6 +682,11 @@
     }
     if (camModo === 'arriba' || modo === 'menu' || modo === 'colocar') {
       const [pa, ta] = aerea(); P = pa; T = ta;
+    } else if (modo === 'rodando' && seguir && c && !c.fuera && (Math.hypot(c.vx, c.vy) > 0.06 || c.z > 0)) {
+      // cámara que sigue a la blanca en 3D: baja y detrás de ella, mirando hacia donde va
+      const sp = Math.hypot(c.vx, c.vy); if (sp > 0.06) { seguir.dx += (c.vx / sp - seguir.dx) * Math.min(1, dt * 4); seguir.dy += (c.vy / sp - seguir.dy) * Math.min(1, dt * 4); }
+      const l = Math.hypot(seguir.dx, seguir.dy) || 1, ux = seguir.dx / l, uy = seguir.dy / l, h = (c.z || 0);
+      P = v3(c.x - ux * 0.5, c.y - uy * 0.5, 0.2 + h); T = v3(c.x + ux * 0.55, c.y + uy * 0.55, h * 0.5);
     } else if (modo === 'rodando' || modo === 'evaluando' || modo === 'esperando' || !c || c.fuera) {
       // sigue a las bolas que se mueven: encuadra la blanca y las que golpeó, visto en diagonal desde el lado del tirador
       const a = tiroInfo ? tiroInfo.ang : ang, vertical = asp < 1, el = 1.0;
@@ -717,6 +723,7 @@
     camModo = 'tercera'; siguiente(); salvarPartida();
   }
   const orb = { yaw: 0, pitch: 0, zoom: 1 };
+  let seguir = null, seguirOn = true;   // seguir a la blanca al tirar (se cambia con «Toca para alejar»)
   function siguiente() {   // prepara el tiro del jugador en turno
     orb.yaw = orb.pitch = 0; orb.zoom = 1;
     if (S.fin) return terminar();
@@ -793,7 +800,7 @@
     const V = golpear(S, tiro.ang, tiro.pot, tiro.a, tiro.b, tiro.e || 0);
     // la blanca sale cuando el taco la alcanza (pequeña pausa de animación)
     const guardado = { vx: c.vx, vy: c.vy, vz: c.vz, wx: c.wx, wy: c.wy, wz: c.wz }; c.vx = c.vy = c.vz = c.wx = c.wy = c.wz = 0; tiroInfo.vel = guardado;
-    setTimeout(() => { if (!S || modo !== 'golpe') return; Object.assign(c, guardado); Audio.efecto('taco', V); modo = 'rodando'; acum = 0; aros.forEach(a => { a.visible = false; }); hud(); }, 140);
+    setTimeout(() => { if (!S || modo !== 'golpe') return; Object.assign(c, guardado); Audio.efecto('taco', V); modo = 'rodando'; acum = 0; aros.forEach(a => { a.visible = false; }); seguir = seguirOn ? { dx: Math.cos(tiro.ang), dy: Math.sin(tiro.ang) } : null; botonVista(); hud(); }, 140);
   }
   function alParar() {
     const mio = log.mio, previo = JSON.stringify(S);
@@ -932,6 +939,7 @@
     fz.addEventListener('pointerup', suelta); fz.addEventListener('pointercancel', () => { f0 = null; pot = 0; });
     // apuntar fino
     vista.querySelectorAll('.bil-fino').forEach(b => { let t = 0; const paso = () => { ang += +b.dataset.f * 0.0026; }; b.addEventListener('pointerdown', () => { paso(); t = setInterval(paso, 60); }); ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => b.addEventListener(e, () => clearInterval(t))); });
+    $('.bil-zoom').addEventListener('click', () => { const c = bolaN(S, 0); seguirOn = !seguir; seguir = seguirOn && c ? { dx: Math.cos(ang), dy: Math.sin(ang) } : null; if (seguir && c && Math.hypot(c.vx, c.vy) > 0.06) { seguir.dx = c.vx; seguir.dy = c.vy; } botonVista(); });
     $('.bil-vista').addEventListener('click', () => { camModo = camModo === 'arriba' ? 'tercera' : 'arriba'; hud(); });
     // efecto
     $('.bil-efecto').addEventListener('click', () => { $('.bil-spin').hidden = false; pintarEfecto(); });
@@ -980,6 +988,10 @@
     $('.bil-ver-reglas').addEventListener('click', () => { $('.bil-reglas-capa').hidden = false; });
     $('.bil-cerrar-reglas').addEventListener('click', () => { $('.bil-reglas-capa').hidden = true; });
     if (!window.__bilResize) { window.__bilResize = true; addEventListener('resize', () => medir()); }
+  }
+  function botonVista() {   // «Toca para alejar» / «Seguir la blanca» mientras ruedan las bolas
+    const b = $('.bil-zoom'); if (!b) return; b.hidden = modo !== 'rodando';
+    b.textContent = seguir ? '🔍 Toca para alejar' : '🎯 Seguir la blanca';
   }
   function tog() { vista.querySelectorAll('.bil-tog[data-t]').forEach(b => { const on = cfg[b.dataset.t]; b.classList.toggle('on', on); b.textContent = (b.dataset.t === 'son' ? 'Sonidos: ' : 'Música: ') + (on ? 'sí' : 'no'); }); }
   function leerNombres() { cfg.n1 = ($('.bil-n1').value || '').trim() || cfg.n1 || 'Jugador 1'; }
@@ -1112,7 +1124,7 @@
     if (S && modo === 'rodando') {
       acum += dt; let pasos = 0;
       while (acum >= DT && pasos < 120) { pasoFisica(S, log, Audio.efecto); acum -= DT; pasos++; girar(DT); }
-      if (!enMovimiento(S) && !S.bolas.some(b => b.cae && b.cae.t < 1)) { modo = 'evaluando'; setTimeout(alParar, 250); }
+      if (!enMovimiento(S) && !S.bolas.some(b => b.cae && b.cae.t < 1)) { modo = 'evaluando'; botonVista(); setTimeout(alParar, 250); }
     }
     if (S) S.bolas.forEach(b => {   // bolas que caen a la buchaca
       const m = malla.bolas[b.n]; if (!m) return;
