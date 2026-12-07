@@ -260,7 +260,7 @@
   }
 
   function plantilla() {
-    const sw = (lista, k, tipo) => lista.map(x => `<button type="button" class="bil-op${cfg[k] === x.id ? ' on' : ''}" data-${tipo}="${x.id}"><i style="background:${tipo === 'taco' ? `linear-gradient(90deg,${x.vara} 0 55%,${x.anillo} 55% 58%,${x.mango} 58% 90%,${x.puno} 90%)` : `radial-gradient(circle at 50% 45%,${x.pano},${x.pano} 55%,#6a6c70 57%)`}"></i><span>${x.nombre}</span></button>`).join('');
+    const sw = (lista, k, tipo) => lista.map(x => `<button type="button" class="bil-op${cfg[k] === x.id ? ' on' : ''}" data-${tipo}="${x.id}"><i style="background:${tipo === 'taco' ? `linear-gradient(90deg,${x.vara} 0 55%,${x.anillo} 55% 58%,${x.mango} 58% 90%,${x.puno} 90%)` : `radial-gradient(circle at 50% 45%,${x.pano},${x.pano} 55%,#2e3034 57%)`}"></i><span>${x.nombre}</span></button>`).join('');
     return `<canvas class="bil-lienzo"></canvas>
     <div class="bil-hud" hidden>
       <div class="bil-arriba"><button type="button" class="bil-btn bil-salir" aria-label="Menú del billar">☰</button>
@@ -398,15 +398,18 @@
     const cinta = (color, op, ancho, map) => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, map: map || null, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); m.ancho = ancho; m.renderOrder = 3; return m; };
     // franja translúcida con flechas que apuntan hacia donde va la bola
     const flechas = () => { const cd = document.createElement('canvas'); cd.width = 128; cd.height = 128; const gd = cd.getContext('2d');
-      gd.fillStyle = 'rgba(255,255,255,.22)'; gd.fillRect(0, 0, 128, 128); gd.fillStyle = 'rgba(255,255,255,.95)';
+      gd.fillStyle = 'rgba(255,255,255,.3)'; gd.fillRect(0, 0, 128, 128); gd.fillStyle = 'rgba(255,255,255,.95)';
       gd.beginPath(); gd.moveTo(84, 64); gd.lineTo(44, 24); gd.lineTo(44, 44); gd.lineTo(64, 64); gd.lineTo(44, 84); gd.lineTo(44, 104); gd.closePath(); gd.fill();
       const t = new THREE.CanvasTexture(cd); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
     const fl1 = flechas(), fl2 = flechas();
     guia.sombra = cinta('#000000', 0.18, 2 * R * 0.95); guia.linea = cinta('#ffffff', 0.9, 2 * R * 0.8, fl1); guia.linea.raya = fl1;
-    guia.obj = cinta('#ffe066', 0.9, 2 * R * 0.8, fl2); guia.obj.raya = fl2; guia.blan = cinta('#9fd8ff', 0.75, 0.006); guia.rebote = cinta('#ffffff', 0.85, 0.007);
+    guia.obj = cinta('#ffe066', 0.95, 2 * R * 0.8, fl2); guia.obj.raya = fl2; guia.blan = cinta('#38c8ff', 1, 0.011); guia.rebote = cinta('#ffffff', 1, 0.011);
+    // orilla oscura bajo las líneas de seguimiento para que se distingan también en el paño gris
+    const orilla = (m, k, op) => { const o = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: op, depthWrite: false, toneMapped: false })); o.scale.z = k; o.position.y = -0.0004; o.renderOrder = 2; m.add(o); };
+    orilla(guia.blan, 2.4, 0.6); orilla(guia.rebote, 2.4, 0.6); orilla(guia.obj, 1.35, 0.45); orilla(guia.linea, 1.25, 0.3);
     guia.fant = new THREE.Mesh(new THREE.RingGeometry(R * 0.86, R * 1.06, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); guia.fant.rotation.x = -Math.PI / 2; guia.fant.renderOrder = 4;
     guia.punto = new THREE.Mesh(new THREE.CircleGeometry(R * 0.32, 24), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); guia.punto.rotation.x = -Math.PI / 2; guia.punto.renderOrder = 4;
-    guia.add(guia.sombra, guia.linea, guia.obj, guia.blan, guia.rebote, guia.fant, guia.punto); esc.add(guia);
+    guia.add(guia.sombra, guia.linea, guia.obj, guia.blan, guia.rebote, guia.fant, guia.punto); esc.add(guia); colorGuia();
     // compás alrededor de la blanca: marcas cada 5° y números cada 45°, con la flecha del taco atrás de la bola
     { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), cx = 256, r0 = 196, r1 = 244;
       g.lineCap = 'round';
@@ -524,6 +527,13 @@
     // tapete bajo la mesa
     const tap = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.0), new THREE.MeshStandardMaterial({ map: texAlfombra(M0.alfombra), roughness: 1 })); tap.rotation.x = -Math.PI / 2; tap.position.y = PISO + 0.004; tap.receiveShadow = true; esc.add(tap); malla.alfombra = tap;
   }
+  function colorGuia() {   // en paño claro (gris) la guía va oscura; en paño oscuro va clara
+    if (!guia) return; const M = MESAS.find(m => m.id === cfg.mesa) || MESAS[0], c = new THREE.Color(M.pano), claro = 0.299 * c.r + 0.587 * c.g + 0.114 * c.b > 0.5;
+    const pon = (m, col, borde, opB) => { m.material.color.set(col); m.children.forEach(o => { o.material.color.set(borde); if (opB != null) o.material.opacity = opB; }); };
+    pon(guia.linea, claro ? '#10141a' : '#ffffff', '#000000', claro ? 0 : 0.3); pon(guia.obj, claro ? '#ff5a00' : '#ffe066', '#000000', claro ? 0.55 : 0.45); guia.linea.material.opacity = guia.obj.material.opacity = claro ? 1 : 0.95; guia.sombra.material.opacity = claro ? 0.08 : 0.18;
+    pon(guia.blan, claro ? '#0b63ce' : '#38c8ff', claro ? '#ffffff' : '#000000'); pon(guia.rebote, claro ? '#1d2229' : '#ffffff', claro ? '#ffffff' : '#000000');
+    guia.punto.material.color.set(claro ? '#1d2229' : '#ffffff'); guia.fantBase = claro ? '#1d2229' : '#ffffff'; guia.fant.material.color.set(guia.fantBase);
+  }
   function construirMesa() {
     if (mesaG) { esc.remove(mesaG); mesaG.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); }   // el marco usa dos materiales
     const M = MESAS.find(m => m.id === cfg.mesa) || MESAS[0];
@@ -541,7 +551,7 @@
       const m = new THREE.Mesh(g, panoBanda); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; mesaG.add(m);
     });
     // marco de metal cepillado gris oxford con filo plateado (siempre igual, solo cambia el paño)
-    const metal = new THREE.MeshStandardMaterial({ map: texMetal(), color: '#6c6e72', roughness: 0.4, metalness: 0.4, emissive: '#151618', emissiveIntensity: 0.6 });
+    const metal = new THREE.MeshStandardMaterial({ map: texMetal(), color: '#3a3c40', roughness: 0.38, metalness: 0.45, emissive: '#0c0d0e', emissiveIntensity: 0.6 });
     const ex = HL + D, ey = HW + D, A = 0.13;
     const sh = new THREE.Shape(); sh.moveTo(-ex - A, -ey - A); sh.lineTo(ex + A, -ey - A); sh.lineTo(ex + A, ey + A); sh.lineTo(-ex - A, ey + A); sh.closePath();
     const hueco = new THREE.Path(); hueco.moveTo(-ex, -ey); hueco.lineTo(-ex, ey); hueco.lineTo(ex, ey); hueco.lineTo(ex, -ey); hueco.closePath(); sh.holes.push(hueco);
@@ -568,7 +578,7 @@
       mesaG.add(t);
     });
     // cuerpo: faldón recto y debajo una base en V que se angosta hasta el piso (estilo moderno)
-    const lx = ex + A, ly = ey + A, cuerpoMat = new THREE.MeshStandardMaterial({ map: texMetal(), color: '#9a9ca0', roughness: 0.35, metalness: 0.4, emissive: '#3a3b3e', emissiveIntensity: 0.9 });
+    const lx = ex + A, ly = ey + A, cuerpoMat = new THREE.MeshStandardMaterial({ map: texMetal(), color: '#45474b', roughness: 0.35, metalness: 0.45, emissive: '#151618', emissiveIntensity: 0.9 });
     const faldon = new THREE.Mesh(new THREE.BoxGeometry(2 * lx, 0.16, 2 * ly), cuerpoMat); const lin = new THREE.Mesh(new THREE.BoxGeometry(2 * lx + 0.004, 0.008, 2 * ly + 0.004), filo); lin.position.y = -0.03; mesaG.add(lin); faldon.position.y = -0.085; faldon.receiveShadow = true; mesaG.add(faldon);
     const alto = 0.78 - 0.165 - 0.03, g = new THREE.CylinderGeometry(1, 1, alto, 4, 1); g.rotateY(Math.PI / 4);
     const pos = g.attributes.position, s2 = Math.SQRT1_2;
@@ -584,7 +594,7 @@
     });
     // regatones al piso
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.03, 16), filo); r.position.set(sx * lx * 0.55, -0.765, sz * ly * 0.14); mesaG.add(r); });
-    corregirColores(mesaG);
+    corregirColores(mesaG); colorGuia();
   }
   function construirTaco() {
     if (taco) { esc.remove(taco); taco.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => m.dispose()); }); }
@@ -650,8 +660,8 @@
       const dot = dx * nx + dy * ny, tx = dx - dot * nx, ty = dy - dot * ny, tl = Math.hypot(tx, ty) || 1;
       guia.blan.visible = tl > 0.05; tender(guia.blan, hx, hy, hx + tx / tl * 0.2, hy + ty / tl * 0.2, h);
       const ilegal = S.grupos[S.turno] && (vaPorLa8(S, S.turno) ? b.n !== 8 : !deGrupo(b.n, S.grupos[S.turno])) || (S.abierta && !S.saque && b.n === 8);
-      guia.fant.material.color.set(ilegal ? '#ff5a5a' : '#ffffff');
-    } else { guia.obj.visible = false; guia.blan.visible = false; guia.fant.material.color.set('#ffffff'); }
+      guia.fant.material.color.set(ilegal ? '#ff5a5a' : (guia.fantBase || '#ffffff'));
+    } else { guia.obj.visible = false; guia.blan.visible = false; guia.fant.material.color.set(guia.fantBase || '#ffffff'); }
     // si apunta a la banda: línea de continuación con el rebote (ángulo de salida igual al de entrada)
     guia.rebote.visible = false;
     if (tr.tipo === 'banda' && tr.n) {
