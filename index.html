@@ -669,6 +669,9 @@ body.jugando #juegos-caja>.bil{padding:0;background:#0b0f14;overflow:hidden}
   .bil-bola-grande{width:150px;height:150px;margin:6px auto 10px}
 }
 .bil-capa:not(.bil-menu){background:rgba(4,6,10,.82)}
+.bil-menu{background:radial-gradient(ellipse at center,rgba(4,6,10,.55),rgba(4,6,10,.85));backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.bil-panel{background:linear-gradient(180deg,#1a2130 0%,#0f141d 100%)!important;border:2px solid rgba(245,197,66,.6)!important;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 28px rgba(245,197,66,.18),0 22px 60px rgba(0,0,0,.75)!important}
+.bil-panel::before{content:"";position:absolute;left:18px;right:18px;top:-2px;height:3px;border-radius:0 0 3px 3px;background:linear-gradient(90deg,transparent,#ffd666,transparent)}
 .bil-capa:not(.bil-menu) .bil-panel{background:#10151e}
 .bil-panel{position:relative;width:100%;max-width:420px;background:rgba(14,18,26,.92);border-radius:22px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.08);margin:auto}
 .bil-panel.chico{max-width:340px;text-align:center}
@@ -4382,7 +4385,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261207001137';
+const APP_VERSION = '20261207001758';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
