@@ -640,7 +640,11 @@ body.jugando #juegos-caja>.bil{padding:0;background:#0b0f14;overflow:hidden}
 .bil-cae-i i.ray:not(:empty){background:radial-gradient(circle,#fff 0 40%,transparent 42%),linear-gradient(180deg,#fff 0 22%,var(--c) 22% 78%,#fff 78%)}
 @keyframes bilCae{from{opacity:0;transform:translateY(-10px) scale(.9)}to{opacity:1;transform:none}}.bil-zoom[hidden]{display:none!important}
 .bil-incl{display:block;margin:4px 0 8px;font-size:13px;text-align:left}.bil-incl b{color:#ffd84a}
-.bil-incl input{display:block;width:100%;margin:6px 0 2px;accent-color:#f5c542}.bil-incl small{display:block;opacity:.7;font-size:11.5px;line-height:1.3}
+.bil-incl-barra{position:relative;height:36px;margin:4px 0 2px;touch-action:none;cursor:pointer;--p:0}
+.bil-incl-barra::before{content:"";position:absolute;left:0;right:0;top:15px;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+.bil-incl-relleno{position:absolute;left:0;top:15px;height:6px;border-radius:3px;width:calc(var(--p)*100%);background:linear-gradient(90deg,#f5c542,#ff8a3d)}
+.bil-incl-perilla{position:absolute;top:6px;left:calc(var(--p)*(100% - 24px));width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 3px #f5c542;transition:transform .12s}
+.bil-incl-barra.activa .bil-incl-perilla{transform:scale(1.18)}.bil-incl small{display:block;opacity:.7;font-size:11.5px;line-height:1.3}
 .bil-efecto[data-incl]:not([data-incl=""])::after{content:attr(data-incl);position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:#f5c542;color:#1d1400;font:800 10px/1 inherit;padding:2px 4px;border-radius:6px;font-family:inherit}
 .bil-grados{min-width:48px;padding:5px 6px;border-radius:10px;background:rgba(10,14,20,.72);color:#ffd84a;font-weight:800;font-size:12.5px;text-align:center;font-variant-numeric:tabular-nums}.bil-grados[hidden]{display:none}
 .bil-red h4{margin:10px 0 6px;text-align:left}
@@ -4378,7 +4382,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261206234622';
+const APP_VERSION = '20261206234832';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {

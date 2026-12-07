@@ -315,7 +315,7 @@
       <div class="bil-fila bil-sonidos"><button type="button" class="bil-tog" data-t="son"></button><button type="button" class="bil-tog" data-t="mus"></button></div>
       <button type="button" class="bil-grande gris" data-p="menu">Dejar la partida (menú)</button>
       <button type="button" class="bil-grande gris" data-p="salir">Salir del billar</button></div></div></div>
-    <div class="bil-capa bil-spin" hidden><div class="bil-panel chico"><h3>Efecto</h3><p class="bil-ayuda">Toca dónde le pega el taco a la blanca: arriba corre, abajo regresa, a los lados abre en la banda.</p><label class="bil-incl">Inclinación del taco: <b>0°</b><input type="range" min="0" max="60" step="1" value="0"><small>Con el taco levantado la blanca salta; con efecto de lado hace curva.</small></label><div class="bil-bola-grande"><i></i><div class="bil-lupa" hidden><div class="bil-lupa-in"><i></i></div><b></b></div></div><div class="bil-fila"><button type="button" class="bil-grande b2 gris" data-s="centro">Al centro</button><button type="button" class="bil-grande b2" data-s="listo">Listo</button></div></div></div>
+    <div class="bil-capa bil-spin" hidden><div class="bil-panel chico"><h3>Efecto</h3><p class="bil-ayuda">Toca dónde le pega el taco a la blanca: arriba corre, abajo regresa, a los lados abre en la banda.</p><div class="bil-incl">Inclinación del taco: <b>0°</b><div class="bil-incl-barra" role="slider" aria-label="Inclinación del taco" aria-valuemin="0" aria-valuemax="60" aria-valuenow="0" tabindex="0"><i class="bil-incl-relleno"></i><i class="bil-incl-perilla"></i></div><small>Desliza para levantar el taco: la blanca salta; con efecto de lado hace curva.</small></div><div class="bil-bola-grande"><i></i><div class="bil-lupa" hidden><div class="bil-lupa-in"><i></i></div><b></b></div></div><div class="bil-fila"><button type="button" class="bil-grande b2 gris" data-s="centro">Al centro</button><button type="button" class="bil-grande b2" data-s="listo">Listo</button></div></div></div>
     <div class="bil-capa bil-fin" hidden><div class="bil-panel chico"><img src="billar_logo.webp" alt="" class="bil-logo chico"><h3 class="bil-fin-t"></h3><p class="bil-fin-m"></p><div class="bil-botones"><button type="button" class="bil-grande" data-f="otra">Revancha</button><button type="button" class="bil-grande gris" data-f="menu">Menú</button></div></div></div>`;
   }
 
@@ -901,7 +901,7 @@
     else if (ocho && S.llamada == null) t = 'Vas por la 8: toca la buchaca donde la meterás.';
     if (t) aviso(t);
   }
-  function pintarEfecto() { if (vista) { const sl = vista.querySelector('.bil-incl input'), lb = vista.querySelector('.bil-incl b'); if (sl) sl.value = efE; if (lb) lb.textContent = efE + '°' + (efE >= 12 ? ' · salto' : ''); const ef = vista.querySelector('.bil-efecto'); if (ef) ef.dataset.incl = efE ? efE + '°' : ''; } const i = vista && vista.querySelectorAll('.bil-efecto > i, .bil-bola-grande > i, .bil-lupa-in > i'); if (i) i.forEach(x => { x.style.left = 50 + efA * 38 + '%'; x.style.top = 50 - efB * 38 + '%'; }); }
+  function pintarEfecto() { if (vista) { const sl = vista.querySelector('.bil-incl-barra'), lb = vista.querySelector('.bil-incl b'); if (sl) { sl.style.setProperty('--p', efE / 60); sl.setAttribute('aria-valuenow', efE); } if (lb) lb.textContent = efE + '°' + (efE >= 12 ? ' · salto' : ''); const ef = vista.querySelector('.bil-efecto'); if (ef) ef.dataset.incl = efE ? efE + '°' : ''; } const i = vista && vista.querySelectorAll('.bil-efecto > i, .bil-bola-grande > i, .bil-lupa-in > i'); if (i) i.forEach(x => { x.style.left = 50 + efA * 38 + '%'; x.style.top = 50 - efB * 38 + '%'; }); }
 
   /* ---------- controles ---------- */
   function alPano(ev) {   // punto del paño (física) bajo el dedo
@@ -978,7 +978,15 @@
     $('.bil-vista').addEventListener('click', () => { camModo = camModo === 'arriba' ? 'tercera' : 'arriba'; hud(); });
     // efecto
     $('.bil-efecto').addEventListener('click', () => { $('.bil-spin').hidden = false; pintarEfecto(); });
-    $('.bil-incl input').addEventListener('input', ev => { efE = +ev.target.value; pintarEfecto(); });
+    { // barra de inclinación: se desliza con el dedo (también responde a un toque)
+      const br = $('.bil-incl-barra'); let id = null;
+      const mover = ev => { const r = br.getBoundingClientRect(), v = Math.round(clamp((ev.clientX - r.left) / r.width, 0, 1) * 60); if (v !== efE) { efE = v; pintarEfecto(); } };
+      br.addEventListener('pointerdown', ev => { id = ev.pointerId; try { br.setPointerCapture(id); } catch (e) {} br.classList.add('activa'); mover(ev); ev.preventDefault(); ev.stopPropagation(); });
+      br.addEventListener('pointermove', ev => { if (ev.pointerId === id) { mover(ev); ev.preventDefault(); } });
+      const soltar = ev => { if (ev.pointerId === id) { id = null; br.classList.remove('activa'); } };
+      br.addEventListener('pointerup', soltar); br.addEventListener('pointercancel', soltar);
+      br.addEventListener('keydown', ev => { const d = ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : 0; if (d) { efE = clamp(efE + d, 0, 60); pintarEfecto(); ev.preventDefault(); } });
+    }
     const bg = $('.bil-bola-grande'); let sp = false;
     // lupa: mientras arrastras, arriba del dedo se ve ampliado el punto donde pegará el taco
     const lupa = bg.querySelector('.bil-lupa'), lupaIn = bg.querySelector('.bil-lupa-in'), ZOOM = 3;
