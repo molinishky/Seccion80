@@ -3766,18 +3766,19 @@ async function pasoTabulador(q) {
 // Salarios de los puestos de uno o más departamentos del escalafón, con el salario anterior y el aumento
 function mostrarTabEsc(lista, E) {
   const cat = {}; TAB.deptos.forEach(d => d.cats.forEach(c => { cat[c.c] = c; }));
-  const sube = TAB.deptos.flatMap(d => d.cats).filter(c => c.antes).map(c => c.ahora / c.antes - 1), pct = sube.length ? sube.reduce((a, b) => a + b, 0) / sube.length * 100 : 0;
+  const sube = TAB.deptos.flatMap(d => d.cats).filter(c => c.antes && !c.nota).map(c => c.ahora / c.antes - 1), pct = sube.length ? sube.reduce((a, b) => a + b, 0) / sube.length * 100 : 0;
   const bx = el('div', 'msg-acc');
-  bx.append(el('div', null, (E ? 'Estos son los salarios de los puestos de tu departamento' : 'Estos son los salarios de los puestos del departamento') + `. Desde el 16 de octubre de 2026 hubo un aumento de ${pct.toFixed(1)} % parejo a todas las categorías; entre paréntesis va el salario anterior, el que estuvo vigente del 16 de octubre de 2025 al 15 de octubre de 2026.`));
+  bx.append(el('div', null, (E ? 'Estos son los salarios de los puestos de tu departamento' : 'Estos son los salarios de los puestos del departamento') + `. Desde el 16 de octubre de 2026 hubo un aumento de ${pct.toFixed(1)} % parejo a todas las categorías; entre paréntesis va el salario anterior, el que estuvo vigente del 16 de octubre de 2025 al 15 de octubre de 2026.` + (TAB.minimo ? ` Además, desde el 1 de enero de 2027 el gobierno aumentó ${TAB.minimo.pct} % el salario mínimo general (de ${money(TAB.minimo.anterior)} a ${money(TAB.minimo.monto)} diarios): las categorías que quedaban por debajo se emparejaron a ${money(TAB.minimo.monto)}; en esas, entre paréntesis va el salario que tenían hasta el 31 de diciembre de 2026.` : '')));
   const filas = lista.map(({ k, d: d0 }) => {
     const d = ((TAB.esc || {})[k] || []).find(x => String(x.num) === String(d0.num)) || d0;   // salarios del tabulador; d0 puede traer los trabajadores (tu plaza)
     const t = el('div'); t.style.marginTop = '10px'; t.append(el('b', null, `${CICLO_N[k]} · Departamento ${d.num} · ${capital(d.nombre)}`)); bx.append(t);
     const out = [];
     d.puestos.forEach((p, i) => {
-      const c = p.ahora ? { ahora: p.ahora, antes: p.antes } : cat[+p.cat], q0 = d0.puestos && d0.puestos[i], mio = !!(E && q0 && q0.trab && q0.trab.some(x => x.ibm === E.ibm));
+      const c = p.ahora ? { ahora: p.ahora, antes: p.antes, nota: p.emp } : cat[+p.cat], q0 = d0.puestos && d0.puestos[i], mio = !!(E && q0 && q0.trab && q0.trab.some(x => x.ibm === E.ibm));
       const f = el('div'); f.style.cssText = 'margin-top:7px;line-height:1.35';
       const n = el('div'); n.append(el('b', null, `${p.cat ? p.cat + ' · ' : ''}${capital(p.nombre.replace(/^\s*\d+\.-\s*/, ''))}${mio ? ' (tu plaza)' : ''}`)); f.append(n);
       f.append(el('div', null, c ? (c.antes ? `${money(c.ahora)} (antes ${money(c.antes)}, +${money(c.ahora - c.antes)})` : money(c.ahora)) : p.esc ? `${money(p.esc)} (salario del escalafón)` : 'Sin salario en el tabulador'));
+      if (c && c.nota) { const nt = el('div', 'ley-nota', c.nota); nt.style.marginTop = '2px'; f.append(nt); }
       bx.append(f); out.push({ p, c, mio });
     });
     return { k, d, out };
@@ -3789,6 +3790,7 @@ function mostrarTabEsc(lista, E) {
   bot(bx);
   chips(['Otro departamento', ...baseChips()]);
 }
+const txtMinimo = () => TAB && TAB.minimo ? `Desde el 1 de enero de 2027 el gobierno aumentó ${TAB.minimo.pct} % el salario mínimo general (de ${money(TAB.minimo.anterior)} a ${money(TAB.minimo.monto)} diarios): las categorías que quedaban por debajo se emparejaron a ${money(TAB.minimo.monto)}; en esas, el salario anterior es el que tenían hasta el 31 de diciembre de 2026.` : '';
 async function buildTabEscPDF(filas, pct) {
   const m2 = v => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   let nombre = '', ibm = ''; try { nombre = nombreCompleto(session.data); ibm = 'IBM ' + corto(session.data.socio); } catch (e) {}
@@ -3799,19 +3801,20 @@ async function buildTabEscPDF(filas, pct) {
   filas.forEach(f => P.tabla(`${CICLO_N[f.k]} · Departamento ${f.d.num} · ${capital(f.d.nombre)}`, [['Cat.', 40, 'c'], ['Puesto', 250], ['Salario anterior', 90, 'r'], ['Salario vigente', 90, 'r'], ['Aumento', 70, 'r']],
     f.out.map(({ p, c, mio }) => [String(p.cat || '—'), capital(p.nombre.replace(/^\s*\d+\.-\s*/, '')) + (mio ? ' (tu plaza)' : ''), c && c.antes ? m2(c.antes) : p.esc && !c ? m2(p.esc) : '—', c ? m2(c.ahora) : '—', c && c.antes ? '+' + m2(c.ahora - c.antes) : '—']),
     { compacto: f.out.length > 30, tonos: f.out.map(x => x.mio ? 'ok' : null) }));
-  P.parrafo('Salario diario de cada categoría. El salario anterior estuvo vigente del 16 de octubre de 2025 al 15 de octubre de 2026. El número de categoría es el mismo que sale en el desglose de nómina, junto al puesto.', 'nota');
+  P.parrafo('Salario diario de cada categoría. El salario anterior estuvo vigente del 16 de octubre de 2025 al 15 de octubre de 2026. ' + txtMinimo() + ' El número de categoría es el mismo que sale en el desglose de nómina, junto al puesto.', 'nota');
   return P.cerrar();
 }
 function mostrarTab(d) {
-  const sube = d.cats.filter(c => c.antes).map(c => c.ahora / c.antes - 1), pct = sube.length ? (sube.reduce((a, b) => a + b, 0) / sube.length * 100) : 0;
+  const sube = d.cats.filter(c => c.antes && !c.nota).map(c => c.ahora / c.antes - 1), pct = sube.length ? (sube.reduce((a, b) => a + b, 0) / sube.length * 100) : 0;
   const bx = el('div', 'msg-acc');
   const t = el('div'); t.append(el('b', null, `Tabulador de salarios · Departamento ${d.n} · ${nomDep(d)}`)); bx.append(t);
-  const intro = el('div', null, `Salario diario de cada categoría. Desde el 16 de octubre de 2026 hubo un aumento de ${pct.toFixed(1)} % parejo a todas las categorías; entre paréntesis va el salario anterior, el que estuvo vigente del 16 de octubre de 2025 al 15 de octubre de 2026.`);
+  const intro = el('div', null, `Salario diario de cada categoría. Desde el 16 de octubre de 2026 hubo un aumento de ${pct.toFixed(1)} % parejo a todas las categorías; entre paréntesis va el salario anterior, el que estuvo vigente del 16 de octubre de 2025 al 15 de octubre de 2026. ${txtMinimo()}`);
   intro.style.margin = '6px 0'; bx.append(intro);
   d.cats.forEach(c => {
     const f = el('div'); f.style.cssText = 'margin-top:7px;line-height:1.35';
     const n = el('div'); n.append(el('b', null, `${c.c} · ${capital(c.nombre)}`)); f.append(n);
     f.append(el('div', null, c.antes ? `${money(c.ahora)} (antes ${money(c.antes)}, +${money(c.ahora - c.antes)})` : money(c.ahora)));
+    if (c.nota) { const nt = el('div', 'ley-nota', c.nota); nt.style.marginTop = '2px'; f.append(nt); }
     bx.append(f);
   });
   bx.append(el('div', 'ley-nota', 'Es el tabulador general del contrato: el salario de cada trabajador depende de la categoría que cubra cada día. El número de categoría es el mismo que sale en tu desglose de nómina, junto al puesto.'));
@@ -3830,7 +3833,7 @@ async function buildTabuladorPDF(d, pct) {
   P.total(`Aumento desde el 16 de octubre de 2026`, `${pct.toFixed(1)} %`);
   P.tabla(`Departamento ${d.n} · ${nomDep(d)} · ${d.cats.length} categorías`, [['Cat.', 40, 'c'], ['Categoría', 250], ['Salario anterior', 90, 'r'], ['Salario vigente', 90, 'r'], ['Aumento', 70, 'r']],
     d.cats.map(c => [String(c.c), capital(c.nombre), c.antes ? m2(c.antes) : '—', m2(c.ahora), c.antes ? '+' + m2(c.ahora - c.antes) : '—']), { compacto: d.cats.length > 30 });
-  P.parrafo('Salario diario de cada categoría. El salario anterior estuvo vigente del 16 de octubre de 2025 al 15 de octubre de 2026. El número de categoría es el mismo que sale en el desglose de nómina, junto al puesto.', 'nota');
+  P.parrafo('Salario diario de cada categoría. El salario anterior estuvo vigente del 16 de octubre de 2025 al 15 de octubre de 2026. ' + txtMinimo() + ' El número de categoría es el mismo que sale en el desglose de nómina, junto al puesto.', 'nota');
   return P.cerrar();
 }
 /* ================= Escalafones (zafra, reparación, antigüedades) ================= */
@@ -4385,7 +4388,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261207161540';
+const APP_VERSION = '20261207102741';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
