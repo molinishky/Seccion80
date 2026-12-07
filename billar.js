@@ -18,9 +18,10 @@
     { id: 'ebano', nombre: 'Ébano y oro', vara: '#C9A36E', mango: '#121212', anillo: '#D9A520', puno: '#2A2A2A' },
     { id: 'carbono', nombre: 'Carbono rojo', vara: '#3A3D42', mango: '#B3121F', anillo: '#C9CCD1', puno: '#111111' }];
   const MESAS = [
-    { id: 'azul', nombre: 'Azul torneo', pano: '#1F5FA6', madera: '#1B1B1F', piso: '#0d1016' },
-    { id: 'verde', nombre: 'Verde clásico', pano: '#1E7C3C', madera: '#5B3216', piso: '#120c08' },
-    { id: 'vino', nombre: 'Vino', pano: '#7A1F2E', madera: '#A0703C', piso: '#140a08' }];
+    { id: 'azul', nombre: 'Azul torneo', pano: '#1F5FA6', madera: '#1B1B1F', piso: '#0d1016', pared: '#2b303b', luz: '#cfe0ff', alfombra: '#1b2236' },
+    { id: 'gris', nombre: 'Gris plata', pano: '#A39E96', madera: '#8E8984', piso: '#0f0f10', pared: '#3a3a3d', luz: '#fff4e0', alfombra: '#2a2a2c' },
+    { id: 'verde', nombre: 'Verde clásico', pano: '#1E7C3C', madera: '#5B3216', piso: '#120c08', pared: '#2d322c', luz: '#fff0d0', alfombra: '#1f2a1f' },
+    { id: 'vino', nombre: 'Vino', pano: '#7A1F2E', madera: '#A0703C', piso: '#140a08', pared: '#362b2c', luz: '#ffe6cc', alfombra: '#3a1418' }];
   const RIVAL = 'El Jaguar';   // nombre de la máquina en Solitario
   const esLisa = n => n >= 1 && n <= 7, esRayada = n => n >= 9 && n <= 15;
   const deGrupo = (n, g) => g === 'lisas' ? esLisa(n) : g === 'rayadas' ? esRayada(n) : false;
@@ -72,6 +73,11 @@
   function pasoFisica(S, log, son) {
     const B = S.bolas, vivas = B.filter(b => !b.fuera);
     for (const b of vivas) {
+      if (b.z > 0 || b.vz) {   // en el aire (salto): gravedad y bote en el paño, sin fricción
+        b.vz -= GR * DT; b.z = (b.z || 0) + b.vz * DT;
+        if (b.z <= 0) { b.z = 0; if (b.vz < -0.3) { son && son('bote', -b.vz); b.vz = -b.vz * 0.42; b.vx *= 0.92; b.vy *= 0.92; } else b.vz = 0; }
+        b.x += b.vx * DT; b.y += b.vy * DT; continue;
+      }
       const ux = b.vx - R * b.wy, uy = b.vy + R * b.wx, u = Math.hypot(ux, uy);
       if (u > 0.008) {   // se desliza: la fricción frena el deslizamiento y cambia el giro
         const fx = -MU_S * GR * ux / u, fy = -MU_S * GR * uy / u, k = 5 / (2 * R);
@@ -91,6 +97,7 @@
     for (let i = 0; i < vivas.length; i++) for (let j = i + 1; j < vivas.length; j++) {
       const a = vivas[i], c = vivas[j], dx = c.x - a.x, dy = c.y - a.y, d2 = dx * dx + dy * dy;
       if (d2 >= 4 * R * R || d2 === 0) continue;
+      if (Math.abs((a.z || 0) - (c.z || 0)) > 1.7 * R) continue;   // una pasa por encima de la otra (salto)
       const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, ov = (2 * R - d) / 2;
       a.x -= nx * ov; a.y -= ny * ov; c.x += nx * ov; c.y += ny * ov;
       const rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
@@ -118,7 +125,7 @@
       // buchacas
       for (let k = 0; k < BUCH.length; k++) {
         const [px, py, pr] = BUCH[k];
-        if (Math.hypot(b.x - px, b.y - py) < pr || Math.abs(b.x) > HL + 0.12 || Math.abs(b.y) > HW + 0.12) {
+        if ((b.z || 0) < R && Math.hypot(b.x - px, b.y - py) < pr || Math.abs(b.x) > HL + 0.12 || Math.abs(b.y) > HW + 0.12) {
           const kk = Math.abs(b.x) > HL + 0.12 || Math.abs(b.y) > HW + 0.12 ? cercana(b) : k;
           b.fuera = true; b.cae = { k: kk, t: 0, x0: b.x, y0: b.y }; b.vx = b.vy = b.wx = b.wy = b.wz = 0;
           if (log) log.metidas.push({ n: b.n, k: kk });
@@ -129,14 +136,17 @@
     }
   }
   const cercana = b => BUCH.reduce((m, p, k) => Math.hypot(b.x - p[0], b.y - p[1]) < Math.hypot(b.x - BUCH[m][0], b.y - BUCH[m][1]) ? k : m, 0);
-  const enMovimiento = S => S.bolas.some(b => !b.fuera && (b.vx || b.vy || Math.abs(b.wx) > 0.05 || Math.abs(b.wy) > 0.05));
+  const enMovimiento = S => S.bolas.some(b => !b.fuera && (b.vx || b.vy || b.z > 0 || b.vz || Math.abs(b.wx) > 0.05 || Math.abs(b.wy) > 0.05));
 
   // golpe del taco: velocidad en la dirección del tiro; a (lado) y bb (arriba/abajo) en fracción del radio
-  function golpear(S, ang, pot, a, bb) {
+  // golpe del taco con inclinación (e, en radianes): con el taco levantado la blanca SALTA, y con efecto de lado hace CURVA (massé)
+  function golpear(S, ang, pot, a, bb, e = 0) {
     const c = bolaN(S, 0), V = 0.35 + Math.pow(pot, 1.2) * 8.6, dx = Math.cos(ang), dy = Math.sin(ang);
-    const ka = a * 0.5 * R, kb = bb * 0.5 * R, k = 5 * V / (2 * R * R);
-    c.vx = V * dx; c.vy = V * dy;
-    c.wx = -dy * k * kb; c.wy = dx * k * kb; c.wz = -k * ka;
+    const ka = a * 0.5 * R, kb = bb * 0.5 * R, k = 5 * V / (2 * R * R), ce = Math.cos(e), se = Math.sin(e);
+    const Vh = e > 0.2 ? V * ce * 0.85 : V;
+    c.vx = Vh * dx; c.vy = Vh * dy; c.z = 0; c.vz = e > 0.2 ? V * se * 0.17 : 0;   // el taco empuja la bola contra el paño y rebota hacia arriba
+    c.wx = -dy * k * kb; c.wy = dx * k * kb; c.wz = -k * ka * ce;
+    const wpar = k * ka * se * 1.4; c.wx += dx * wpar; c.wy += dy * wpar;   // giro inclinado: la fricción la va curveando hacia el lado del efecto
     return V;
   }
 
@@ -199,6 +209,7 @@
       const v = clamp(fuerza / 4, 0.03, 1);
       if (k === 'choque') { tono(2600 + Math.random() * 500, t, 0.05, 0.35 * v); tono(1350, t, 0.035, 0.18 * v, 'triangle'); sopla(t, 0.03, 0.25 * v, 4000, 0.8); }
       else if (k === 'banda') { sopla(t, 0.09, 0.35 * v, 260, 0.7, 'lowpass'); tono(110, t, 0.08, 0.2 * v); }
+      else if (k === 'bote') { tono(180, t, 0.07, 0.3 * v); sopla(t, 0.05, 0.25 * v, 900, 0.8, 'lowpass'); }
       else if (k === 'buchaca') { tono(140, t, 0.18, 0.4, 'sine'); sopla(t + 0.03, 0.22, 0.18, 900, 1.2); tono(95, t + 0.12, 0.25, 0.25); }
       else if (k === 'taco') { tono(1700, t, 0.03, 0.4 * v, 'triangle'); sopla(t, 0.035, 0.35 * v, 2500, 0.9); tono(420, t, 0.05, 0.15 * v); }
       else if (k === 'gana') { [523, 659, 784, 1046].forEach((f, i) => tono(f, t + i * 0.12, 0.5, 0.18, 'triangle')); }
@@ -224,7 +235,7 @@
 
   /* =============== EL JUEGO =============== */
   let vista = null, THREE = null, ren = null, esc = null, cam = null, cajaCanvas = null, reloj = 0, bucle = 0;
-  let S = null, cfg = null, modo = 'menu', ang = 0, angObj = 0, pot = 0, efA = 0, efB = 0, camModo = 'tercera', log = null, acum = 0, tiroT = 0, tiroInfo = null;
+  let S = null, cfg = null, modo = 'menu', ang = 0, angObj = 0, pot = 0, efA = 0, efB = 0, efE = 0, camModo = 'tercera', log = null, acum = 0, tiroT = 0, tiroInfo = null;
   let malla = {}, taco = null, guia = null, aros = [], mesaG = null, online = null, encuesta = 0, opciones = null;
   const $ = s => vista.querySelector(s);
 
@@ -302,7 +313,7 @@
       <div class="bil-fila bil-sonidos"><button type="button" class="bil-tog" data-t="son"></button><button type="button" class="bil-tog" data-t="mus"></button></div>
       <button type="button" class="bil-grande gris" data-p="menu">Dejar la partida (menú)</button>
       <button type="button" class="bil-grande gris" data-p="salir">Salir del billar</button></div></div></div>
-    <div class="bil-capa bil-spin" hidden><div class="bil-panel chico"><h3>Efecto</h3><p class="bil-ayuda">Toca dónde le pega el taco a la blanca: arriba corre, abajo regresa, a los lados abre en la banda.</p><div class="bil-bola-grande"><i></i><div class="bil-lupa" hidden><div class="bil-lupa-in"><i></i></div><b></b></div></div><div class="bil-fila"><button type="button" class="bil-grande b2 gris" data-s="centro">Al centro</button><button type="button" class="bil-grande b2" data-s="listo">Listo</button></div></div></div>
+    <div class="bil-capa bil-spin" hidden><div class="bil-panel chico"><h3>Efecto</h3><p class="bil-ayuda">Toca dónde le pega el taco a la blanca: arriba corre, abajo regresa, a los lados abre en la banda.</p><label class="bil-incl">Inclinación del taco: <b>0°</b><input type="range" min="0" max="60" step="1" value="0"><small>Con el taco levantado la blanca salta; con efecto de lado hace curva.</small></label><div class="bil-bola-grande"><i></i><div class="bil-lupa" hidden><div class="bil-lupa-in"><i></i></div><b></b></div></div><div class="bil-fila"><button type="button" class="bil-grande b2 gris" data-s="centro">Al centro</button><button type="button" class="bil-grande b2" data-s="listo">Listo</button></div></div></div>
     <div class="bil-capa bil-fin" hidden><div class="bil-panel chico"><img src="billar_logo.webp" alt="" class="bil-logo chico"><h3 class="bil-fin-t"></h3><p class="bil-fin-m"></p><div class="bil-botones"><button type="button" class="bil-grande" data-f="otra">Revancha</button><button type="button" class="bil-grande gris" data-f="menu">Menú</button></div></div></div>`;
   }
 
@@ -378,12 +389,17 @@
     guia = new THREE.Group();
     // guía gruesa (cintas planas sobre el paño, con sombra oscura para que se vea en cualquier color de mesa)
     const cinta = (color, op, ancho, map) => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, map: map || null, transparent: true, opacity: op, depthWrite: false, toneMapped: false })); m.ancho = ancho; m.renderOrder = 3; return m; };
-    const cd = document.createElement('canvas'); cd.width = 64; cd.height = 4; const gd = cd.getContext('2d'); gd.fillStyle = '#fff'; gd.fillRect(0, 0, 40, 4);
-    const raya = new THREE.CanvasTexture(cd); raya.wrapS = THREE.RepeatWrapping;
-    guia.sombra = cinta('#000000', 0.45, 0.012); guia.linea = cinta('#ffffff', 0.95, 0.006, raya); guia.linea.raya = raya;
-    guia.obj = cinta('#ffe14a', 0.95, 0.008); guia.blan = cinta('#7fd0ff', 0.85, 0.006); guia.rebote = cinta('#ffffff', 0.85, 0.007);
-    guia.fant = new THREE.Mesh(new THREE.RingGeometry(R * 0.78, R * 1.02, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); guia.fant.rotation.x = -Math.PI / 2; guia.fant.renderOrder = 4;
-    guia.add(guia.sombra, guia.linea, guia.obj, guia.blan, guia.rebote, guia.fant); esc.add(guia);
+    // franja translúcida con flechas que apuntan hacia donde va la bola
+    const flechas = () => { const cd = document.createElement('canvas'); cd.width = 128; cd.height = 128; const gd = cd.getContext('2d');
+      gd.fillStyle = 'rgba(255,255,255,.22)'; gd.fillRect(0, 0, 128, 128); gd.fillStyle = 'rgba(255,255,255,.95)';
+      gd.beginPath(); gd.moveTo(84, 64); gd.lineTo(44, 24); gd.lineTo(44, 44); gd.lineTo(64, 64); gd.lineTo(44, 84); gd.lineTo(44, 104); gd.closePath(); gd.fill();
+      const t = new THREE.CanvasTexture(cd); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; return t; };
+    const fl1 = flechas(), fl2 = flechas();
+    guia.sombra = cinta('#000000', 0.18, 2 * R * 0.95); guia.linea = cinta('#ffffff', 0.9, 2 * R * 0.8, fl1); guia.linea.raya = fl1;
+    guia.obj = cinta('#ffe066', 0.9, 2 * R * 0.8, fl2); guia.obj.raya = fl2; guia.blan = cinta('#9fd8ff', 0.75, 0.006); guia.rebote = cinta('#ffffff', 0.85, 0.007);
+    guia.fant = new THREE.Mesh(new THREE.RingGeometry(R * 0.86, R * 1.06, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); guia.fant.rotation.x = -Math.PI / 2; guia.fant.renderOrder = 4;
+    guia.punto = new THREE.Mesh(new THREE.CircleGeometry(R * 0.32, 24), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); guia.punto.rotation.x = -Math.PI / 2; guia.punto.renderOrder = 4;
+    guia.add(guia.sombra, guia.linea, guia.obj, guia.blan, guia.rebote, guia.fant, guia.punto); esc.add(guia);
     // compás alrededor de la blanca: marcas cada 5° y números cada 45°, con la flecha del taco atrás de la bola
     { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), cx = 256, r0 = 196, r1 = 244;
       g.lineCap = 'round';
@@ -400,12 +416,17 @@
     corregirColores(esc);
     medir();
   }
-  function texPared() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
-    g.fillStyle = '#5a3c2a'; g.fillRect(0, 0, 512, 256);
-    for (let x = 0; x < 512; x += 64) { g.fillStyle = x % 128 ? '#5e3f2c' : '#523625'; g.fillRect(x, 0, 64, 256); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, 0, 2, 256); }
-    for (let i = 0; i < 120; i++) { g.strokeStyle = `rgba(255,220,180,${Math.random() * 0.03})`; g.beginPath(); const x = Math.random() * 512; g.moveTo(x, 0); g.lineTo(x + (Math.random() - .5) * 8, 256); g.stroke(); }
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t;
+  function texPared(color) {   // pared acolchada (capitoné) con botones, del color que combina con la mesa
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), P = 128;
+    g.fillStyle = color; g.fillRect(0, 0, 512, 512);
+    for (let y = -P / 2; y < 512 + P; y += P / 2) for (let x = (y / (P / 2)) % 2 ? P / 2 : 0; x < 512 + P; x += P) {
+      const gr = g.createRadialGradient(x - 10, y - 14, 6, x, y, P * 0.62); gr.addColorStop(0, 'rgba(255,255,255,.16)'); gr.addColorStop(0.6, 'rgba(255,255,255,.03)'); gr.addColorStop(1, 'rgba(0,0,0,.34)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x, y - P / 2); g.lineTo(x + P / 2, y); g.lineTo(x, y + P / 2); g.lineTo(x - P / 2, y); g.closePath(); g.fill();
+    }
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2;
+    for (let k = -512; k < 1024; k += P) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + 512, 512); g.stroke(); g.beginPath(); g.moveTo(k, 512); g.lineTo(k + 512, 0); g.stroke(); }
+    for (let y = 0; y <= 512; y += P / 2) for (let x = (y / (P / 2)) % 2 ? P / 2 : 0; x <= 512; x += P) { g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(x - 1.5, y - 1.5, 2, 0, 7); g.fill(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t;
   }
   function texAnuncio() {   // anuncio luminoso con el logo de Bola 8 y marco de neón
     const c = document.createElement('canvas'); c.width = 640; c.height = 640; const g = c.getContext('2d');
@@ -424,11 +445,11 @@
   let escTex = null;
   function texEscudo() { if (!escTex) { escTex = new THREE.TextureLoader().load('billar_escudo.webp'); escTex.encoding = THREE.sRGBEncoding; escTex.anisotropy = 8; } return escTex; }
   function texMemoria() { if (!memTex) { memTex = new THREE.TextureLoader().load('billar_memorial.webp'); memTex.encoding = THREE.sRGBEncoding; memTex.anisotropy = ren ? ren.capabilities.getMaxAnisotropy() : 8; } return memTex; }
-  function texAlfombra() {   // alfombra vino con orilla dorada y grecas, que se distingue desde la vista aérea
+  function texAlfombra(fondo = '#5c1620') {   // alfombra vino con orilla dorada y grecas, que se distingue desde la vista aérea
     const c = document.createElement('canvas'); c.width = 1400; c.height = 1000; const g = c.getContext('2d');
-    g.fillStyle = '#5c1620'; g.fillRect(0, 0, 1400, 1000);
+    g.fillStyle = fondo; g.fillRect(0, 0, 1400, 1000);
     const banda = (m, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.strokeRect(m, m, 1400 - 2 * m, 1000 - 2 * m); };
-    g.fillStyle = '#1f2a44'; g.fillRect(40, 40, 1320, 920); g.fillStyle = '#6a1823'; g.fillRect(110, 110, 1180, 780);
+    g.fillStyle = '#121214'; g.fillRect(40, 40, 1320, 920); g.fillStyle = fondo; g.fillRect(110, 110, 1180, 780);
     banda(40, 6, '#c9a14a'); banda(108, 5, '#c9a14a'); banda(124, 2, '#e5c77a');
     g.fillStyle = '#c9a14a'; for (let x = 70; x < 1340; x += 44) { [75, 925].forEach(y => { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-9, -9, 18, 18); g.restore(); }); }
     for (let y = 114; y < 900; y += 44) { [75, 1325].forEach(x => { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillRect(-9, -9, 18, 18); g.restore(); }); }
@@ -439,10 +460,22 @@
   }
   function construirSalon() {
     const AN = 9, FO = 7, AL = 3.4, PISO = -0.78;
-    const pared = new THREE.MeshStandardMaterial({ map: texPared(), roughness: 0.85, emissive: '#ffffff', emissiveIntensity: 0.22 }); pared.emissiveMap = pared.map; pared.map.repeat.set(4, 1);
+    const M0 = MESAS.find(m => m.id === cfg.mesa) || MESAS[0];
+    const pared = new THREE.MeshStandardMaterial({ map: texPared(M0.pared), roughness: 0.75, emissive: '#ffffff', emissiveIntensity: 0.2 }); pared.emissiveMap = pared.map; pared.map.repeat.set(7, 2.6); malla.pared = pared;
     [[0, -FO / 2, 0, AN], [0, FO / 2, Math.PI, AN], [-AN / 2, 0, Math.PI / 2, FO], [AN / 2, 0, -Math.PI / 2, FO]].forEach(([x, z, r, w]) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, AL), pared); m.position.set(x, PISO + AL / 2, z); m.rotation.y = r; esc.add(m);
-      const zo = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, 0.04), new THREE.MeshStandardMaterial({ color: '#1c120c', roughness: 0.5 })); zo.position.set(x, PISO + 0.45, z); zo.rotation.y = r; zo.translateZ(0.03); esc.add(zo);
+      const zo = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, 0.04), new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.35, metalness: 0.2 })); zo.position.set(x, PISO + 0.25, z); zo.rotation.y = r; zo.translateZ(0.03); esc.add(zo);
+      // luces cuadradas empotradas en la pared (arriba), con su resplandor
+      const nl = w > 8 ? [-3.3, 3.3] : [-2.6, 2.6];
+      nl.forEach(dx => {
+        const lg = new THREE.Group(), marco = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.05), new THREE.MeshStandardMaterial({ color: '#1a1a1c', roughness: 0.4, metalness: 0.4 }));
+        const foco = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })); foco.position.z = 0.026;
+        const hueco = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ color: '#0b0b0c' })); hueco.position.z = 0.027;
+        const cl = document.createElement('canvas'); cl.width = cl.height = 128; const gl = cl.getContext('2d'), rg = gl.createRadialGradient(64, 64, 18, 64, 64, 64); rg.addColorStop(0, 'rgba(255,255,255,.75)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); gl.fillStyle = rg; gl.fillRect(0, 0, 128, 128);
+        const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cl), color: M0.luz, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 })); halo.position.z = 0.005;
+        (malla.halos = malla.halos || []).push(halo);
+        lg.add(marco, halo, foco, hueco); lg.position.set(x, PISO + 2.38, z); lg.rotation.y = r; lg.translateX(dx); lg.translateZ(0.03); esc.add(lg);
+      });
       // anuncio luminoso con el logo de Bola 8 al centro de cada pared
       const tx = texAnuncio(), an = new THREE.Group();
       const marco = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 0.06), new THREE.MeshStandardMaterial({ color: '#111', metalness: 0.6, roughness: 0.3, emissive: '#3a2600', emissiveIntensity: 0.6 }));
@@ -479,16 +512,19 @@
       halo.position.set(0, 0.25, -0.015); cu.add(halo);
       // la lámpara del cuadro alumbra con su resplandor (halo); sin luz real para que el juego vaya fluido
     });
-    const techo = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#15100c', roughness: 1 })); techo.rotation.x = Math.PI / 2; techo.position.y = PISO + AL; esc.add(techo);
-    const piso = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.position.y = PISO; piso.receiveShadow = true; esc.add(piso); malla.piso = piso;
+    const techo = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#0e0e10', roughness: 1 })); techo.rotation.x = Math.PI / 2; techo.position.y = PISO + AL; esc.add(techo);
+    const piso = new THREE.Mesh(new THREE.PlaneGeometry(AN, FO), new THREE.MeshStandardMaterial({ color: '#2a1d14', roughness: 0.35, metalness: 0.15 })); piso.rotation.x = -Math.PI / 2; piso.position.y = PISO; piso.receiveShadow = true; esc.add(piso); malla.piso = piso;
     // tapete bajo la mesa
-    const tap = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.0), new THREE.MeshStandardMaterial({ map: texAlfombra(), roughness: 1 })); tap.rotation.x = -Math.PI / 2; tap.position.y = PISO + 0.004; tap.receiveShadow = true; esc.add(tap);
+    const tap = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.0), new THREE.MeshStandardMaterial({ map: texAlfombra(M0.alfombra), roughness: 1 })); tap.rotation.x = -Math.PI / 2; tap.position.y = PISO + 0.004; tap.receiveShadow = true; esc.add(tap); malla.alfombra = tap;
   }
   function construirMesa() {
     if (mesaG) { esc.remove(mesaG); mesaG.traverse(o => { if (o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); }   // el marco usa dos materiales
     const M = MESAS.find(m => m.id === cfg.mesa) || MESAS[0];
     mesaG = new THREE.Group(); esc.add(mesaG);
     malla.piso && malla.piso.material.color.set(M.piso).convertSRGBToLinear();
+    if (malla.pared) { malla.pared.map.dispose(); malla.pared.map = texPared(M.pared); malla.pared.map.repeat.set(7, 2.6); malla.pared.emissiveMap = malla.pared.map; malla.pared.needsUpdate = true; }   // el salón combina con la mesa
+    if (malla.alfombra) { malla.alfombra.material.map.dispose(); malla.alfombra.material.map = texAlfombra(M.alfombra); malla.alfombra.material.needsUpdate = true; }
+    (malla.halos || []).forEach(h => h.material.color.set(M.luz));
     const pano = new THREE.Mesh(new THREE.PlaneGeometry(L + 2 * D, W + 2 * D), new THREE.MeshStandardMaterial({ map: texPano(M.pano), roughness: 0.92 }));
     pano.rotation.x = -Math.PI / 2; pano.receiveShadow = true; mesaG.add(pano);
     const panoBanda = new THREE.MeshStandardMaterial({ color: new THREE.Color(M.pano).multiplyScalar(0.82), roughness: 0.9 });
@@ -514,6 +550,15 @@
       const c = new THREE.Mesh(new THREE.CircleGeometry(r + 0.018, 32), cuero); c.rotation.x = -Math.PI / 2; c.position.copy(v3(x, y, 0.0006)); mesaG.add(c);
       const h = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.9, 0.12, 32, 1, true), negro); h.position.copy(v3(x, y, -0.06)); mesaG.add(h);
       const t = new THREE.Mesh(new THREE.CircleGeometry(r, 32), negro); t.rotation.x = -Math.PI / 2; t.position.copy(v3(x, y, 0.0012)); mesaG.add(t);
+    });
+    // tapas cromadas sobre las buchacas (como las mesas de torneo)
+    const cromo = new THREE.MeshStandardMaterial({ color: '#d7dbe0', metalness: 0.75, roughness: 0.22, emissive: '#3a3d42', emissiveIntensity: 0.35 });
+    BUCH.forEach(([x, y, r], k) => {
+      const esquina = k < 4, t = new THREE.Mesh(new THREE.TorusGeometry(r + 0.028, 0.016, 10, 28, esquina ? Math.PI * 1.1 : Math.PI), cromo);
+      t.rotation.x = -Math.PI / 2; t.position.copy(v3(x, y, 0.058));
+      const hacia = Math.atan2(y, x);   // la tapa abraza la buchaca por el lado de afuera
+      t.rotation.z = esquina ? hacia - Math.PI * 0.55 : (y > 0 ? 0 : Math.PI);
+      mesaG.add(t);
     });
     // cuerpo y patas
     const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(L + 2 * D + 0.2, 0.22, W + 2 * D + 0.2), madera); cuerpo.position.y = -0.113; mesaG.add(cuerpo);
@@ -576,11 +621,11 @@
     guia.visible = !!ver; if (!ver) return;
     const tr = trazar(S, c.x, c.y, ang), dx = Math.cos(ang), dy = Math.sin(ang), hx = c.x + dx * tr.t, hy = c.y + dy * tr.t, h = 0.004;
     tender(guia.sombra, c.x + dx * R, c.y + dy * R, hx, hy, h * 0.8); tender(guia.linea, c.x + dx * R, c.y + dy * R, hx, hy, h);
-    guia.linea.raya.repeat.x = Math.max(1, Math.hypot(hx - c.x, hy - c.y) / 0.045);
-    guia.fant.position.copy(v3(hx, hy, h)); guia.fant.visible = true;
+    guia.linea.raya.repeat.x = Math.max(1, Math.hypot(hx - c.x, hy - c.y) / (2 * R * 0.8));
+    guia.fant.position.copy(v3(hx, hy, h)); guia.fant.visible = true; guia.punto.position.copy(v3(hx, hy, h + 0.0005));
     if (tr.tipo === 'bola') {
       const b = tr.b, nx = (b.x - hx) / (2 * R), ny = (b.y - hy) / (2 * R), largo = 0.35;
-      guia.obj.visible = true; tender(guia.obj, b.x, b.y, b.x + nx * largo, b.y + ny * largo, h);
+      guia.obj.visible = true; tender(guia.obj, b.x + nx * R, b.y + ny * R, b.x + nx * largo, b.y + ny * largo, h); guia.obj.raya.repeat.x = Math.max(1, (largo - R) / (2 * R * 0.8));
       const dot = dx * nx + dy * ny, tx = dx - dot * nx, ty = dy - dot * ny, tl = Math.hypot(tx, ty) || 1;
       guia.blan.visible = tl > 0.05; tender(guia.blan, hx, hy, hx + tx / tl * 0.2, hy + ty / tl * 0.2, h);
       const ilegal = S.grupos[S.turno] && (vaPorLa8(S, S.turno) ? b.n !== 8 : !deGrupo(b.n, S.grupos[S.turno])) || (S.abierta && !S.saque && b.n === 8);
@@ -655,6 +700,10 @@
     if (window.__bilCam) { const q = window.__bilCam; P = new THREE.Vector3(...q.p); T = new THREE.Vector3(...q.t); up = new THREE.Vector3(0, 1, 0); }   // solo para revisar el salón en pruebas
     if (!camPos.p) { camPos.p = P.clone(); camPos.t = T.clone(); camPos.u = up.clone(); }
     const ks = modo === 'rodando' ? 1 - Math.pow(0.02, dt) : k;   // al seguir las bolas se mueve suave
+    if (orb.yaw || orb.pitch || orb.zoom !== 1) {   // cámara libre: gira, sube o baja y acerca alrededor del punto que mira
+      const v = P.clone().sub(T), r = v.length() * orb.zoom, az = Math.atan2(v.x, v.z) + orb.yaw, el0 = Math.asin(clamp(v.y / (v.length() || 1), -1, 1)), el = clamp(el0 + orb.pitch, 0.12, 1.5);
+      P = T.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r, Math.cos(az) * Math.cos(el) * r));
+    }
     camPos.p.lerp(P, ks); camPos.t.lerp(T, ks); camPos.u.lerp(up, k).normalize();
     cam.position.copy(camPos.p); cam.up.copy(camPos.u); cam.lookAt(camPos.t);
   }
@@ -667,7 +716,9 @@
     $('.bil-menu').hidden = true; $('.bil-fin').hidden = true; $('.bil-hud').hidden = false;
     camModo = 'tercera'; siguiente(); salvarPartida();
   }
+  const orb = { yaw: 0, pitch: 0, zoom: 1 };
   function siguiente() {   // prepara el tiro del jugador en turno
+    orb.yaw = orb.pitch = 0; orb.zoom = 1;
     if (S.fin) return terminar();
     const c = bolaN(S, 0);
     modo = S.enMano ? 'colocar' : 'apuntar';
@@ -731,7 +782,7 @@
   function tirar() {
     if (modo !== 'apuntar' || !miTurno() || pot < 0.02) return;
     if (vaPorLa8(S, S.turno) && S.llamada == null) { aviso('Primero toca la buchaca donde vas a meter la bola 8.'); return; }
-    const c = bolaN(S, 0), tiro = { ang, pot, a: efA, b: efB, cx: c.x, cy: c.y, llam: S.llamada };
+    const c = bolaN(S, 0), tiro = { ang, pot, a: efA, b: efB, e: efE * Math.PI / 180, cx: c.x, cy: c.y, llam: S.llamada };
     lanzar(tiro, true);
   }
   function lanzar(tiro, mio) {
@@ -739,9 +790,9 @@
     S.llamada = tiro.llam; S.enMano = null; agarrada = false;
     log = { primera: null, banda: false, metidas: [], ocho0: vaPorLa8(S, S.turno), llamada: tiro.llam, mio };
     tiroInfo = tiro; tiroT = 0.18; modo = 'golpe'; pot = tiro.pot; ang = tiro.ang;
-    const V = golpear(S, tiro.ang, tiro.pot, tiro.a, tiro.b);
+    const V = golpear(S, tiro.ang, tiro.pot, tiro.a, tiro.b, tiro.e || 0);
     // la blanca sale cuando el taco la alcanza (pequeña pausa de animación)
-    const guardado = { vx: c.vx, vy: c.vy, wx: c.wx, wy: c.wy, wz: c.wz }; c.vx = c.vy = c.wx = c.wy = c.wz = 0; tiroInfo.vel = guardado;
+    const guardado = { vx: c.vx, vy: c.vy, vz: c.vz, wx: c.wx, wy: c.wy, wz: c.wz }; c.vx = c.vy = c.vz = c.wx = c.wy = c.wz = 0; tiroInfo.vel = guardado;
     setTimeout(() => { if (!S || modo !== 'golpe') return; Object.assign(c, guardado); Audio.efecto('taco', V); modo = 'rodando'; acum = 0; aros.forEach(a => { a.visible = false; }); hud(); }, 140);
   }
   function alParar() {
@@ -750,7 +801,7 @@
     const res = S;
     if (online && mio) Red.pedir({ tipo: 'billar_tiro', sala: online.sala, n: S.n, datos: JSON.stringify({ por: online.yo, tiro: tiroInfo, fin: res, de: { nombre: cfg.n1, clave: miClave } }) }).then(r => { if (!r || r.error) aviso('No se pudo mandar el tiro. Revisa tu internet.'); });
     if (online && !mio && online.finRemoto) { const f = online.finRemoto; online.finRemoto = null; Object.assign(S, f); }
-    log = null; tiroInfo = null; pot = 0; efA = efB = 0; pintarEfecto();
+    log = null; tiroInfo = null; pot = 0; efA = efB = 0; efE = 0; pintarEfecto();
     salvarPartida(); siguiente();
     if (S.msg && !S.fin) aviso(S.msg + (modo === 'colocar' ? ' Toca la blanca para agarrarla y luego toca donde la quieres.' : ''), /Falta/.test(S.msg));
     if (/Falta/.test(S.msg)) Audio.efecto('falta', 1);
@@ -808,7 +859,7 @@
     else if (ocho && S.llamada == null) t = 'Vas por la 8: toca la buchaca donde la meterás.';
     if (t) aviso(t);
   }
-  function pintarEfecto() { const i = vista && vista.querySelectorAll('.bil-efecto > i, .bil-bola-grande > i, .bil-lupa-in > i'); if (i) i.forEach(x => { x.style.left = 50 + efA * 38 + '%'; x.style.top = 50 - efB * 38 + '%'; }); }
+  function pintarEfecto() { if (vista) { const sl = vista.querySelector('.bil-incl input'), lb = vista.querySelector('.bil-incl b'); if (sl) sl.value = efE; if (lb) lb.textContent = efE + '°' + (efE >= 12 ? ' · salto' : ''); const ef = vista.querySelector('.bil-efecto'); if (ef) ef.dataset.incl = efE ? efE + '°' : ''; } const i = vista && vista.querySelectorAll('.bil-efecto > i, .bil-bola-grande > i, .bil-lupa-in > i'); if (i) i.forEach(x => { x.style.left = 50 + efA * 38 + '%'; x.style.top = 50 - efB * 38 + '%'; }); }
 
   /* ---------- controles ---------- */
   function alPano(ev) {   // punto del paño (física) bajo el dedo
@@ -825,8 +876,26 @@
   }
   function enlazar() {
     let arr = null;
+    // cámara libre: con dos dedos giras y acercas en cualquier momento; con uno, mientras ruedan las bolas. Doble toque: vuelve a la vista normal
+    const dedos = new Map(); let gesto = null, ultToque = 0;
+    const libreModo = () => ['rodando', 'evaluando', 'golpe', 'esperando', 'maquina', 'fin'].includes(modo);
     cajaCanvas.addEventListener('pointerdown', ev => {
-      Audio.act(); if (!S || (modo !== 'apuntar' && modo !== 'colocar') || !miTurno()) return;
+      if (ev.isPrimary) dedos.clear();   // un toque nuevo empieza de cero (por si quedó un dedo «colgado»)
+      dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      const ahora = performance.now(); if (dedos.size === 1 && ahora - ultToque < 300 && libreModo()) { orb.yaw = orb.pitch = 0; orb.zoom = 1; } ultToque = ahora;
+      if (dedos.size === 2) { arr = null; const [a, b] = [...dedos.values()]; gesto = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, yaw: orb.yaw, pitch: orb.pitch, zoom: orb.zoom }; }
+      else if (dedos.size === 1 && libreModo()) gesto = { uno: true, cx: ev.clientX, cy: ev.clientY, yaw: orb.yaw, pitch: orb.pitch, zoom: orb.zoom };
+    }, true);
+    cajaCanvas.addEventListener('pointermove', ev => {
+      if (!dedos.has(ev.pointerId)) return; dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (!gesto) return;
+      const L0 = [...dedos.values()], a = L0[0], b = L0[1] || L0[0], cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      orb.yaw = gesto.yaw - (cx - gesto.cx) * 0.006; orb.pitch = clamp(gesto.pitch + (cy - gesto.cy) * 0.004, -1, 1);
+      if (!gesto.uno && dedos.size === 2) orb.zoom = clamp(gesto.zoom * gesto.d / Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), 0.35, 2.2);
+    }, true);
+    const sueltaDedo = ev => { dedos.delete(ev.pointerId); if (dedos.size < 2 && gesto && !gesto.uno) gesto = null; if (!dedos.size) gesto = null; };
+    cajaCanvas.addEventListener('pointerup', sueltaDedo, true); cajaCanvas.addEventListener('pointercancel', sueltaDedo, true);
+    cajaCanvas.addEventListener('pointerdown', ev => {
+      Audio.act(); if (!S || (modo !== 'apuntar' && modo !== 'colocar') || !miTurno() || dedos.size > 1) return;
       const p = alPano(ev), c = bolaN(S, 0);
       if (modo === 'apuntar' && vaPorLa8(S, S.turno)) {   // pedir buchaca: basta tocar cerca (en pantalla o en la mesa)
         let k = -1, mejor = 1e9; BUCH.forEach((b, i) => { const sp = enPantalla(b[0], b[1]), d = Math.hypot(sp.x - ev.clientX, sp.y - ev.clientY); if (d < mejor) { mejor = d; k = i; } });
@@ -843,7 +912,7 @@
       if (arr.tipo === 'apunta' && (camModo === 'arriba' || modo === 'colocar') && p && c) ang = Math.atan2(p.y - c.y, p.x - c.x);
     });
     cajaCanvas.addEventListener('pointermove', ev => {
-      if (!arr) return; const c = bolaN(S, 0);
+      if (!arr || dedos.size > 1) return; const c = bolaN(S, 0);
       if (arr.tipo === 'blanca') { if (Math.hypot(ev.clientX - arr.x, ev.clientY - arr.y) > 8) arr.movio = true; const p = alPano(ev); if (p && (arr.movio || !arr.toque)) moverBlanca(p); return; }
       if (camModo === 'arriba' || arr.desdeArriba) { const p = alPano(ev); if (p) ang = Math.atan2(p.y - c.y, p.x - c.x); }
       else ang = arr.a0 - (ev.clientX - arr.x) * 0.0042;
@@ -866,6 +935,7 @@
     $('.bil-vista').addEventListener('click', () => { camModo = camModo === 'arriba' ? 'tercera' : 'arriba'; hud(); });
     // efecto
     $('.bil-efecto').addEventListener('click', () => { $('.bil-spin').hidden = false; pintarEfecto(); });
+    $('.bil-incl input').addEventListener('input', ev => { efE = +ev.target.value; pintarEfecto(); });
     const bg = $('.bil-bola-grande'); let sp = false;
     // lupa: mientras arrastras, arriba del dedo se ve ampliado el punto donde pegará el taco
     const lupa = bg.querySelector('.bil-lupa'), lupaIn = bg.querySelector('.bil-lupa-in'), ZOOM = 3;
@@ -877,7 +947,7 @@
     };
     bg.addEventListener('pointerdown', ev => { sp = true; bg.setPointerCapture(ev.pointerId); lupa.hidden = false; ponerEf(ev); }); bg.addEventListener('pointermove', ev => { if (sp) ponerEf(ev); });
     ['pointerup', 'pointercancel'].forEach(e => bg.addEventListener(e, () => { sp = false; lupa.hidden = true; }));
-    $('.bil-spin').addEventListener('click', ev => { const s = ev.target.closest('[data-s]'); if (!s) return; if (s.dataset.s === 'centro') { efA = efB = 0; pintarEfecto(); } else $('.bil-spin').hidden = true; });
+    $('.bil-spin').addEventListener('click', ev => { const s = ev.target.closest('[data-s]'); if (!s) return; if (s.dataset.s === 'centro') { efA = efB = 0; efE = 0; pintarEfecto(); } else $('.bil-spin').hidden = true; });
     // menú
     $('.bil-salir').addEventListener('click', () => { $('.bil-pausa').hidden = false; tog(); });
     $('.bil-x').addEventListener('click', () => opciones.cerrar && opciones.cerrar());
@@ -1049,7 +1119,7 @@
       if (b.fuera) {
         if (b.cae && b.cae.t < 1) { b.cae.t = Math.min(1, b.cae.t + dt / 0.35); const p = BUCH[b.cae.k], e = b.cae.t; m.visible = true; m.position.copy(v3(b.cae.x0 + (p[0] - b.cae.x0) * Math.min(1, e * 1.6), b.cae.y0 + (p[1] - b.cae.y0) * Math.min(1, e * 1.6), R - e * 0.09)); }
         else m.visible = false;
-      } else { m.visible = true; m.position.copy(v3(b.x, b.y)); }
+      } else { m.visible = true; m.position.copy(v3(b.x, b.y, R + (b.z || 0))); }
     });
     // taco
     const c = S && bolaN(S, 0), verTaco = c && !c.fuera && (modo === 'apuntar' || modo === 'golpe' || modo === 'maquina') && (miTurno() || modo === 'golpe' || modo === 'maquina');
@@ -1060,7 +1130,7 @@
       const a = tiroInfo ? tiroInfo.ang : ang, dx = Math.cos(a), dy = Math.sin(a), ea0 = tiroInfo ? tiroInfo.a : efA, eb0 = tiroInfo ? tiroInfo.b : efB;
       const lado = ea0 * 0.5 * R, alto = eb0 * 0.5 * R;
       taco.position.copy(v3(c.x - dx * (R + atras) - dy * -lado, c.y - dy * (R + atras) + dx * -lado, R + alto));
-      const el = elevTaco(c, dx, dy, alto); elevSuave += (el - elevSuave) * Math.min(1, dt * 12);
+      const el = Math.max(elevTaco(c, dx, dy, alto), tiroInfo ? (tiroInfo.e || 0) : efE * Math.PI / 180); elevSuave += (el - elevSuave) * Math.min(1, dt * 12);
       taco.rotation.set(0, Math.atan2(dy, dx), 0); taco.rotateZ(-elevSuave);   // el taco se levanta lo necesario para pasar sobre bolas y bandas
     }
     pintarGuia();
