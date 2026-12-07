@@ -1037,6 +1037,10 @@
     if (o && !seguir.solto && mueve(o)) return o;
     return mueve(c) ? c : null;
   }
+  function avisarDe(b) {   // avisa la blanca, la 8 y las del grupo del que tira (con la mesa abierta, todas)
+    if (b.n === 0 || b.n === 8) return true;
+    const g = S && S.grupos[S.turno]; return !g || deGrupo(b.n, g);
+  }
   function anunciarCaida(b) {
     const blanca = b.n === 0;
     const el = $('.bil-cae'); if (!el) return;
@@ -1187,7 +1191,7 @@
     if (S) S.bolas.forEach(b => {   // bolas que caen a la buchaca
       const m = malla.bolas[b.n]; if (!m) return;
       if (b.fuera) {
-        if (b.cae && !caidas.has(b.n) && modo === 'rodando') { caidas.add(b.n); anunciarCaida(b); }
+        if (b.cae && b.cae.t < 1 && !caidas.has(b.n) && modo === 'rodando') { caidas.add(b.n); if (avisarDe(b)) anunciarCaida(b); }   // solo la que va cayendo en este tiro
         if (b.cae && b.cae.t < 1) { b.cae.t = Math.min(1, b.cae.t + dt / 0.35); const p = BUCH[b.cae.k], e = b.cae.t; m.visible = true; m.position.copy(v3(b.cae.x0 + (p[0] - b.cae.x0) * Math.min(1, e * 1.6), b.cae.y0 + (p[1] - b.cae.y0) * Math.min(1, e * 1.6), R - e * 0.09)); }
         else m.visible = false;
       } else { m.visible = true; m.position.copy(v3(b.x, b.y, R + (b.z || 0))); }
