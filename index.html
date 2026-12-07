@@ -3552,6 +3552,7 @@ async function enviarChat(raw) {
   if (chatStage === 'tab') { const r = await pasoTabulador(q); if (r !== false) return; }
   if (chatStage === 'escdep') { const r = await pasoEscDep(q); if (r !== false) return; }
   if (/^otro escalafon/.test(q)) { let E = null; try { E = await cargarEscalafon(); } catch (e) {} if (E && E.llave) { try { await cargarTab(); } catch (e) {} return preguntarDep('escdep', '¿De qué departamento quieres el escalafón? Escribe el nombre o el número, o elige uno:'); } }
+  if (await chatSalarioPuesto(q)) return;   // «¿cuánto gana el ayudante de soldador?»
   if (pideTabulador(q)) return chatTabulador(q);
   if (/(hablar|platicar|comunicar|contactar|llamar).*(alguien|persona|secretari|delegado|sindicato|comite|humano)|\b(secretario|humano|una persona)\b/.test(q) && !/(prestamo|oficio)/.test(q)) {
     const bx = el('div', 'msg-acc');
@@ -3688,6 +3689,38 @@ async function buildPrestPDF(x, PR) {
 /* ================= Tabulador de salarios (información general del contrato) ================= */
 let TAB = null;
 const sinAc = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+/* Salario de un puesto del tabulador, por su nombre («¿cuánto gana el ayudante de soldador?», «sueldo del soldador de primera») */
+const SP_NO = /^(cuanto|cuantos|gana|ganan|pagan|paga|salario|salarios|sueldo|sueldos|diario|diarios|al|dia|el|la|los|las|de|del|un|una|que|es|esta|en|y|o|cual|cuales|como|dime|dame|ver|por|favor|actual|vigente|hoy|le|les|se|a|me|son|tiene|tienen|quiero|saber|puesto|categoria|ahorita|ahora|oye|hola|tabulador|segun|cuanta|lana|feria)$/;
+const spOrd = s => s.replace(/\b(1ra|1a|1o|1ro|1er|primera|primero)\b/g, 'ord1').replace(/\b(2da|2a|2o|2do|segunda|segundo)\b/g, 'ord2').replace(/\b(3ra|3a|3o|3ro|3er|tercera|tercero)\b/g, 'ord3');
+const spPal = q => spOrd(sinAc(q).replace(/[^a-z0-9ñ ]/g, ' ')).split(/\s+/).filter(w => w.length > 1 && !/^\d+$/.test(w) && !SP_NO.test(w));
+function spCoincide(pal, nombre) {
+  const ws = spOrd((sinAc(nombre) + ' ' + sinAc(nombreLargo(nombre))).replace(/[^a-z0-9ñ ]/g, ' ')).split(/\s+/).filter(Boolean);
+  return pal.length && pal.every(p => ws.some(w => w.slice(0, 5) === p.slice(0, 5) || (p.length >= 4 && w.startsWith(p)) || (w.length >= 4 && p.startsWith(w))));
+}
+async function chatSalarioPuesto(q) {
+  if (!/(cuanto (gana|ganan|pagan|le pagan|les pagan|se paga|se le paga)|(salario|sueldo) (de|del|de los|de un|de una))/.test(q) || /(cuanto gano|mi (salario|sueldo)|minimo|caidos|integrad|promedio)/.test(q)) return false;
+  const pal = spPal(q); if (!pal.length) return false;
+  try { await cargarTab(); } catch (e) { return false; }
+  const cats = TAB.deptos.flatMap(d => d.cats.map(c => ({ ...c, d }))).filter(c => spCoincide(pal, c.nombre));
+  if (!cats.length) return false;
+  const bx = el('div', 'msg-acc'), nom = c => nombreLargo(c.nombre);
+  if (cats.length === 1) bx.append(el('div', null, `El ${nom(cats[0]).toLowerCase()} gana:`));
+  else bx.append(el('div', null, `Encontré ${cats.length} puestos que coinciden${cats.length > 12 ? ' (te muestro 12; escribe más del nombre)' : ''}:`));
+  cats.slice(0, 12).forEach(c => {
+    const f = el('div'); f.style.cssText = 'margin-top:8px;line-height:1.35';
+    const n = el('div'); n.append(el('b', null, `${c.c} · ${nom(c)}`)); f.append(n);
+    f.append(el('div', null, `${money(c.ahora)} diarios${c.antes ? ` (antes ${money(c.antes)}, +${money(c.ahora - c.antes)})` : ''}`));
+    const dd = el('div', 'ley-nota', `Departamento ${c.d.n} · ${nomDep(c.d)}`); dd.style.marginTop = '1px'; f.append(dd);
+    if (c.nota) { const nt = el('div', 'ley-nota', c.nota); nt.style.marginTop = '2px'; f.append(nt); }
+    bx.append(f);
+  });
+  bx.append(el('div', 'ley-nota', `Salario diario del tabulador vigente ${TAB.vigente || ''}. El salario de cada trabajador depende de la categoría que cubra cada día.`));
+  [...new Map(cats.slice(0, 12).map(c => [c.d.n, c.d])).values()].slice(0, 3).forEach(d => {
+    const b = el('button', 'btn-sec sm', `Tabulador del departamento ${d.n} · ${nomDep(d)}`); b.type = 'button'; b.style.marginTop = '8px'; b.onclick = () => mostrarTab(d); bx.append(b);
+  });
+  bot(bx); chips(['Salarios de mi departamento', 'Mi escalafón', ...baseChips()].slice(0, 6));
+  return true;
+}
 function pideTabulador(q) {
   if (/(que dice|articulo|clausula)/.test(q)) return false;
   return /tabulador|^otro departamento$/.test(q) || (/\bsalarios\b/.test(q) && !/(minimo|caidos|vencidos|devengad|integrad|promedio)/.test(q)) || (/(salario|sueldo|cuanto (gana|pagan|se paga))/.test(q) && /(escalaf|categoria|puesto|departamento|plaza|tabla|lista)/.test(q));
@@ -4388,7 +4421,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261207102741';
+const APP_VERSION = '20261207171809';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
