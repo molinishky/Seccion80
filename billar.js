@@ -711,17 +711,14 @@
       const r = introCam(dt); P = r[0]; T = r[1];
       cam.position.copy(P); cam.up.set(0, 1, 0); cam.lookAt(T); camPos.p = P.clone(); camPos.t = T.clone(); camPos.u = up.clone(); return;
     }
-    if (camModo === 'arriba' || modo === 'menu' || modo === 'colocar') {
+    let tb = null;
+    if (camModo === 'arriba' || modo === 'menu' || modo === 'colocar' || (S && S.saque && (modo === 'rodando' || modo === 'evaluando'))) {   // el saque al triángulo se ve desde arriba
       const [pa, ta] = aerea(); P = pa; T = ta;
-    } else if (foco && (seguir || foco.blanca) && (modo === 'rodando' || modo === 'evaluando') && performance.now() < foco.hasta) {
-      // mira la buchaca donde cayó la bola (si cae la blanca, esa tiene prioridad)
-      const p = BUCH[foco.k], l = Math.hypot(p[0], p[1]) || 1, ux = -p[0] / l, uy = -p[1] / l;
-      P = v3(p[0] + ux * 0.6, p[1] + uy * 0.6, 0.38); T = v3(p[0], p[1], -0.02);
-    } else if (modo === 'rodando' && seguir && c && !c.fuera && (Math.hypot(c.vx, c.vy) > 0.06 || c.z > 0)) {
-      // cámara que sigue a la blanca en 3D: baja y detrás de ella, mirando hacia donde va
-      const sp = Math.hypot(c.vx, c.vy); if (sp > 0.06) { seguir.dx += (c.vx / sp - seguir.dx) * Math.min(1, dt * 4); seguir.dy += (c.vy / sp - seguir.dy) * Math.min(1, dt * 4); }
-      const l = Math.hypot(seguir.dx, seguir.dy) || 1, ux = seguir.dx / l, uy = seguir.dy / l, h = (c.z || 0);
-      P = v3(c.x - ux * 0.5, c.y - uy * 0.5, 0.2 + h); T = v3(c.x + ux * 0.55, c.y + uy * 0.55, h * 0.5);
+    } else if (modo === 'rodando' && (tb = bolaSeguida(c))) {
+      // cámara que sigue en 3D a la bola en juego: primero la blanca, luego la bola que golpeó; si esa cae, regresa a la blanca
+      const sp = Math.hypot(tb.vx, tb.vy); if (sp > 0.06) { seguir.dx += (tb.vx / sp - seguir.dx) * Math.min(1, dt * 1.6); seguir.dy += (tb.vy / sp - seguir.dy) * Math.min(1, dt * 1.6); }   // gira despacio: al rebotar en la banda no da latigazos
+      const l = Math.hypot(seguir.dx, seguir.dy) || 1, ux = seguir.dx / l, uy = seguir.dy / l, h = (tb.z || 0);
+      P = v3(tb.x - ux * 0.75, tb.y - uy * 0.75, 0.42 + h); T = v3(tb.x + ux * 0.3, tb.y + uy * 0.3, h * 0.5);
     } else if (modo === 'rodando' || modo === 'evaluando' || modo === 'esperando' || !c || c.fuera) {
       // sigue a las bolas que se mueven: encuadra la blanca y las que golpeó, visto en diagonal desde el lado del tirador
       const a = tiroInfo ? tiroInfo.ang : ang, vertical = asp < 1, el = 1.0;
@@ -758,7 +755,7 @@
     camModo = 'tercera'; siguiente(); salvarPartida();
   }
   const orb = { yaw: 0, pitch: 0, zoom: 1 };
-  let seguir = null, seguirOn = true, caidas = new Set(), foco = null;   // foco: buchaca donde acaba de caer una bola (la blanca manda)   // seguir a la blanca al tirar (se cambia con «Toca para alejar»)
+  let seguir = null, seguirOn = true, caidas = new Set();   // seguir a la blanca al tirar (se cambia con «Toca para alejar»)
   function siguiente() {   // prepara el tiro del jugador en turno
     orb.yaw = orb.pitch = 0; orb.zoom = 1;
     if (S.fin) return terminar();
@@ -835,7 +832,7 @@
     const V = golpear(S, tiro.ang, tiro.pot, tiro.a, tiro.b, tiro.e || 0);
     // la blanca sale cuando el taco la alcanza (pequeña pausa de animación)
     const guardado = { vx: c.vx, vy: c.vy, vz: c.vz, wx: c.wx, wy: c.wy, wz: c.wz }; c.vx = c.vy = c.vz = c.wx = c.wy = c.wz = 0; tiroInfo.vel = guardado;
-    setTimeout(() => { if (!S || modo !== 'golpe') return; Object.assign(c, guardado); Audio.efecto('taco', V); modo = 'rodando'; acum = 0; aros.forEach(a => { a.visible = false; }); seguir = seguirOn ? { dx: Math.cos(tiro.ang), dy: Math.sin(tiro.ang) } : null; caidas = new Set(); foco = null; botonVista(); hud(); }, 140);
+    setTimeout(() => { if (!S || modo !== 'golpe') return; Object.assign(c, guardado); Audio.efecto('taco', V); modo = 'rodando'; acum = 0; aros.forEach(a => { a.visible = false; }); seguir = seguirOn ? { dx: Math.cos(tiro.ang), dy: Math.sin(tiro.ang) } : null; caidas = new Set(); botonVista(); hud(); }, 140);
   }
   function alParar() {
     const mio = log.mio, previo = JSON.stringify(S);
@@ -1032,19 +1029,26 @@
     $('.bil-cerrar-reglas').addEventListener('click', () => { $('.bil-reglas-capa').hidden = true; });
     if (!window.__bilResize) { window.__bilResize = true; addEventListener('resize', () => medir()); }
   }
+  function bolaSeguida(c) {   // a quién sigue la cámara mientras ruedan las bolas
+    if (!seguir || !S || S.saque) return null;
+    const mueve = b => b && !b.fuera && (Math.hypot(b.vx, b.vy) > 0.06 || (b.z || 0) > 0);
+    const o = log && log.primera != null ? bolaN(S, log.primera) : null;
+    if (o && o.fuera) seguir.solto = true;   // la bola golpeada ya cayó: regresa con la blanca
+    if (o && !seguir.solto && mueve(o)) return o;
+    return mueve(c) ? c : null;
+  }
   function anunciarCaida(b) {
-    const blanca = b.n === 0, ahora = performance.now();
-    if (blanca || !foco || !foco.blanca || ahora > foco.hasta) foco = { k: b.cae.k, blanca, hasta: ahora + (blanca ? 1900 : 1200) };
+    const blanca = b.n === 0;
     const el = $('.bil-cae'); if (!el) return;
     const col = blanca ? '#f4f1e8' : COLOR[b.n > 8 ? b.n - 8 : b.n], tipo = blanca ? '' : b.n === 8 ? '' : esLisa(b.n) ? ' · lisa' : ' · rayada';
     const txt = blanca ? '¡Cayó la blanca!' : `Cayó la ${b.n}${tipo}`;
     const d = document.createElement('div'); d.className = 'bil-cae-i' + (blanca ? ' mala' : b.n === 8 ? ' ocho' : '');
     d.innerHTML = `<i class="${b.n > 8 ? 'ray' : ''}" style="--c:${col}">${blanca ? '' : b.n}</i><span>${txt}</span>`;
     el.appendChild(d); while (el.children.length > 3) el.firstChild.remove();
-    setTimeout(() => d.classList.add('fuera'), 1800); setTimeout(() => d.remove(), 2200);
+    setTimeout(() => d.classList.add('fuera'), 3600); setTimeout(() => d.remove(), 4000);
   }
   function botonVista() {   // «Toca para alejar» / «Seguir la blanca» mientras ruedan las bolas
-    const b = $('.bil-zoom'); if (!b) return; b.hidden = modo !== 'rodando';
+    const b = $('.bil-zoom'); if (!b) return; b.hidden = modo !== 'rodando' || !!(S && S.saque);
     b.innerHTML = seguir ? '<b>⤢</b><span>Vista completa</span>' : '<b>◎</b><span>Seguir la blanca</span>';
   }
   function tog() { vista.querySelectorAll('.bil-tog[data-t]').forEach(b => { const on = cfg[b.dataset.t]; b.classList.toggle('on', on); b.textContent = (b.dataset.t === 'son' ? 'Sonidos: ' : 'Música: ') + (on ? 'sí' : 'no'); }); }
@@ -1178,7 +1182,7 @@
     if (S && modo === 'rodando') {
       acum += dt; let pasos = 0;
       while (acum >= DT && pasos < 120) { pasoFisica(S, log, Audio.efecto); acum -= DT; pasos++; girar(DT); }
-      if (!enMovimiento(S) && !S.bolas.some(b => b.cae && b.cae.t < 1)) { modo = 'evaluando'; botonVista(); setTimeout(alParar, foco ? clamp(foco.hasta - performance.now(), 250, 1800) : 250); }   // deja ver la buchaca donde cayó la bola
+      if (!enMovimiento(S) && !S.bolas.some(b => b.cae && b.cae.t < 1)) { modo = 'evaluando'; botonVista(); setTimeout(alParar, 250); }
     }
     if (S) S.bolas.forEach(b => {   // bolas que caen a la buchaca
       const m = malla.bolas[b.n]; if (!m) return;
