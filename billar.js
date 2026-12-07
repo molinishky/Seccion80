@@ -381,9 +381,9 @@
     const cd = document.createElement('canvas'); cd.width = 64; cd.height = 4; const gd = cd.getContext('2d'); gd.fillStyle = '#fff'; gd.fillRect(0, 0, 40, 4);
     const raya = new THREE.CanvasTexture(cd); raya.wrapS = THREE.RepeatWrapping;
     guia.sombra = cinta('#000000', 0.45, 0.012); guia.linea = cinta('#ffffff', 0.95, 0.006, raya); guia.linea.raya = raya;
-    guia.obj = cinta('#ffe14a', 0.95, 0.008); guia.blan = cinta('#7fd0ff', 0.85, 0.006);
+    guia.obj = cinta('#ffe14a', 0.95, 0.008); guia.blan = cinta('#7fd0ff', 0.85, 0.006); guia.rebote = cinta('#ffffff', 0.85, 0.007);
     guia.fant = new THREE.Mesh(new THREE.RingGeometry(R * 0.78, R * 1.02, 40), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })); guia.fant.rotation.x = -Math.PI / 2; guia.fant.renderOrder = 4;
-    guia.add(guia.sombra, guia.linea, guia.obj, guia.blan, guia.fant); esc.add(guia);
+    guia.add(guia.sombra, guia.linea, guia.obj, guia.blan, guia.rebote, guia.fant); esc.add(guia);
     // compás alrededor de la blanca: marcas cada 5° y números cada 45°, con la flecha del taco atrás de la bola
     { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), cx = 256, r0 = 196, r1 = 244;
       g.lineCap = 'round';
@@ -560,7 +560,7 @@
     SEGS.forEach(([p, q]) => {   // cápsula de radio R alrededor de cada orilla
       const ex = q[0] - p[0], ey = q[1] - p[1], le = Math.hypot(ex, ey), nx = -ey / le, ny = ex / le;
       [1, -1].forEach(s => { const ax = p[0] + nx * R * s, ay = p[1] + ny * R * s, den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) return; const t = ((ax - ox) * ey - (ay - oy) * ex) / den, u = ((ax - ox) * dy - (ay - oy) * dx) / den; if (t > 0 && u >= 0 && u <= 1 && t < best.t) best = { t, tipo: 'banda', n: [nx * s, ny * s] }; });
-      [p, q].forEach(c => { const fx = ox - c[0], fy = oy - c[1], B = fx * dx + fy * dy, C = fx * fx + fy * fy - R * R, dis = B * B - C; if (dis < 0) return; const t = -B - Math.sqrt(dis); if (t > 0 && t < best.t) best = { t, tipo: 'banda' }; });
+      [p, q].forEach(c => { const fx = ox - c[0], fy = oy - c[1], B = fx * dx + fy * dy, C = fx * fx + fy * fy - R * R, dis = B * B - C; if (dis < 0) return; const t = -B - Math.sqrt(dis); if (t > 0 && t < best.t) best = { t, tipo: 'banda', n: [(ox + dx * t - c[0]) / R, (oy + dy * t - c[1]) / R] }; });
     });
     return best;
   }
@@ -586,6 +586,13 @@
       const ilegal = S.grupos[S.turno] && (vaPorLa8(S, S.turno) ? b.n !== 8 : !deGrupo(b.n, S.grupos[S.turno])) || (S.abierta && !S.saque && b.n === 8);
       guia.fant.material.color.set(ilegal ? '#ff5a5a' : '#ffffff');
     } else { guia.obj.visible = false; guia.blan.visible = false; guia.fant.material.color.set('#ffffff'); }
+    // si apunta a la banda: línea de continuación con el rebote (ángulo de salida igual al de entrada)
+    guia.rebote.visible = false;
+    if (tr.tipo === 'banda' && tr.n) {
+      const [nx, ny] = tr.n, dot = dx * nx + dy * ny, rx = dx - 2 * dot * nx, ry = dy - 2 * dot * ny, ar = Math.atan2(ry, rx);
+      const t2 = trazar(S, hx + rx * 0.0005, hy + ry * 0.0005, ar), l2 = Math.min(t2.t, 0.9);
+      guia.rebote.visible = true; tender(guia.rebote, hx, hy, hx + rx * l2, hy + ry * l2, h);
+    }
   }
 
   /* ---------- cámara ---------- */
