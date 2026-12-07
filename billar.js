@@ -19,7 +19,6 @@
     { id: 'carbono', nombre: 'Carbono rojo', vara: '#3A3D42', mango: '#B3121F', anillo: '#C9CCD1', puno: '#111111' }];
   const MESAS = [
     { id: 'azul', nombre: 'Azul torneo', pano: '#1F5FA6', madera: '#1B1B1F', piso: '#0d1016', pared: '#2b303b', luz: '#cfe0ff', alfombra: '#1b2236' },
-    { id: 'gris', nombre: 'Gris plata', pano: '#A39E96', madera: '#8E8984', piso: '#0f0f10', pared: '#3a3a3d', luz: '#fff4e0', alfombra: '#2a2a2c' },
     { id: 'verde', nombre: 'Verde clásico', pano: '#1E7C3C', madera: '#5B3216', piso: '#120c08', pared: '#2d322c', luz: '#fff0d0', alfombra: '#1f2a1f' },
     { id: 'vino', nombre: 'Vino', pano: '#7A1F2E', madera: '#A0703C', piso: '#140a08', pared: '#362b2c', luz: '#ffe6cc', alfombra: '#3a1418' }];
   const RIVAL = 'El Jaguar';   // nombre de la máquina en Solitario
@@ -244,6 +243,7 @@
     vista = caja; THREE = window.THREE;
     cfg = Object.assign({ n1: opciones.nombre || 'Jugador 1', n2: 'Jugador 2', taco: 'clasico', mesa: 'azul', son: true, mus: true, gan: 0, jug: 0 }, leer().cfg || {});
     if (!cfg.azul) { cfg.azul = 1; cfg.mesa = 'azul'; }   // la mesa azul es la predeterminada (una vez, también para quien ya tenía otra)
+    if (!MESAS.some(m => m.id === cfg.mesa)) cfg.mesa = 'azul';   // quien tenía el paño gris (ya no existe) pasa al azul
     Audio.son = cfg.son;
     caja.innerHTML = plantilla();
     cajaCanvas = $('.bil-lienzo');
