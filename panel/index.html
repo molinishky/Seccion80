@@ -434,7 +434,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261207191444';
+const PANEL_V = '20261207192118';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -775,7 +775,7 @@ async function revisar(archivos) {
         const { texto, paginas } = await textoPDF(buf, 'todas'); let n = 0;
         texto.split('\n').forEach(ln => {
           const s = /^\s*(1\d{4})\b/.exec(ln), cu = /\b([A-Z][AEIOUX][A-Z]{2}\d{6})[HM][A-Z]{5}[A-Z\d]\d\b/.exec(ln); if (!s || !cu) return;
-          const r = [...ln.matchAll(/(?:^|[^A-Z0-9Ñ&])([A-ZÑ&]{4}\d{6}[A-Z\d]{3})(?![A-Z0-9])/g)].map(x => x[1]).find(x => x.slice(0, 10).replace(/[Ñ&]/g, 'X') === cu[1].replace(/[Ñ&]/g, 'X') || x.slice(4, 10) === cu[1].slice(4, 10));
+          const r = [...ln.matchAll(/(?:^|[^A-Z0-9Ñ&])([A-ZÑ&]{4}\d{6}[A-Z\d]{3})(?![A-Z0-9])/g)].map(x => x[1]).find(x => x.slice(0, 10).replace(/[Ñ&]/g, 'X') === cu[1].replace(/[Ñ&]/g, 'X') || x.slice(4, 10) === cu[1].slice(4, 10) || x.slice(0, 4) === cu[1].slice(0, 4));   // el RFC tal como viene en la lista, aunque la CURP traiga otra fecha
           if (r) rfcs[s[1]] = r;
         });
         const re = /(?:^|\s)(1\d{4})\s+.*?\b[A-Z][AEIOUX][A-Z]{2}(\d{2})(\d{2})(\d{2})[HM][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z\d]\d\b/gm; let m;
