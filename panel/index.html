@@ -434,7 +434,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261207172433';
+const PANEL_V = '20261207191444';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -723,7 +723,7 @@ async function revisar(archivos) {
   const malos = archivos.filter(f => !T.ext.some(x => f.name.toLowerCase().endsWith(x)));
   if (malos.length) { box.append(el('p', 'err', `${malos.map(f => f.name).join(', ')} no es ${T.ext.join(' o ')}.`)); return; }
   box.append(el('p', 'nota', 'Revisando…'));
-  const partes = []; let mapa = {}, total = 0;
+  const partes = []; let mapa = {}, rfcs = {}, total = 0;
   for (const f of archivos) {
     const buf = await f.arrayBuffer(), ini = partes.length;
     try {
@@ -770,14 +770,22 @@ async function revisar(archivos) {
         partes.push(tarjetaArchivo(f), hallazgos([['Escalafón', cual, 'ok']]));
         listos.push({ ruta: `entrada/escalafones/${f.name}`, buf, titulo: 'Escalafón de ' + cual.toLowerCase() });
       } else if (k === 'cumple') {
-        // De la CURP solo se toma mes y día; la CURP, RFC e IMSS no salen de este equipo.
+        // De la CURP solo se toma mes y día (la CURP y el IMSS no salen de este equipo). El RFC se sube cifrado: solo la publicación
+        // lo abre para meterlo en el archivo cifrado de cada trabajador (formato de la declaración anual).
         const { texto, paginas } = await textoPDF(buf, 'todas'); let n = 0;
+        texto.split('\n').forEach(ln => {
+          const s = /^\s*(1\d{4})\b/.exec(ln), cu = /\b([A-Z][AEIOUX][A-Z]{2}\d{6})[HM][A-Z]{5}[A-Z\d]\d\b/.exec(ln); if (!s || !cu) return;
+          const r = [...ln.matchAll(/(?:^|[^A-Z0-9Ñ&])([A-ZÑ&]{4}\d{6}[A-Z\d]{3})(?![A-Z0-9])/g)].map(x => x[1]).find(x => x.slice(0, 10).replace(/[Ñ&]/g, 'X') === cu[1].replace(/[Ñ&]/g, 'X') || x.slice(4, 10) === cu[1].slice(4, 10));
+          if (r) rfcs[s[1]] = r;
+        });
         const re = /(?:^|\s)(1\d{4})\s+.*?\b[A-Z][AEIOUX][A-Z]{2}(\d{2})(\d{2})(\d{2})[HM][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z\d]\d\b/gm; let m;
         while ((m = re.exec(texto))) { const mm = +m[3], dd = +m[4]; if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) { mapa[m[1]] = String(mm).padStart(2, '0') + '-' + String(dd).padStart(2, '0'); n++; } }
         total += n; partes.push(tarjetaArchivo(f, `${paginas} páginas · ${n} trabajadores`));
       }
     } catch (err) { if (partes.length === ini) partes.push(tarjetaArchivo(f)); partes.push(el('p', 'err', err.message)); }
   }
+  const kr = Object.keys(rfcs).length;
+  if (kr) { partes.push(hallazgos([['Trabajadores con RFC', String(kr), 'ok'], ['Se sube', 'cifrado (solo lo ve cada trabajador con su PIN)']])); listos.push({ ruta: `entrada/rfc/rfc_${Date.now()}.json`, buf: new TextEncoder().encode(JSON.stringify(await cifrarRFC(rfcs))), titulo: 'RFC (lista de raya)' }); }
   const kc = Object.keys(mapa).length;
   if (kc) { partes.push(hallazgos([['Trabajadores con cumpleaños', String(kc), 'ok'], ['Se sube', 'solo mes y día (sin CURP)']])); listos.push({ ruta: `entrada/cumple/cumple_${Date.now()}.json`, buf: new TextEncoder().encode(JSON.stringify(mapa)), titulo: 'Cumpleaños (lista de raya)' }); }
   box.replaceChildren(...partes); $('#subir-btn').disabled = !listos.length;
@@ -2153,6 +2161,17 @@ function ortoCorregir(texto, extra) {   // → { texto, cambios: [[mal, bien]] }
     return w;
   });
   return { texto: sale, cambios };
+}
+/* ---------- RFC de la lista de raya: se cifra aquí con la llave pública; la privada solo la usa la publicación ---------- */
+const RFC_PUB = {"kty":"RSA","n":"sUf2v7BFOxrMYPbUb-I63hQrsG99n4OYfKymhR5Il9B74hde0spXeHSfkxQ5cP7i-tdTvEZYOF7noiqjSJ_YugPAjRn8PeZ5X5JGKUFGfDaoi-l1icpxtDINqUyaUetuZIkw4bn9ooEbKHEqDllVNkKc1BfswRZcvZEl6ArJYnqWI6TjjsOZ8__df8_vV4-GwsyhY3Po4IJyICtFDCGlBETyr1Hb35zlJASpXt99vxfWFJ_6_G8UqfZy0-6rqi_R8wCYJdsxVkLMQEBJEcLvmOTNGVnGxRG7F7z-zc_mevTQwl80jCBW_bThqsBFttXCr-o3D35LNgcTVFlgfof1OUkRr7nA9wihFgjX4803nx8yq_rsxhf7Ye4W7_vSiQYmjV2tuA_Ewkn-lfJjUydaIWvpH8LPNH6u85rZRqu5GVTsDHQoXVrhkrYmXqck-B2UjO7gaoSjBilLkFeUvIeS2WQJs7Ht5ZY88ExD_dC1PGlpGpZvvkRXAcof9viuy19l","e":"AQAB","alg":"RSA-OAEP-256"};
+async function cifrarRFC(mapa) {
+  const pk = await crypto.subtle.importKey('jwk', RFC_PUB, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+  const k = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ak = await crypto.subtle.importKey('raw', k, 'AES-GCM', false, ['encrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, ak, new TextEncoder().encode(JSON.stringify(mapa))));
+  const wk = new Uint8Array(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pk, k)), b = u => btoa(String.fromCharCode(...u));
+  let c = ''; for (let i = 0; i < ct.length; i += 8192) c += String.fromCharCode(...ct.subarray(i, i + 8192));
+  return { v: 1, k: b(wk), i: b(iv), c: btoa(c) };
 }
 /* ---------- Tabuladores y escalafones por puesto o departamento (no hace falta nombrar a un compañero) ---------- */
 let TABP = null;
