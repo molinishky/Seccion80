@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0068B8">
+<title>Declaración anual · Sección 80</title>
+<link rel="icon" href="../icono-192.png">
+<style>
+:root{--azul:#0068B8;--azul-h:#00579A;--azul-cl:#EEF5FC;--tx:#1F2430;--mu:#5B6575;--rojo:#D7263D;--amar:#F2C230;--verde:#2E9E4F;--borde:#E3E8EF}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--tx);background:#F5F8FC;min-height:100vh}
+main{max-width:520px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 20px 40px}
+header{display:flex;align-items:center;gap:14px}
+header img{width:58px;height:auto}
+h1{font-size:24px;margin:0;line-height:1.15}
+header small{display:block;color:var(--mu);font-size:14px;font-weight:600;margin-top:2px}
+.franjas{display:flex;gap:6px;margin:14px 0 20px}.franjas i{width:44px;height:5px;border-radius:3px}
+.franjas i:nth-child(1){background:var(--rojo)}.franjas i:nth-child(2){background:var(--amar)}.franjas i:nth-child(3){background:var(--azul)}.franjas i:nth-child(4){background:var(--verde)}
+.intro{color:var(--mu);font-size:15px;line-height:1.45;margin:0 0 18px}
+label{font-weight:700;font-size:15px;display:block;margin-bottom:8px}
+.busca{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--borde);border-radius:16px;padding:0 16px;box-shadow:0 4px 14px rgba(0,40,90,.06)}
+.busca svg{flex:none;color:var(--azul)}
+.busca input{border:0;outline:0;font-size:22px;padding:16px 0;width:100%;background:transparent;color:var(--tx);letter-spacing:.5px}
+.tarjeta{background:#fff;border:1px solid var(--borde);border-radius:20px;padding:22px 20px;margin-top:16px;box-shadow:0 6px 20px rgba(0,40,90,.07);text-align:center}
+.nom{font-size:21px;font-weight:800;line-height:1.25}
+.dato{color:var(--mu);margin-top:6px;font-size:15px}
+.dato b{color:var(--tx)}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:14px;background:var(--azul);color:#fff;font-size:18px;font-weight:700;padding:16px;margin-top:18px;cursor:pointer;box-shadow:0 8px 18px rgba(0,104,184,.25)}
+.btn:active{background:var(--azul-h)}.btn[disabled]{opacity:.6}
+.aviso{background:var(--azul-cl);border-radius:14px;padding:14px 16px;margin-top:14px;font-size:14px;line-height:1.45;text-align:left}
+.err{color:#B3261E;font-weight:600;margin-top:16px;text-align:center}
+.pie{color:var(--mu);font-size:13px;text-align:center;margin-top:28px;line-height:1.45}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="../escudo.png" alt="Escudo CTM Sección 80"><div><h1>Declaración anual 2026</h1><small>Sección 80 · CTM</small></div></header>
+  <div class="franjas"><i></i><i></i><i></i><i></i></div>
+  <p class="intro">Escribe tu IBM para descargar tu formato ya lleno con tu nombre, tu RFC y tu número de empleado, listo para imprimir.</p>
+  <label for="ibm">IBM del trabajador</label>
+  <div class="busca"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="ibm" inputmode="numeric" autocomplete="off" placeholder="Ej. 5039" maxlength="5"></div>
+  <div id="res"></div>
+  <p class="pie">Imprímelo, fírmalo y entrégalo en la Tomaduría de tiempo con el inspector de labores en turno, a más tardar el 31 de diciembre de 2026.<br>Este escrito se firma cada año, aunque ya lo hayas firmado el año pasado.</p>
+</main>
+<script>
+const DECL = { anio: 2026, fecha: '01 de Diciembre de 2026', hasta: '2026-12-31', clave: 's80_aviso_decl2026_pdf', solo: [] };
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+let pdfLibP = null;
+function loadPdfLib() { if (window.PDFLib) return Promise.resolve(); if (!pdfLibP) pdfLibP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'; s.onload = res; s.onerror = () => { pdfLibP = null; rej(); }; document.head.append(s); }); return pdfLibP; }
+function nombresPrimero(d) {   // siempre nombre(s) y después apellidos; en la nómina vienen al revés (APELLIDO APELLIDO NOMBRES)
+  if (d.orden !== 'nomina' && d.nombre) return String(d.nombre).toUpperCase().trim();
+  const t = String(d.nombreNomina || d.nombre || '').toUpperCase().trim().split(/\s+/), PART = new Set(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'SAN', 'SANTA', 'MC', 'VDA', 'VIUDA']);
+  let i = 0; const ap = () => { const a = []; while (i < t.length - 1 && PART.has(t[i])) a.push(t[i++]); if (i < t.length) a.push(t[i++]); return a; };
+  const a1 = ap(), a2 = t.length - i > 1 ? ap() : [];   // si solo queda un nombre, no hay segundo apellido
+  return [...t.slice(i), ...a1, ...a2].join(' ') || t.join(' ');
+}
+async function pdfDeclaracion(d) {   // mismo texto y acomodo que el formato en Word, carta, listo para imprimir
+  await loadPdfLib(); const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+  const doc = await PDFDocument.create(), pg = doc.addPage([612, 792]);
+  const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.setTitle(`Declaración anual ${DECL.anio}`); doc.setAuthor('Sección 80');
+  const L = 85, R = 612 - 85, W = R - L, T = 12, LH = 17.5, negro = rgb(0, 0, 0); let y = 792 - 64;
+  const nombre = nombresPrimero(d), rfc = String(d.rfc || '').toUpperCase(), emp = String(d.socio || '');
+  pg.drawText(`Tamazula, Jalisco; ${DECL.fecha}`, { x: R - F.widthOfTextAtSize(`Tamazula, Jalisco; ${DECL.fecha}`, T), y, size: T, font: F, color: negro }); y -= LH * 3;
+  ['ING. MANUEL NARRO CÉSPEDES', 'GERENTE GENERAL.', 'INGENIO TAMAZULA, S.A. DE C.V.', 'RAMON CORONA 1126.', 'TAMAZULA, JALISCO.'].forEach(t => { pg.drawText(t, { x: L, y, size: T, font: FB, color: negro }); y -= LH; });
+  y -= LH * 1.5;
+  // párrafo justificado; los datos del trabajador van en negritas y subrayados (como el espacio del formato)
+  function parrafo(piezas) {   // cada palabra puede tener partes en negritas (el dato) y la coma pegada sin espacio
+    const pal = [];
+    piezas.forEach(([t, b]) => String(t).split(/\s+/).filter(Boolean).forEach((w, i) => {
+      const m = i === 0 && pal.length && /^([,.;:])(.*)$/.exec(w);
+      if (m) { pal[pal.length - 1].seg.push({ t: m[1], f: F }); if (!m[2]) return; w = m[2]; }
+      pal.push({ seg: [{ t: w, f: b ? FB : F, b }] });
+    }));
+    pal.forEach(p => { p.a = p.seg.reduce((s, g) => s + g.f.widthOfTextAtSize(g.t, T), 0); });
+    const esp = F.widthOfTextAtSize(' ', T); let lin = [], ancho = 0; const lineas = [];
+    pal.forEach(p => { if (lin.length && ancho + esp + p.a > W) { lineas.push(lin); lin = []; ancho = 0; } ancho += (lin.length ? esp : 0) + p.a; lin.push(p); });
+    if (lin.length) lineas.push(lin);
+    lineas.forEach((ln, i) => {
+      const tot = ln.reduce((s, p) => s + p.a, 0), hueco = i < lineas.length - 1 && ln.length > 1 ? (W - tot) / (ln.length - 1) : esp; let x = L;
+      ln.forEach((p, j) => {
+        p.seg.forEach(g => { const a = g.f.widthOfTextAtSize(g.t, T); pg.drawText(g.t, { x, y, size: T, font: g.f, color: negro });
+          if (g.b) { const sig = ln[j + 1] && ln[j + 1].seg[0].b && p.seg[p.seg.length - 1] === g; pg.drawLine({ start: { x, y: y - 2 }, end: { x: x + a + (sig ? hueco : 0), y: y - 2 }, thickness: 0.6, color: negro }); }
+          x += a; });
+        x += hueco;
+      });
+      y -= LH;
+    });
+    y -= LH * 0.9;
+  }
+  const raya = '________________________';
+  parrafo([['El (La) que suscribe,'], [nombre || raya, !!nombre], [', con Registro Federal de Contribuyentes'], [rfc || raya, !!rfc], [`, me permito informarle que de conformidad con los Artículo 98, Fracción III, de la Ley del Impuesto Sobre la Renta, y 152 de su Reglamento, voy a presentar la declaración anual del impuesto sobre la renta, por los ingresos percibidos por concepto de sueldos y salarios correspondiente al ejercicio fiscal de ${DECL.anio}.`]]);
+  parrafo([[`Lo anterior se hace de su conocimiento, a fin de solicitar atentamente no se efectúe el cálculo del impuesto anual del (la) suscrito (a), por los ingresos por concepto de sueldos y salarios percibidos por el ejercicio de ${DECL.anio}.`]]);
+  parrafo([[`Deberá comunicarle al empleador que deberá presentar su declaración Anual del ejercicio ${DECL.anio}, de acuerdo al artículo 98, fracción III Inciso B, de la Ley del Impuesto Sobre la Renta, debe ser entregada a más tardar el 31 de diciembre de ${DECL.anio}, a fin de estar en posibilidad de cumplir con la presentación de mi declaración anual en el plazo previsto por la Ley.`]]);
+  y -= LH * 0.6;
+  const at = 'A t e n t a m e n t e,'; pg.drawText(at, { x: (612 - FB.widthOfTextAtSize(at, T)) / 2, y, size: T, font: FB, color: negro }); y -= LH * 4.2;
+  pg.drawText('Firma:', { x: L, y, size: T, font: F, color: negro }); pg.drawLine({ start: { x: L + 40, y: y - 2 }, end: { x: L + 300, y: y - 2 }, thickness: 0.7, color: negro }); y -= LH * 2.2;
+  pg.drawText('No. de Empleado:', { x: L, y, size: T, font: F, color: negro }); const xe = L + F.widthOfTextAtSize('No. de Empleado:', T) + 8;
+  if (emp) pg.drawText(emp, { x: xe, y, size: T, font: FB, color: negro }); pg.drawLine({ start: { x: xe - 3, y: y - 2 }, end: { x: xe + 150, y: y - 2 }, thickness: 0.7, color: negro });
+  return doc.save();
+}
+let DATOS = null;
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+function socioDe(v) { v = v.replace(/\D/g, ''); if (!v) return ''; return v.length === 5 ? v : String(10000 + +v); }
+async function buscar(soc) {
+  if (!DATOS) DATOS = await (await fetch('d.json?v=20261208135326', { cache: 'no-cache' })).json();
+  const c = DATOS[hex(await sha('s80-id|' + soc)).slice(0, 20)]; if (!c) return null;
+  const raw = Uint8Array.from(atob(c), x => x.charCodeAt(0));
+  const k = await crypto.subtle.importKey('raw', await sha('s80-decl|' + soc), 'AES-GCM', false, ['decrypt']);
+  const j = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, k, raw.slice(12))));
+  return { socio: soc, nombre: j.n, rfc: j.r, orden: 'ok' };
+}
+let tm = null, ultimo = '';
+$('#ibm').addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(mostrar, 350); });
+$('#ibm').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(tm); mostrar(); } });
+async function mostrar() {
+  const v = $('#ibm').value.trim(), box = $('#res'); if (v === ultimo) return; ultimo = v;
+  if (!v) { box.replaceChildren(); return; }
+  const soc = socioDe(v); if (soc.length !== 5) { box.replaceChildren(el('p', 'err', 'Escribe un IBM válido.')); return; }
+  let d; try { d = await buscar(soc); } catch (e) { box.replaceChildren(el('p', 'err', 'No pude buscar. Revisa tu conexión e inténtalo de nuevo.')); ultimo = ''; return; }
+  if ($('#ibm').value.trim() !== v) return;
+  if (!d) { box.replaceChildren(el('p', 'err', `No encontré el IBM ${v}.`)); return; }
+  const t = el('div', 'tarjeta'), ibm = String(+soc - 10000);
+  t.append(el('div', 'nom', d.nombre), el('div', 'dato'), el('div', 'dato'));
+  t.children[1].append('IBM ', el('b', null, ibm), ' · No. de empleado ', el('b', null, soc));
+  t.children[2].append('RFC ', el('b', null, d.rfc || 'sin registrar'));
+  const b = el('button', 'btn'); b.type = 'button';
+  b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>';
+  b.append('Descargar formato en PDF');
+  b.onclick = async () => {
+    b.disabled = true; const txt = b.lastChild.textContent; b.lastChild.textContent = 'Preparando…';
+    try { const bytes = await pdfDeclaracion(d); const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      const a = document.createElement('a'); a.href = url; a.download = `Declaracion_anual_${DECL.anio}_${soc}.pdf`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); }
+    catch (e) { alert('No pude generar el PDF. Revisa tu conexión e inténtalo de nuevo.'); }
+    b.disabled = false; b.lastChild.textContent = txt;
+  };
+  t.append(b);
+  if (!d.rfc) t.append(el('div', 'aviso', 'Tu RFC no está registrado: el formato sale con la raya en blanco para que lo escribas a mano.'));
+  box.replaceChildren(t);
+}
+</script>
+</body>
+</html>
