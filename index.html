@@ -2873,7 +2873,7 @@ function pintarFoto() {
   else { img.removeAttribute('src'); img.hidden = true; $('#foto-mono').style.display = ''; $('#foto-btn').setAttribute('aria-label', 'Agregar tu foto'); }
 }
 /* ================= Avisos (campana junto a «Salir») · Declaración anual del ISR ================= */
-const DECL = { anio: 2026, fecha: '01 de Diciembre de 2026', hasta: '2026-12-31', clave: 's80_aviso_decl2026', solo: ['15059'] };   // solo: prueba con estos IBM; vacío = todos
+const DECL = { anio: 2026, fecha: '01 de Diciembre de 2026', hasta: '2026-12-31', clave: 's80_aviso_decl2026_pdf', solo: ['15059'] };   // solo: prueba con estos IBM; vacío = todos
 function avisosActivos() { const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }); const ok = !DECL.solo.length || DECL.solo.includes(String(session && session.data && session.data.socio)); return ok && hoy <= DECL.hasta ? ['decl'] : []; }
 function pintarAvisos() {
   const b = $('#avisos'); if (!b || !session) return; const act = avisosActivos(); b.hidden = !act.length;
@@ -2882,7 +2882,7 @@ function pintarAvisos() {
   b.setAttribute('aria-label', n ? `Avisos: tienes ${n} ${n === 1 ? 'nuevo' : 'nuevos'}` : 'Avisos');
 }
 function abrirAvisos() {
-  try { localStorage.setItem(DECL.clave + '_' + session.socio, '1'); } catch (e) {} pintarAvisos();
+  // el número del sobre no se quita al abrir: solo cuando ya descargó su PDF
   const h = hoja('Avisos', null, [['Descargar formato en PDF', 'btn-pri sm', () => descargarDeclaracion()], ['Cerrar', 'link', null]]);
   const it = el('div', 'av-item'), tx = el('div');
   tx.append(el('b', null, `Declaración anual ${DECL.anio}`), el('small', null, `Descarga este formato, imprímelo, fírmalo y entrégalo en la Tomaduría de tiempo con el inspector de labores a más tardar el 31 de diciembre de ${DECL.anio}. ${session.data.rfc ? 'Ya va lleno con tu nombre, tu RFC y tu número de empleado.' : 'Ya va lleno con tu nombre y tu número de empleado; escribe tu RFC a mano en la raya.'}`));
@@ -2941,7 +2941,7 @@ async function pdfDeclaracion(d) {   // mismo texto y acomodo que el formato en 
   return doc.save();
 }
 async function descargarDeclaracion() {
-  try { toast('Preparando tu formato…'); const pdf = await pdfDeclaracion(session.data); await guardarPDF(pdf, `Declaracion_anual_${DECL.anio}_${session.data.socio}.pdf`); }
+  try { toast('Preparando tu formato…'); const pdf = await pdfDeclaracion(session.data); await guardarPDF(pdf, `Declaracion_anual_${DECL.anio}_${session.data.socio}.pdf`); try { localStorage.setItem(DECL.clave + '_' + session.socio, '1'); } catch (e) {} pintarAvisos(); }
   catch (e) { toast('No pude generar el PDF. Revisa tu conexión e inténtalo de nuevo.'); }
 }
 $('#avisos').addEventListener('click', abrirAvisos);
@@ -4539,7 +4539,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261207192510';
+const APP_VERSION = '20261207192712';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
