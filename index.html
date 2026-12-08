@@ -109,6 +109,12 @@ body.en-chat .deco img{opacity:.12}
 .home-top{position:relative;display:flex;align-items:center;justify-content:center;padding:28px 20px 0}
 .home-top img{height:76px;width:auto;display:block}
 .home-top #salir{position:absolute;right:12px;top:22px;color:var(--mu)}
+.home-top #avisos{position:absolute;right:62px;top:22px;color:var(--azul)}
+.home-top #avisos .av-num{position:absolute;top:0;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#E53935;color:#fff;font:800 12px/20px system-ui,-apple-system,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fff;animation:avLatido 1.6s ease-in-out infinite}
+@keyframes avLatido{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.hoja .av-item{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px;border-radius:14px;background:var(--azul-cl);margin:6px 0 12px}
+.hoja .av-item b{display:block;margin-bottom:2px}
+.hoja .av-item small{color:var(--mu);line-height:1.35;display:block}
 .home-top+.franjas{justify-content:center;margin-top:12px}
 .saludo{display:flex;align-items:center;gap:16px;padding:18px;border-radius:18px;background:var(--azul-cl);box-shadow:var(--flota)}
 .avatar{position:relative;flex:none;width:60px;height:60px;border-radius:50%;background:var(--azul);display:grid;place-items:center;border:0;padding:0;cursor:pointer}
@@ -1263,7 +1269,7 @@ html.an #splash .sp-barra i{background:linear-gradient(90deg,#C9A227,#FFE08A,#C9
 html.an .home-top{padding-top:22px}
 html.an .home-top img{position:relative;z-index:1;filter:drop-shadow(0 0 2px rgba(255,255,255,.7)) drop-shadow(0 0 12px rgba(255,214,120,.7)) drop-shadow(0 6px 14px rgba(0,0,0,.25));animation:hwLat 2.4s ease-in-out infinite}
 html.an .home-top+.franjas{position:relative;z-index:1}
-html.an .home-top #salir{z-index:2;background:var(--rv-caja);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur);border-radius:50%}
+html.an .home-top #avisos,html.an .home-top #salir{z-index:2;background:var(--rv-caja);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur);border-radius:50%}
 .an-card{position:relative;overflow:hidden;margin-top:12px;border-radius:16px;padding:11px 96px 11px 14px;background:linear-gradient(110deg,rgba(201,162,39,.18),rgba(255,255,255,.08) 55%,rgba(201,162,39,.14));border:1px solid rgba(201,162,39,.45);box-shadow:0 8px 20px rgba(60,40,0,.12);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur)}
 .an-card b{display:block;font-size:15.5px;color:#8A6A10;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-card p{font-size:12.5px;color:var(--mu);margin-top:2px;line-height:1.3}
@@ -1288,7 +1294,7 @@ html.nv #splash .sp-barra i{background:linear-gradient(90deg,#1E7A3C,#E8C25A 55%
 html.nv .home-top{padding-top:22px}
 html.nv .home-top img:not(.nv-guirnalda){position:relative;z-index:1;filter:drop-shadow(0 0 10px rgba(255,215,130,.6)) drop-shadow(0 6px 14px rgba(0,0,0,.25));animation:hwLat 2.4s ease-in-out infinite}
 html.nv .home-top+.franjas{position:relative;z-index:1}
-html.nv .home-top #salir{z-index:2;background:var(--rv-caja);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur);border-radius:50%}
+html.nv .home-top #avisos,html.nv .home-top #salir{z-index:2;background:var(--rv-caja);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur);border-radius:50%}
 /* tarjeta de temporada */
 .nv-card{position:relative;overflow:hidden;margin-top:12px;border-radius:16px;padding:11px 110px 11px 14px;background:linear-gradient(110deg,rgba(30,122,60,.16),rgba(232,194,90,.10) 50%,rgba(210,31,44,.16));border:1px solid rgba(190,150,60,.38);box-shadow:0 8px 20px rgba(80,20,10,.12)}
 .nv-card b{display:block;font-size:15.5px;color:#A3262E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1441,6 +1447,7 @@ html{overscroll-behavior:none}
 <main id="s-home" class="scr" hidden>
   <header class="home-top">
     <img src="escudo.png" alt="Escudo del sindicato">
+    <button class="ico-btn" id="avisos" aria-label="Avisos" hidden><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg><i class="av-num" hidden></i></button>
     <button class="ico-btn" id="salir" aria-label="Cerrar sesión"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg></button>
   </header>
   <div class="franjas" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -2841,7 +2848,7 @@ function chipCiclo(c) { const s = el('span', 'ciclo ' + c.tipo); s.innerHTML = I
 function renderHome() {
   const d = session.data, pn = primerNombre(d);
   setTimeout(avisoApk, 900);
-  pintarFoto();
+  pintarFoto(); pintarAvisos();
   $('#home-nombre').textContent = nombreCorto(d.nombre, d.orden) || pn || 'Compañero';
   tarjetaCumple(d, pn);
   if (HW_CARD) HW_CARD.querySelector('b').textContent = pn ? `¡Feliz Halloween, ${pn}!` : '¡Feliz Halloween!';
@@ -2865,6 +2872,79 @@ function pintarFoto() {
   if (f) { img.src = f; img.hidden = false; $('#foto-mono').style.display = 'none'; $('#foto-btn').setAttribute('aria-label', 'Cambiar tu foto'); }
   else { img.removeAttribute('src'); img.hidden = true; $('#foto-mono').style.display = ''; $('#foto-btn').setAttribute('aria-label', 'Agregar tu foto'); }
 }
+/* ================= Avisos (campana junto a «Salir») · Declaración anual del ISR ================= */
+const DECL = { anio: 2026, fecha: '01 de Diciembre de 2026', hasta: '2026-12-31', clave: 's80_aviso_decl2026', solo: ['15059'] };   // solo: prueba con estos IBM; vacío = todos
+function avisosActivos() { const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }); const ok = !DECL.solo.length || DECL.solo.includes(String(session && session.data && session.data.socio)); return ok && hoy <= DECL.hasta ? ['decl'] : []; }
+function pintarAvisos() {
+  const b = $('#avisos'); if (!b || !session) return; const act = avisosActivos(); b.hidden = !act.length;
+  let visto = false; try { visto = localStorage.getItem(DECL.clave + '_' + session.socio) === '1'; } catch (e) {}
+  const n = visto ? 0 : act.length, num = b.querySelector('.av-num'); num.hidden = !n; num.textContent = n;
+  b.setAttribute('aria-label', n ? `Avisos: tienes ${n} ${n === 1 ? 'nuevo' : 'nuevos'}` : 'Avisos');
+}
+function abrirAvisos() {
+  try { localStorage.setItem(DECL.clave + '_' + session.socio, '1'); } catch (e) {} pintarAvisos();
+  const h = hoja('Avisos', null, [['Descargar formato en PDF', 'btn-pri sm', () => descargarDeclaracion()], ['Cerrar', 'link', null]]);
+  const it = el('div', 'av-item'), tx = el('div');
+  tx.append(el('b', null, `Declaración anual ${DECL.anio}`), el('small', null, `Descarga este formato, imprímelo, fírmalo y entrégalo en la Tomaduría de tiempo con el inspector de labores a más tardar el 31 de diciembre de ${DECL.anio}. ${session.data.rfc ? 'Ya va lleno con tu nombre, tu RFC y tu número de empleado.' : 'Ya va lleno con tu nombre y tu número de empleado; escribe tu RFC a mano en la raya.'}`));
+  it.append(el('span', null, '📄'), tx); h.insertBefore(it, h.querySelector('.btns'));
+}
+function nombresPrimero(d) {   // siempre nombre(s) y después apellidos; en la nómina vienen al revés (APELLIDO APELLIDO NOMBRES)
+  if (d.orden !== 'nomina' && d.nombre) return String(d.nombre).toUpperCase().trim();
+  const t = String(d.nombreNomina || d.nombre || '').toUpperCase().trim().split(/\s+/), PART = new Set(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'SAN', 'SANTA', 'MC', 'VDA', 'VIUDA']);
+  let i = 0; const ap = () => { const a = []; while (i < t.length - 1 && PART.has(t[i])) a.push(t[i++]); if (i < t.length) a.push(t[i++]); return a; };
+  const a1 = ap(), a2 = t.length - i > 1 ? ap() : [];   // si solo queda un nombre, no hay segundo apellido
+  return [...t.slice(i), ...a1, ...a2].join(' ') || t.join(' ');
+}
+async function pdfDeclaracion(d) {   // mismo texto y acomodo que el formato en Word, carta, listo para imprimir
+  await loadPdfLib(); const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+  const doc = await PDFDocument.create(), pg = doc.addPage([612, 792]);
+  const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  doc.setTitle(`Declaración anual ${DECL.anio}`); doc.setAuthor('Sección 80');
+  const L = 85, R = 612 - 85, W = R - L, T = 12, LH = 17.5, negro = rgb(0, 0, 0); let y = 792 - 64;
+  const nombre = nombresPrimero(d), rfc = String(d.rfc || '').toUpperCase(), emp = String(d.socio || '');
+  pg.drawText(`Tamazula, Jalisco; ${DECL.fecha}`, { x: R - F.widthOfTextAtSize(`Tamazula, Jalisco; ${DECL.fecha}`, T), y, size: T, font: F, color: negro }); y -= LH * 3;
+  ['ING. MANUEL NARRO CÉSPEDES', 'GERENTE GENERAL.', 'INGENIO TAMAZULA, S.A. DE C.V.', 'RAMON CORONA 1126.', 'TAMAZULA, JALISCO.'].forEach(t => { pg.drawText(t, { x: L, y, size: T, font: FB, color: negro }); y -= LH; });
+  y -= LH * 1.5;
+  // párrafo justificado; los datos del trabajador van en negritas y subrayados (como el espacio del formato)
+  function parrafo(piezas) {   // cada palabra puede tener partes en negritas (el dato) y la coma pegada sin espacio
+    const pal = [];
+    piezas.forEach(([t, b]) => String(t).split(/\s+/).filter(Boolean).forEach((w, i) => {
+      const m = i === 0 && pal.length && /^([,.;:])(.*)$/.exec(w);
+      if (m) { pal[pal.length - 1].seg.push({ t: m[1], f: F }); if (!m[2]) return; w = m[2]; }
+      pal.push({ seg: [{ t: w, f: b ? FB : F, b }] });
+    }));
+    pal.forEach(p => { p.a = p.seg.reduce((s, g) => s + g.f.widthOfTextAtSize(g.t, T), 0); });
+    const esp = F.widthOfTextAtSize(' ', T); let lin = [], ancho = 0; const lineas = [];
+    pal.forEach(p => { if (lin.length && ancho + esp + p.a > W) { lineas.push(lin); lin = []; ancho = 0; } ancho += (lin.length ? esp : 0) + p.a; lin.push(p); });
+    if (lin.length) lineas.push(lin);
+    lineas.forEach((ln, i) => {
+      const tot = ln.reduce((s, p) => s + p.a, 0), hueco = i < lineas.length - 1 && ln.length > 1 ? (W - tot) / (ln.length - 1) : esp; let x = L;
+      ln.forEach((p, j) => {
+        p.seg.forEach(g => { const a = g.f.widthOfTextAtSize(g.t, T); pg.drawText(g.t, { x, y, size: T, font: g.f, color: negro });
+          if (g.b) { const sig = ln[j + 1] && ln[j + 1].seg[0].b && p.seg[p.seg.length - 1] === g; pg.drawLine({ start: { x, y: y - 2 }, end: { x: x + a + (sig ? hueco : 0), y: y - 2 }, thickness: 0.6, color: negro }); }
+          x += a; });
+        x += hueco;
+      });
+      y -= LH;
+    });
+    y -= LH * 0.9;
+  }
+  const raya = '________________________';
+  parrafo([['El (La) que suscribe,'], [nombre || raya, !!nombre], [', con Registro Federal de Contribuyentes'], [rfc || raya, !!rfc], [`, me permito informarle que de conformidad con los Artículo 98, Fracción III, de la Ley del Impuesto Sobre la Renta, y 152 de su Reglamento, voy a presentar la declaración anual del impuesto sobre la renta, por los ingresos percibidos por concepto de sueldos y salarios correspondiente al ejercicio fiscal de ${DECL.anio}.`]]);
+  parrafo([[`Lo anterior se hace de su conocimiento, a fin de solicitar atentamente no se efectúe el cálculo del impuesto anual del (la) suscrito (a), por los ingresos por concepto de sueldos y salarios percibidos por el ejercicio de ${DECL.anio}.`]]);
+  parrafo([[`Deberá comunicarle al empleador que deberá presentar su declaración Anual del ejercicio ${DECL.anio}, de acuerdo al artículo 98, fracción III Inciso B, de la Ley del Impuesto Sobre la Renta, debe ser entregada a más tardar el 31 de diciembre de ${DECL.anio}, a fin de estar en posibilidad de cumplir con la presentación de mi declaración anual en el plazo previsto por la Ley.`]]);
+  y -= LH * 0.6;
+  const at = 'A t e n t a m e n t e,'; pg.drawText(at, { x: (612 - FB.widthOfTextAtSize(at, T)) / 2, y, size: T, font: FB, color: negro }); y -= LH * 4.2;
+  pg.drawText('Firma:', { x: L, y, size: T, font: F, color: negro }); pg.drawLine({ start: { x: L + 40, y: y - 2 }, end: { x: L + 300, y: y - 2 }, thickness: 0.7, color: negro }); y -= LH * 2.2;
+  pg.drawText('No. de Empleado:', { x: L, y, size: T, font: F, color: negro }); const xe = L + F.widthOfTextAtSize('No. de Empleado:', T) + 8;
+  if (emp) pg.drawText(emp, { x: xe, y, size: T, font: FB, color: negro }); pg.drawLine({ start: { x: xe - 3, y: y - 2 }, end: { x: xe + 150, y: y - 2 }, thickness: 0.7, color: negro });
+  return doc.save();
+}
+async function descargarDeclaracion() {
+  try { toast('Preparando tu formato…'); const pdf = await pdfDeclaracion(session.data); await guardarPDF(pdf, `Declaracion_anual_${DECL.anio}_${session.data.socio}.pdf`); }
+  catch (e) { toast('No pude generar el PDF. Revisa tu conexión e inténtalo de nuevo.'); }
+}
+$('#avisos').addEventListener('click', abrirAvisos);
 function hoja(titulo, texto, botones) {
   const f = el('div', 'hoja-fondo'); const h = el('div', 'hoja'); h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', titulo);
   h.append(el('div', 'agarre'), el('h3', null, titulo)); if (texto) h.append(el('p', null, texto));
@@ -4459,7 +4539,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261208012225';
+const APP_VERSION = '20261207192510';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
