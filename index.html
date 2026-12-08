@@ -2873,7 +2873,7 @@ function pintarFoto() {
   else { img.removeAttribute('src'); img.hidden = true; $('#foto-mono').style.display = ''; $('#foto-btn').setAttribute('aria-label', 'Agregar tu foto'); }
 }
 /* ================= Avisos (campana junto a «Salir») · Declaración anual del ISR ================= */
-const DECL = { anio: 2026, fecha: '01 de Diciembre de 2026', hasta: '2026-12-31', clave: 's80_aviso_decl2026_pdf', solo: ['15059'] };   // solo: prueba con estos IBM; vacío = todos
+const DECL = { anio: 2026, fecha: '01 de Diciembre de 2026', hasta: '2026-12-31', clave: 's80_aviso_decl2026_pdf', solo: [] };   // solo: limitar a estos IBM; vacío = todos (abierto a todos el 08-12-2026)
 function avisosActivos() { const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }); const ok = !DECL.solo.length || DECL.solo.includes(String(session && session.data && session.data.socio)); return ok && hoy <= DECL.hasta ? ['decl'] : []; }
 function pintarAvisos() {
   const b = $('#avisos'); if (!b || !session) return; const act = avisosActivos(); b.hidden = !act.length;
@@ -4539,7 +4539,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261207234554';
+const APP_VERSION = '20261208105630';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
