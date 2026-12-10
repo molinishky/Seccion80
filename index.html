@@ -445,6 +445,7 @@ body.teclado .deco{opacity:0}
 .pre-ver-f{font-size:22px;line-height:1;font-weight:600}
 .pre-ver + .pre-ver.pre-pdf{margin-top:8px}.pre-ver.pre-pdf .pre-ver-f svg{width:20px;height:20px;display:block}
 .pre-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pf-card{margin-top:14px}.pf-item.sep{margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,0,0,.08)}
 .pre-st{flex:1 1 30%;min-width:96px;display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:rgba(var(--ac-rgb,0,104,184),.08)}
 .pre-st span{font-size:12px;color:var(--mu);font-weight:600}
 .pre-st b{font-size:15px;font-variant-numeric:tabular-nums;color:var(--tx)}
@@ -3082,7 +3083,23 @@ async function renderFondo() {
     abrirSub('fondo', base, det);
   }
   const base = el('div', 'sub-base'); base.append(tarjeta(true));
+  if ((d.pfondo || []).length) base.append(tarjetaPrestFondo(d.pfondo));
   box.replaceChildren(base);
+}
+/* Préstamos del fondo de ahorro que ya se entregaron (los registra la Secretaría) */
+function tarjetaPrestFondo(L) {
+  const c = el('section', 'pre v pf-card'); c.setAttribute('aria-label', 'Préstamos del fondo de ahorro');
+  const hd = el('div', 'pre-h'); hd.append(el('b', null, L.length > 1 ? 'Préstamos del fondo' : 'Préstamo del fondo'), el('span', 'pre-tag', L.some(x => !x.liq) ? 'Entregado' : 'Liquidado'));
+  const m = el('div', 'pre-m');
+  L.forEach((x, i) => {
+    const f = el('div', 'pf-item' + (i ? ' sep' : ''));
+    f.append(el('div', 'pre-lbl', x.liq ? 'Préstamo liquidado' : 'Te entregamos'), el('div', 'pre-amt', money(x.m)),
+      el('div', 'pre-meta', `Depositado el ${fdate(x.fe, { day: 'numeric', month: 'long', year: 'numeric' })} por transferencia a tu cuenta`));
+    if (x.fs && x.fs !== x.fe) f.append(el('div', 'pre-meta', `Solicitado el ${fdate(x.fs, { day: 'numeric', month: 'long', year: 'numeric' })}`));
+    m.append(f);
+  });
+  c.append(hd, m);
+  return c;
 }
 /* PDF del fondo de ahorro: saldo, resumen y cada aportación semana por semana con su saldo acumulado */
 async function buildFondoPDF(d) {
@@ -3241,9 +3258,10 @@ async function renderPrestamos() {
   let d; try { d = await refresh(); } catch (e) { box.replaceChildren(el('div', 'aviso', 'No pude actualizar tus préstamos. Revisa tu conexión a internet.')); return; }
   const pn = primerNombre(d);
   const lista = (d.prestamos && d.prestamos.length) ? d.prestamos : ((DATA.meta && DATA.meta.prestamos) || []).map(p => ({ t: p.t, sem: p.sem, anio: p.anio, saldo: 0, desc: 0, pagos: [] }));
-  if (!lista.length) { box.replaceChildren(el('div', 'aviso', 'Aún no hay información de préstamos.')); return; }
+  const pf = d.pfondo || [];
+  if (!lista.length && !pf.length) { box.replaceChildren(el('div', 'aviso', 'Aún no hay información de préstamos.')); return; }
   SUB.prestamos = null;
-  const base = el('div', 'sub-base'); base.append(...lista.map((x, i) => cajaPrestamo(x, pn, i)));
+  const base = el('div', 'sub-base'); if (pf.length) base.append(tarjetaPrestFondo(pf)); base.append(...lista.map((x, i) => cajaPrestamo(x, pn, i)));
   box.replaceChildren(base);
 }
 
@@ -4539,7 +4557,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261208135326';
+const APP_VERSION = '20261210111305';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
