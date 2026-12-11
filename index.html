@@ -1102,6 +1102,11 @@ html.gu .deco .gu-deco{top:auto!important;bottom:-2%;height:64%!important;width:
 html.gu .deco .gu-luz{position:absolute;left:50%;bottom:12%;width:120%;max-width:900px;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(246,200,110,.35),rgba(246,200,110,0) 62%)}
 html.gu .deco::after{background:linear-gradient(180deg,rgba(var(--rv-velo),1) 0%,rgba(var(--rv-velo),.9) 16%,rgba(var(--rv-velo),.55) 42%,rgba(var(--rv-velo),.35) 100%)!important}
 @media (prefers-color-scheme:dark){html.gu .deco::after{background:linear-gradient(180deg,rgba(var(--rv-velo),1) 0%,rgba(var(--rv-velo),.85) 16%,rgba(var(--rv-velo),.45) 42%,rgba(var(--rv-velo),.25) 100%)!important}}
+/* tarjetas y barra al 70 % (30 % transparentes) para que se lean bien encima de la imagen */
+html.gu{--g-bg:rgba(255,255,255,.7);--g-bg-fuerte:rgba(255,255,255,.7);--g-tinte-az:rgba(240,246,252,.7);--g-tinte-ve:rgba(236,246,238,.7)}
+html.gu #nav{background:rgba(255,255,255,.7)}
+html.gu .gu-card{background:linear-gradient(110deg,rgba(226,240,234,.7),rgba(255,250,236,.7) 55%,rgba(246,228,190,.7))}
+@media (prefers-color-scheme:dark){html.gu{--g-bg:rgba(16,16,18,.7);--g-bg-fuerte:rgba(18,18,20,.7);--g-tinte-az:rgba(16,18,22,.7);--g-tinte-ve:rgba(18,40,26,.7)}html.gu #nav{background:rgba(18,18,20,.7)}html.gu .gu-card{background:linear-gradient(110deg,rgba(20,44,40,.7),rgba(30,26,18,.7) 55%,rgba(60,44,16,.7))}}
 @media (prefers-reduced-motion:reduce){.gu-petalos,.gu-estrella{display:none}html.gu #splash img.gu-fondo,html.gu .home-top::before{animation:none}}
 
 /* ================= Revolución Mexicana (solo con html.rv) ================= */
@@ -1146,8 +1151,8 @@ html.rv #s-home .tarjeta{min-height:146px;gap:10px;padding:14px}
 @media (prefers-color-scheme:dark){:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) .deco::after{background:linear-gradient(180deg,rgba(var(--rv-velo),1) 0%,rgba(var(--rv-velo),.9) 16%,rgba(var(--rv-velo),.72) 48%,rgba(var(--rv-velo),.48) 100%)}}
 html.nv .deco .nv-deco{filter:none!important;object-position:50% 50%}
 /* recuadros: todos con la misma transparencia (inicio y dentro de cada opción); el confeti se ve por detrás con blur suave */
-:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm){--rv-caja:rgba(255,255,255,.40);--rv-blur:blur(8px) saturate(170%)}
-@media (prefers-color-scheme:dark){:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm){--rv-caja:rgba(10,10,12,.40)}}
+:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm){--rv-caja:rgba(255,255,255,.70);--rv-blur:blur(14px) saturate(170%)}
+@media (prefers-color-scheme:dark){:is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm){--rv-caja:rgba(14,14,16,.70)}}
 :is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) :is(.tarjeta,.panel,.recibo,.pre,.cargando,.aviso,.ley,.pasos,.saldo.vacio,.saludo,.vidrio){background:var(--rv-caja);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur)}
 :is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) .rv-card{backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur)}
 :is(html.rv,html.gu,html.re,html.ba,html.nv,html.an,html.nm) .recibo-h{background:linear-gradient(180deg,rgba(0,104,184,.12),rgba(0,104,184,.05))}
@@ -4557,7 +4562,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261211162026';
+const APP_VERSION = '20261211105350';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
