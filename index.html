@@ -3684,6 +3684,7 @@ async function enviarChat(raw) {
     bot(B[Math.floor(Math.random() * B.length)]); await new Promise(r => setTimeout(r, 1600)); bot('¡Inocente palomita! 🕊️ Ahora sí, aquí va la respuesta de verdad:'); await new Promise(r => setTimeout(r, 500));
   }
   let q = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (chatStage !== 'loan' && chatStage !== 'loanConfirm' && chatDestajo(q)) return;   // destajo de Secado y Envase (antes de corregir ortografía: PT, SB, TMI, TL4)
   if (chatStage !== 'loan' && chatStage !== 'loanConfirm') {   // faltas de ortografía: se corrige y se le dice qué se entendió
     try { const cz = ortoCorregir(q, await ortoVocApp()); if (cz.cambios.length) { q = cz.texto; const n = el('div', 'ley-nota', `Entendí: «${q}» (corregí ${cz.cambios.map(([a, b]) => `${a} → ${b}`).join(', ')}).`); bot(n); } } catch (e) {}
   }
@@ -3837,6 +3838,67 @@ const spPal = q => spOrd(sinAc(q).replace(/[^a-z0-9ñ ]/g, ' ')).split(/\s+/).fi
 function spCoincide(pal, nombre) {
   const ws = spOrd((sinAc(nombre) + ' ' + sinAc(nombreLargo(nombre))).replace(/[^a-z0-9ñ ]/g, ' ')).split(/\s+/).filter(Boolean);
   return pal.length && pal.every(p => ws.some(w => w.slice(0, 5) === p.slice(0, 5) || (p.length >= 4 && w.startsWith(p)) || (w.length >= 4 && p.startsWith(w))));
+}
+/* ================= Destajo de Secado y Envase =================
+   Por turno: azúcar producida (kg) = 25 × (PT + SB) + 1,500 × (TMI + TL4)  → PT y SB son bultos de 25 kg; TMI y TL4, súper sacos de 1.5 t.
+   Bultos = kg ÷ 25. Excedente = bultos − 8,500 (límite). Destajo = excedente × factor único (si no pasa de 212,499 kg no hay destajo).
+   Factor: 0.0774386 + 50 % del aumento a los puestos del escalafón (4.1 % desde el 16-10-2026) = 0.0790261. */
+const DESTAJO = { factor: 0.0790261, antes: 0.0774386, limite: 8500, kgMin: 212499, aumento: 4.1, desde: '16 de octubre de 2026',
+  puestos: ['Op. cosedora de tonelada', 'Op. tolva y báscula de tonelada', 'Llenador de sacos de tonelada', 'Cabo granulador', 'Op. cosedora', 'Op. granulador', 'Op. tolva y báscula', 'Llenador de sacos', 'Cebador tolva de azúcar', 'Cedacero granulador'] };
+const DIAS_D = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+function numD(s) { s = String(s).trim(); if (/^\d{1,3}([,.]\d{3})+$/.test(s)) s = s.replace(/[,.]/g, ''); else s = s.replace(/,/g, '.'); return parseFloat(s); }
+// Un turno: «PT 3000 SB 2000 TMI 100», «12065 bultos», «301,625 kg», «150 super sacos», «PT: 4,000 / TL4: 80»…
+function turnoDestajo(t) {
+  const N = '(\\d[\\d.,]*)', g = { b25: 0, b15: 0, kg: 0 }; let hay = false, m;
+  const tomar = (re, f) => { re.lastIndex = 0; while ((m = re.exec(t))) { f(numD(m[1])); hay = true; } t = t.replace(re, ' '); };
+  tomar(new RegExp('\\b(?:pt|sb)\\s*[:=]?\\s*' + N, 'g'), v => g.b25 += v);
+  tomar(new RegExp(N + '\\s*(?:de\\s+)?(?:pt|sb)\\b', 'g'), v => g.b25 += v);
+  tomar(new RegExp('\\b(?:tmi|tl\\s?4)\\s*[:=]?\\s*' + N, 'g'), v => g.b15 += v);
+  tomar(new RegExp(N + '\\s*(?:de\\s+)?(?:tmi|tl\\s?4)\\b', 'g'), v => g.b15 += v);
+  tomar(new RegExp(N + '\\s*(?:super\\s?sacos?|supersacos?|sacos?\\s+de\\s+(?:tonelada|1[.,]5|1500)|big\\s?bags?)', 'g'), v => g.b15 += v);
+  tomar(new RegExp(N + '\\s*(?:kilos?|kgs?|kilogramos?)\\b', 'g'), v => g.kg += v);
+  tomar(new RegExp(N + '\\s*(?:toneladas?|tons?)\\b', 'g'), v => g.kg += v * 1000);
+  tomar(new RegExp(N + '\\s*(?:bultos?|sacos?|costales?)(?:\\s+de\\s+25)?', 'g'), v => g.b25 += v);
+  tomar(new RegExp('(?:bultos?|sacos?)\\s*[:=]\\s*' + N, 'g'), v => g.b25 += v);
+  if (!hay) return null;
+  const kg = 25 * g.b25 + 1500 * g.b15 + g.kg, bultos = kg / 25, exc = bultos - DESTAJO.limite;
+  return { b25: g.b25, b15: g.b15, kgs: g.kg, kg, bultos, exc, pago: kg >= DESTAJO.kgMin && exc > 0 ? exc * DESTAJO.factor : 0 };
+}
+function chatDestajo(q) {
+  const pide = /destajo/.test(q), cifras = /\d/.test(q);
+  const unidades = /\b(pt|sb|tmi|tl\s?4)\b|super\s?saco|supersaco|sacos? de (tonelada|1[.,]5)/.test(q) || (chatStage === 'destajo' && /bulto|saco|kilo|kg|tonelada/.test(q));
+  if (chatStage === 'destajo' && /^(cancelar|cancela|ya no|olvidalo)/.test(q)) { chatStage = 'chat'; bot('Listo.'); chips(baseChips()); return true; }
+  if (!pide && !(cifras && unidades)) { if (chatStage === 'destajo') chatStage = 'chat'; return false; }
+  // separa los turnos: por renglón, por «;» o por día de la semana
+  let partes = q.split(/\n|;/).map(s => s.trim()).filter(Boolean);
+  partes = partes.flatMap(p => { const r = p.split(new RegExp('(?=\\b(?:' + DIAS_D.join('|') + '|turno)\\b)')); return r.map(s => s.trim()).filter(Boolean); });
+  const turnos = partes.map(p => { const d = turnoDestajo(p); if (!d) return null; const dia = (p.match(new RegExp('\\b(' + DIAS_D.join('|') + ')\\b')) || [])[1]; const tn = (p.match(/turno\s*(\d|[a-z]+)/) || [])[0]; return { ...d, et: dia ? capital(dia.replace('miercoles', 'miércoles').replace('sabado', 'sábado')) : tn ? capital(tn) : null }; }).filter(Boolean);
+  const f = (n, dec = 0) => n.toLocaleString('es-MX', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  if (!turnos.length) {
+    if (cifras && pide) { bot('No supe de qué son esas cantidades. Dímelas así: «PT 3000, SB 2500, TMI 60» (PT y SB son bultos de 25 kg; TMI y TL4, súper sacos de 1.5 toneladas), o «12,065 bultos», o «301,625 kg».'); chatStage = 'destajo'; return true; }
+    const bx = el('div', 'msg-acc');
+    bx.append(el('div', null, 'El destajo de Secado y Envase se paga por turno, por el azúcar envasada arriba del límite:'));
+    [`Azúcar producida = PT y SB × 25 kg + TMI y TL4 × 1,500 kg.`, `Bultos = kilos ÷ 25. El límite es de ${f(DESTAJO.limite)} bultos (212,500 kg) por turno.`, `Cada bulto arriba del límite se paga a $${DESTAJO.factor} (factor único).`, `Si el turno no pasa del límite, no hay destajo ese día.`]
+      .forEach(t => { const d = el('div', null, '• ' + t); d.style.marginTop = '6px'; bx.append(d); });
+    bx.append(el('div', 'ley-nota', `El factor subió de $${DESTAJO.antes} a $${DESTAJO.factor} desde el ${DESTAJO.desde}: es el 50 % del aumento de ${DESTAJO.aumento} % que se dio a los puestos del escalafón.`));
+    bx.append(el('div', null, 'Pásame la producción de cada turno (un renglón por día) y te digo cuánto te toca. Ejemplo: «lunes PT 6000 SB 4000 TMI 50».'));
+    bot(bx); chatStage = 'destajo'; chips(['lunes PT 6000 SB 4000 TMI 50', '12,065 bultos', 'Cancelar']); return true;
+  }
+  chatStage = 'destajo';
+  const bx = el('div', 'msg-acc'); let tot = 0;
+  bx.append(el('div', null, turnos.length > 1 ? `Tu destajo de ${turnos.length} turnos:` : 'Tu destajo de ese turno:'));
+  turnos.forEach((t, i) => {
+    const r = el('div'); r.style.cssText = 'margin-top:8px;line-height:1.4';
+    const det = [t.b25 ? `${f(t.b25)} bultos de 25 kg` : '', t.b15 ? `${f(t.b15)} súper sacos de 1.5 t` : '', t.kgs ? `${f(t.kgs)} kg` : ''].filter(Boolean);
+    const h = el('div'); h.append(el('b', null, (t.et || (turnos.length > 1 ? `Turno ${i + 1}` : 'Producción')) + ': '), `${f(t.kg)} kg = ${f(t.bultos, t.bultos % 1 ? 2 : 0)} bultos`); r.append(h);
+    if (det.length > 1 || t.b15) r.append(el('div', 'ley-nota', det.join(' + ')));
+    r.append(el('div', null, t.pago > 0 ? `${f(t.exc, t.exc % 1 ? 2 : 0)} bultos arriba del límite × $${DESTAJO.factor} = ${money(t.pago)}` : `No pasó del límite de ${f(DESTAJO.limite)} bultos: sin destajo.`));
+    bx.append(r); tot += t.pago;
+  });
+  if (turnos.length > 1) { const tt = el('div'); tt.style.cssText = 'margin-top:10px;font-size:16px'; tt.append(el('b', null, `Total: ${money(tot)}`)); bx.append(tt); }
+  bx.append(el('div', 'ley-nota', `Límite: ${f(DESTAJO.limite)} bultos de 25 kg por turno. Factor único $${DESTAJO.factor} por bulto excedente (desde el ${DESTAJO.desde}; antes $${DESTAJO.antes}). Es un cálculo aproximado: el pago final es el que sale en tu nómina.`));
+  bot(bx); chips(['¿Cómo se calcula el destajo?', 'Cancelar', ...baseChips()].slice(0, 5));
+  return true;
 }
 async function chatSalarioPuesto(q) {
   if (!/(cuanto (gana|ganan|pagan|le pagan|les pagan|se paga|se le paga)|(salario|sueldo) (de|del|de los|de un|de una))/.test(q) || /(cuanto gano|mi (salario|sueldo)|minimo|caidos|integrad|promedio)/.test(q)) return false;
@@ -4562,7 +4624,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261211105350';
+const APP_VERSION = '20261211110736';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
