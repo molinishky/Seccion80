@@ -4628,7 +4628,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212002044';
+const APP_VERSION = '20261212011141';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5299,6 +5299,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
      escena se mezclan los cuadros vecinos para que el movimiento sea fluido (60 cuadros por segundo con 15 del video). */
   const PAY_CL = { inicio: ['sb_pay_inicio.webp', 31], espera: ['sb_pay_espera.webp', 29], reloj: ['sb_pay_reloj.webp', 31], cae: ['sb_pay_cae.webp', 38], aplaude: ['sb_pay_aplaude.webp', 37] };
   const PW = 270, PH = 430, PCOL = 8, PFPS = 15;
+  // bucles sin brinco: cuadros del video que casi empatan (se buscaron comparando cada par); el final se funde con el inicio
+  const PAY_BUCLE = { espera: [7, 23, 5], aplaude: [8, 33, 5] };
   const PAY = { img: {}, listo: false, c: null, f: 0, dir: 1, modo: 'loop', sig: null, prev: null, t0: 0, ult: 0, hasta: 0, relojT: 0, cv: null, g: null };
   function cargarPayaso() {
     if (PAY.carga) return PAY.carga;
@@ -5309,7 +5311,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   // cambia de escena: «sig» = qué sigue al terminar (si no, se queda en el último cuadro o en vaivén)
   function payaso(c, { modo = 'una', sig = null, desde = 0, dir = 1, fundir = true, hasta = 0 } = {}) {
     if (PAY.c && fundir) PAY.prev = { c: PAY.c, f: PAY.f, t0: performance.now() };
-    PAY.c = c; PAY.f = desde; PAY.dir = dir; PAY.modo = modo; PAY.sig = sig; PAY.hasta = hasta ? performance.now() + hasta : 0;
+    PAY.aReloj = false; PAY.c = c; PAY.f = desde; PAY.dir = dir; PAY.modo = modo; PAY.sig = sig; PAY.hasta = hasta ? performance.now() + hasta : 0;
   }
   function payasoEspera() { payaso('espera', { modo: 'vaiven', fundir: true }); }
   function cuadroPay(g, c, f, a) {
@@ -5325,14 +5327,18 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const dt = Math.min(0.1, (t - (PAY.ult || t)) / 1000); PAY.ult = t;
     const n = PAY_CL[PAY.c][1];
     // ¿tarda mucho en jugar? mira su reloj (solo desde el final del vaivén, que empata con el primer cuadro del reloj)
-    if (PAY.c === 'espera' && G && !G.fin && !anim && t - quieto > 10000 && t - PAY.relojT > 12000 && PAY.dir > 0 && PAY.f >= n - 1.2) {
-      PAY.relojT = t; payaso('reloj', { modo: 'ida-vuelta', fundir: false });
+    if (PAY.c === 'espera' && !PAY.aReloj && G && !G.fin && !anim && t - quieto > 10000 && t - PAY.relojT > 12000) {
+      PAY.aReloj = true;   // sigue la toma hacia adelante hasta el cuadro que empata con el primero del reloj
     }
     PAY.f += PAY.dir * PFPS * dt;
-    if (PAY.modo === 'vaiven') { if (PAY.f >= n - 1) { PAY.f = n - 1; PAY.dir = -1; } else if (PAY.f <= 0) { PAY.f = 0; PAY.dir = 1; } }
+    if (PAY.modo === 'vaiven' && PAY_BUCLE[PAY.c] && !PAY.aReloj) {   // bucle hacia adelante con la costura fundida
+      const [a0, a1] = PAY_BUCLE[PAY.c]; PAY.dir = 1; if (PAY.f >= a1) PAY.f -= a1 - a0;
+    }
+    else if (PAY.modo === 'vaiven' && PAY.aReloj) { PAY.dir = 1; if (PAY.f >= n - 1) { PAY.aReloj = false; PAY.relojT = t; payaso('reloj', { modo: 'ida-vuelta', fundir: false }); } }
+    else if (PAY.modo === 'vaiven') { if (PAY.f >= n - 1) { PAY.f = n - 1; PAY.dir = -1; } else if (PAY.f <= 0) { PAY.f = 0; PAY.dir = 1; } }
     else if (PAY.modo === 'ida-vuelta') {   // reloj: sube el brazo, lo ve y lo baja; termina donde empezó y sigue el vaivén
       if (PAY.dir > 0 && PAY.f >= n - 1) { PAY.f = n - 1; PAY.dir = -1; }
-      else if (PAY.dir < 0 && PAY.f <= 0) { payaso('espera', { modo: 'vaiven', desde: PAY_CL.espera[1] - 1, dir: -1, fundir: false }); }
+      else if (PAY.dir < 0 && PAY.f <= 0) { PAY.relojT = t; payaso('espera', { modo: 'vaiven', desde: PAY_BUCLE.espera[0] + 3, fundir: true }); }
     }
     else if (PAY.f >= n - 1) {   // una sola vez
       PAY.f = n - 1;
@@ -5343,7 +5349,11 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const g = PAY.g; g.clearRect(0, 0, cvp.width, cvp.height);
     let a = 1;
     if (PAY.prev) { const m = Math.min(1, (t - PAY.prev.t0) / 300); if (m >= 1) PAY.prev = null; else { cuadroPay(g, PAY.prev.c, PAY.prev.f, 1 - m); a = m; } }
-    cuadroPay(g, PAY.c, PAY.f, a);
+    const B = PAY.modo === 'vaiven' && !PAY.aReloj && PAY_BUCLE[PAY.c];
+    if (B && PAY.f > B[1] - B[2]) {   // costura del bucle: el final se va fundiendo con el inicio
+      const m = (PAY.f - (B[1] - B[2])) / B[2];
+      cuadroPay(g, PAY.c, PAY.f, a); cuadroPay(g, PAY.c, PAY.f - (B[1] - B[0]), a * m);
+    } else cuadroPay(g, PAY.c, PAY.f, a);
   }
   function medirPayaso() {
     const c = PAY.cv; if (!c) return; const r = window.devicePixelRatio || 1, b = c.getBoundingClientRect();
