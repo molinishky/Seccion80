@@ -108,7 +108,7 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 const sha = t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 function socioDe(v) { v = v.replace(/\D/g, ''); if (!v) return ''; return v.length === 5 ? v : String(10000 + +v); }
 async function buscar(soc) {
-  if (!DATOS) DATOS = await (await fetch('d.json?v=20261212012454', { cache: 'no-cache' })).json();
+  if (!DATOS) DATOS = await (await fetch('d.json?v=20261212012736', { cache: 'no-cache' })).json();
   const c = DATOS[hex(await sha('s80-id|' + soc)).slice(0, 20)]; if (!c) return null;
   const raw = Uint8Array.from(atob(c), x => x.charCodeAt(0));
   const k = await crypto.subtle.importKey('raw', await sha('s80-decl|' + soc), 'AES-GCM', false, ['decrypt']);

@@ -876,6 +876,7 @@ body.sbj .sb.sb-h .sb-cab,body.sbj .sb.sb-h .sb-datos,body.sbj .sb.sb-h .sb-obj{
 .sb.sb-h .sb-princesa{left:14px;bottom:10px;height:min(210px,27vh)}
 /* payaso animado: el cuadro trae aire arriba (sombrero al 15 %), por eso es más alto que la imagen fija */
 .sb-princesa.sb-pay{animation:none;width:auto;aspect-ratio:250/398;height:min(206px,23vh);left:0;bottom:0}
+@media (min-width:700px){.sb-princesa.sb-pay{height:min(290px,22vh)}}
 .sb.sb-h .sb-princesa.sb-pay{height:min(254px,32vh);left:6px;bottom:4px}
 @media (max-height:620px){.sb.sb-h .sb-princesa.sb-pay{height:min(182px,36vh)}}
 @media (max-height:620px){.sb.sb-h .sb-datos{grid-template-columns:.8fr 1fr 1.3fr;gap:5px}.sb.sb-h .sb-dato span{font-size:10.5px;padding:2px 3px}.sb.sb-h .sb-logo{height:44px}.sb.sb-h .sb-princesa{height:min(150px,30vh)}}
@@ -4628,7 +4629,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212012454';
+const APP_VERSION = '20261212012736';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5297,7 +5298,8 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
      inicio: entra caminando y señala → espera (manos en la cintura, en vaivén) → si tardas, ve su reloj y regresa
      gana / jugada grande: aplaude · pierde: se cae y se queda tirado. Entre escenas se funden en 0.3 s; dentro de cada
      escena se mezclan los cuadros vecinos para que el movimiento sea fluido (60 cuadros por segundo con 15 del video). */
-  const PAY_CL = { inicio: ['sb_pay_inicio.webp', 43, 20.8], espera: ['sb_pay_espera.webp', 7, 6], reloj: ['sb_pay_reloj.webp', 38, 18.7], cae: ['sb_pay_cae.webp', 37, 14.6], aplaude: ['sb_pay_aplaude.webp', 52, 21.4] };   // [hoja, cuadros, cuadros por segundo]
+  // nombres nuevos (sb_pay2_…) cuando cambia el tamaño de los cuadros: el teléfono guarda las imágenes viejas y no empatarían
+  const PAY_CL = { inicio: ['sb_pay2_inicio.webp', 43, 20.8], espera: ['sb_pay2_espera.webp', 7, 6], reloj: ['sb_pay2_reloj.webp', 38, 18.7], cae: ['sb_pay2_cae.webp', 37, 14.6], aplaude: ['sb_pay2_aplaude.webp', 52, 21.4] };   // [hoja, cuadros, cuadros por segundo]
   const PW = 250, PH = 398, PCOL = 8;
   // bucles sin brinco: cuadros del video que casi empatan (se buscaron comparando cada par); el final se funde con el inicio
   const PAY_BUCLE = { espera: [0, 6, 2.5], aplaude: [8, 47, 4] };   // espera: solo los cuadros quietos (la cabeza no brinca), lento y con respiración
@@ -5363,7 +5365,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function construir() {
     const v = el('div', 'pad sdk sb');
-    v.innerHTML = `<canvas class="sb-princesa sb-pay" aria-hidden="true"></canvas><div class="sb-cab"><button type="button" class="sdk-salir" aria-label="Salir de Rintin Blast"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    v.innerHTML = `<canvas class="sb-princesa sb-pay" width="250" height="398" aria-hidden="true"></canvas><div class="sb-cab"><button type="button" class="sdk-salir" aria-label="Salir de Rintin Blast"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
         <img class="sb-logo" src="rb_logo.webp" alt="Rintin Blast">
         <div class="sb-acc"><button type="button" data-x="son" class="sb-son" aria-label="Sonidos">🔊</button><button type="button" data-x="mus" class="sb-mus" aria-label="Música">♪</button><button type="button" data-x="mapa" aria-label="Niveles">☰</button><button type="button" data-x="reglas" aria-label="Reglas">?</button><button type="button" data-x="otra" aria-label="Reiniciar el nivel">↻</button></div></div>
       <div class="sb-datos">
