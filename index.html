@@ -4629,7 +4629,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212012736';
+const APP_VERSION = '20261212013249';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5404,13 +5404,15 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       const anchoH = tab.clientWidth, altoH = innerHeight - tab.getBoundingClientRect().top - sab - 40;
       S = Math.floor(Math.min(anchoH, Math.max(200, altoH)) / N); piezas = {};
       const rh = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * rh;
-      tab.style.minHeight = S * N + 'px'; return;
+      tab.style.minHeight = S * N + 'px'; if (PAY.cv) { PAY.cv.style.height = ''; medirPayaso(); } return;
     }
     const ancho = tab.clientWidth, top = tab.getBoundingClientRect().top + window.scrollY;
     const libre = window.innerHeight - top - sab - 34 - Math.min(150, window.innerHeight * .16);
     S = Math.floor(Math.min(ancho, Math.max(260, libre)) / N); piezas = {};
     const r = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * r;
     tab.style.minHeight = Math.max(S * N, libre) + 'px';
+    // payaso: que el sombrero quede abajo del tablero (el cuadro trae aire arriba, el sombrero empieza al 15 %)
+    if (PAY.cv) { const abajo = window.innerHeight - sab - (cv.getBoundingClientRect().bottom); PAY.cv.style.height = Math.round(Math.max(110, Math.min(innerWidth >= 700 ? 290 : 206, abajo / 0.86))) + 'px'; medirPayaso(); }
   }
   function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); colorBarra(null); if (pistaSB) pistaSB.pause(); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) { pintar(); pasoPayaso(performance.now()); } }
   // música de fondo de Rintin Blast: suave (volumen bajo por el mezclador, también en iPhone) y en bucle; ♪ la apaga
