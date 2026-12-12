@@ -1076,8 +1076,8 @@ html.gu{--gu-oro:#D9A441}
 html.gu #splash{background:#05060a;overflow:hidden;transition:opacity .45s ease}
 html.gu #splash.fuera{opacity:0}
 html.gu #splash{background:radial-gradient(70% 55% at 50% 42%,#3a2a10 0,#140f08 55%,#05060a 100%)}
-html.gu #splash img.gu-fondo{position:absolute;left:50%;top:7%;height:64%;width:auto;max-width:94%;object-fit:contain;transform:translateX(-50%);animation:guKen 10s ease-out forwards;filter:drop-shadow(0 0 28px rgba(246,200,110,.45))}
-@keyframes guKen{from{transform:translateX(-50%) scale(1.08)}to{transform:translateX(-50%) scale(1)}}
+html.gu #splash img.gu-fondo{position:absolute;left:0;right:0;margin:0 auto;justify-self:center;top:7%;height:64%;width:auto;max-width:94%;object-fit:contain;transform:none;animation:guKen 10s ease-out forwards;filter:drop-shadow(0 0 28px rgba(246,200,110,.45))}
+@keyframes guKen{from{transform:scale(1.08)}to{transform:scale(1)}}   /* centrada con margin auto (en iPad el translate la dejaba a la derecha) */
 .gu-velo{position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(5,6,10,.7) 100%)}
 html.gu #splash .sp-in{position:absolute;left:50%;top:auto;bottom:6%;transform:translateX(-50%);z-index:3}
 html.gu #splash img.sp-esc{height:min(16vw,64px);filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(255,214,140,.9)) drop-shadow(0 10px 22px rgba(0,0,0,.6))}
@@ -4628,7 +4628,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212012143';
+const APP_VERSION = '20261212012454';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
