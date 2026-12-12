@@ -874,6 +874,10 @@ body.sbj .sb.sb-h .sb-cab,body.sbj .sb.sb-h .sb-datos,body.sbj .sb.sb-h .sb-obj{
 .sb.sb-h .sb-lema{grid-column:1;grid-row:4;margin-bottom:0}
 .sb.sb-h .sb-tab{grid-column:2;grid-row:1/6;margin-top:0;align-items:center}
 .sb.sb-h .sb-princesa{left:14px;bottom:10px;height:min(210px,27vh)}
+/* payaso animado: el cuadro trae aire arriba (sombrero al 15 %), por eso es más alto que la imagen fija */
+.sb-princesa.sb-pay{animation:none;width:auto;aspect-ratio:270/430;height:min(206px,23vh);left:0;bottom:0}
+.sb.sb-h .sb-princesa.sb-pay{height:min(254px,32vh);left:6px;bottom:4px}
+@media (max-height:620px){.sb.sb-h .sb-princesa.sb-pay{height:min(182px,36vh)}}
 @media (max-height:620px){.sb.sb-h .sb-datos{grid-template-columns:.8fr 1fr 1.3fr;gap:5px}.sb.sb-h .sb-dato span{font-size:10.5px;padding:2px 3px}.sb.sb-h .sb-logo{height:44px}.sb.sb-h .sb-princesa{height:min(150px,30vh)}}
 @media (max-height:480px){.sb.sb-h .sb-princesa{display:none}}
 .sb-cv{border-radius:18px;border:4px solid #fff;box-shadow:0 8px 20px rgba(20,30,90,.35);touch-action:none;background:#22307A}
@@ -4624,7 +4628,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261211110736';
+const APP_VERSION = '20261212002044';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -4820,6 +4824,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     L.cad.forEach(([r, c]) => { if (G.g[r][c]) G.g[r][c].lock = true; });
     if (L.need) Object.keys(L.need).forEach(t => { G.prog[t] = 0; });
     G.g.forEach((f, r) => f.forEach(x => { if (x) x.y = -(N - r + 1); }));
+    payaso('inicio', { sig: 'espera' });   // entra caminando y señala el tablero
     anim = true; caer(true).then(() => { anim = false; quieto = performance.now(); if (G.ayuda) texto.push({ x: N / 2, y: N / 2 - .5, t: `+${G.ayuda} movimientos de ayuda`, v: 1.4 }); });
     pintarDatos();
   }
@@ -4893,7 +4898,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     await animar(170, p => { const q = suave(p); A.dx = (b[1] - a[1]) * q; A.dy = (b[0] - a[0]) * q; B.dx = (a[1] - b[1]) * q; B.dy = (a[0] - b[0]) * q; });
     A.dx = A.dy = B.dx = B.dy = 0; g[a[0]][a[1]] = B; g[b[0]][b[1]] = A;
     G.combo = 0;
-    if (A.p && B.p) { G.mov--; vibrar(); await combinarPoderes(A, B, a, b); return cerrarJugada(); }
+    if (A.p && B.p) { G.mov--; vibrar(); await combinarPoderes(A, B, a, b); G.combo = Math.max(G.combo, 3); return cerrarJugada(); }
     const esp1 = [A, B].find(x => x.p === 'bomba' || x.p === 'estrella');
     if (esp1) {   // bomba de color (rueda) o estrella mágica cambiada con una figura: truenan todas las de ese color
       G.mov--; vibrar(); const otro = esp1 === A ? B : A, pos = esp1 === A ? b : a;
@@ -5030,6 +5035,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   }
   function sacudir(x) { if (!x) return; try { navigator.vibrate && navigator.vibrate(25); } catch (e) {} animar(260, p => { x.dx = Math.sin(p * Math.PI * 4) * .08 * (1 - p); }).then(() => { x.dx = 0; }); }
   async function cerrarJugada() {
+    if (G.combo >= 3 && PAY.c !== 'aplaude' && G.mov > 0 && restante()) payaso('aplaude', { modo: 'vaiven', hasta: 2200 });
     G.g.forEach(f => f.forEach(x => { if (x) { x.k = 1; x.a = 1; } }));   // ninguna figura se queda chica
     anim = false; quieto = performance.now(); pintarDatos();
     if (!restante()) {   // objetivo cumplido: los movimientos que sobran dan puntos extra
@@ -5042,6 +5048,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   const estrellas = () => (restante() ? 0 : 1) + (G.pts >= G.L.s2 ? 1 : 0) + (G.pts >= G.L.s3 ? 1 : 0);
   function terminar(gano) {
     sfx(gano ? 'gana' : 'pierde');
+    payaso(gano ? 'aplaude' : 'cae', gano ? { modo: 'vaiven' } : {});
     const d = leer(), e = gano ? estrellas() : 0, nuevoRec = G.pts > (d.rec || 0);
     if (gano) { d.est[G.n] = Math.max(d.est[G.n] || 0, e); d.max = Math.max(d.max || 1, G.n + 1); if (d.fal) delete d.fal[G.n]; }
     else if (!G.extra) { d.fal = d.fal || {}; d.fal[G.n] = (d.fal[G.n] || 0) + 1; }
@@ -5053,7 +5060,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       : `<b>Te quedaste sin movimientos</b><p>${faltaTxt()}</p>${G.extra ? '' : '<button type="button" class="sb-bt sb-mas" data-a="mas">+5 movimientos y sigue jugando</button>'}<div class="sb-fin-bts"><button type="button" class="sb-bt2" data-a="mapa">Niveles</button><button type="button" class="sb-bt${G.extra ? '' : '2'}" data-a="otra">Intentar otra vez</button></div>${G.extra ? '<p class="sb-ayuda">La próxima vez tendrás 3 movimientos más.</p>' : ''}`);
     caja.addEventListener('click', ev => {
       const a = ev.target.dataset.a; if (!a) return; f.remove();
-      if (a === 'mas') { G.extra = true; G.fin = false; G.mov += 5; pintarDatos(); quieto = performance.now(); return; }   // una vez por intento
+      if (a === 'mas') { G.extra = true; G.fin = false; G.mov += 5; pintarDatos(); quieto = performance.now(); payasoEspera(); return; }   // una vez por intento
       if (a === 'mapa') return mapa(); nuevoNivel(a === 'sig' ? G.n + 1 : G.n);
     });
     f.append(caja); vista.querySelector('.sb-tab').append(f);
@@ -5286,9 +5293,65 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     f.append(caja); f.addEventListener('click', ev => { if (ev.target === f || ev.target.closest('.sb-cerrar')) f.remove(); });
     vista.append(f);
   }
+  /* ---------- Payaso animado (cuadros del video con fondo quitado, sin cortes) ----------
+     inicio: entra caminando y señala → espera (manos en la cintura, en vaivén) → si tardas, ve su reloj y regresa
+     gana / jugada grande: aplaude · pierde: se cae y se queda tirado. Entre escenas se funden en 0.3 s; dentro de cada
+     escena se mezclan los cuadros vecinos para que el movimiento sea fluido (60 cuadros por segundo con 15 del video). */
+  const PAY_CL = { inicio: ['sb_pay_inicio.webp', 31], espera: ['sb_pay_espera.webp', 29], reloj: ['sb_pay_reloj.webp', 31], cae: ['sb_pay_cae.webp', 38], aplaude: ['sb_pay_aplaude.webp', 37] };
+  const PW = 270, PH = 430, PCOL = 8, PFPS = 15;
+  const PAY = { img: {}, listo: false, c: null, f: 0, dir: 1, modo: 'loop', sig: null, prev: null, t0: 0, ult: 0, hasta: 0, relojT: 0, cv: null, g: null };
+  function cargarPayaso() {
+    if (PAY.carga) return PAY.carga;
+    PAY.carga = Promise.all(Object.entries(PAY_CL).map(([k, [src]]) => new Promise(res => { const im = new Image(); im.onload = () => { PAY.img[k] = im; res(); }; im.onerror = res; im.src = src; })))
+      .then(() => { PAY.listo = Object.keys(PAY.img).length === 5; });
+    return PAY.carga;
+  }
+  // cambia de escena: «sig» = qué sigue al terminar (si no, se queda en el último cuadro o en vaivén)
+  function payaso(c, { modo = 'una', sig = null, desde = 0, dir = 1, fundir = true, hasta = 0 } = {}) {
+    if (PAY.c && fundir) PAY.prev = { c: PAY.c, f: PAY.f, t0: performance.now() };
+    PAY.c = c; PAY.f = desde; PAY.dir = dir; PAY.modo = modo; PAY.sig = sig; PAY.hasta = hasta ? performance.now() + hasta : 0;
+  }
+  function payasoEspera() { payaso('espera', { modo: 'vaiven', fundir: true }); }
+  function cuadroPay(g, c, f, a) {
+    const im = PAY.img[c]; if (!im || a <= 0) return;
+    const n = PAY_CL[c][1], i = Math.max(0, Math.min(n - 1, f)), W = g.canvas.width, H = g.canvas.height;
+    const dib = (k, al) => { if (al <= 0.01) return; g.globalAlpha = al; g.drawImage(im, (k % PCOL) * PW, Math.floor(k / PCOL) * PH, PW, PH, 0, 0, W, H); };
+    const k0 = Math.floor(i), fr = i - k0;
+    dib(k0, a); if (fr > 0.02 && k0 + 1 < n) dib(k0 + 1, a * fr);   // mezcla con el cuadro siguiente: movimiento continuo
+    g.globalAlpha = 1;
+  }
+  function pasoPayaso(t) {
+    const cvp = PAY.cv; if (!cvp || !PAY.listo || !PAY.c) return;
+    const dt = Math.min(0.1, (t - (PAY.ult || t)) / 1000); PAY.ult = t;
+    const n = PAY_CL[PAY.c][1];
+    // ¿tarda mucho en jugar? mira su reloj (solo desde el final del vaivén, que empata con el primer cuadro del reloj)
+    if (PAY.c === 'espera' && G && !G.fin && !anim && t - quieto > 10000 && t - PAY.relojT > 12000 && PAY.dir > 0 && PAY.f >= n - 1.2) {
+      PAY.relojT = t; payaso('reloj', { modo: 'ida-vuelta', fundir: false });
+    }
+    PAY.f += PAY.dir * PFPS * dt;
+    if (PAY.modo === 'vaiven') { if (PAY.f >= n - 1) { PAY.f = n - 1; PAY.dir = -1; } else if (PAY.f <= 0) { PAY.f = 0; PAY.dir = 1; } }
+    else if (PAY.modo === 'ida-vuelta') {   // reloj: sube el brazo, lo ve y lo baja; termina donde empezó y sigue el vaivén
+      if (PAY.dir > 0 && PAY.f >= n - 1) { PAY.f = n - 1; PAY.dir = -1; }
+      else if (PAY.dir < 0 && PAY.f <= 0) { payaso('espera', { modo: 'vaiven', desde: PAY_CL.espera[1] - 1, dir: -1, fundir: false }); }
+    }
+    else if (PAY.f >= n - 1) {   // una sola vez
+      PAY.f = n - 1;
+      if (PAY.sig === 'espera') payaso('espera', { modo: 'vaiven', desde: 0, fundir: PAY.c !== 'inicio' });   // inicio termina justo donde empieza la espera
+      else if (PAY.sig === 'vaiven') { PAY.modo = 'vaiven'; PAY.dir = -1; }
+    }
+    if (PAY.hasta && t > PAY.hasta && !(G && G.fin)) { PAY.hasta = 0; payasoEspera(); }
+    const g = PAY.g; g.clearRect(0, 0, cvp.width, cvp.height);
+    let a = 1;
+    if (PAY.prev) { const m = Math.min(1, (t - PAY.prev.t0) / 300); if (m >= 1) PAY.prev = null; else { cuadroPay(g, PAY.prev.c, PAY.prev.f, 1 - m); a = m; } }
+    cuadroPay(g, PAY.c, PAY.f, a);
+  }
+  function medirPayaso() {
+    const c = PAY.cv; if (!c) return; const r = window.devicePixelRatio || 1, b = c.getBoundingClientRect();
+    const w = Math.round(b.width * r), h = Math.round(b.height * r); if (w && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; }
+  }
   function construir() {
     const v = el('div', 'pad sdk sb');
-    v.innerHTML = `<img class="sb-princesa" src="sb_pay_v.webp" alt="" aria-hidden="true"><div class="sb-cab"><button type="button" class="sdk-salir" aria-label="Salir de Rintin Blast"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    v.innerHTML = `<canvas class="sb-princesa sb-pay" aria-hidden="true"></canvas><div class="sb-cab"><button type="button" class="sdk-salir" aria-label="Salir de Rintin Blast"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
         <img class="sb-logo" src="rb_logo.webp" alt="Rintin Blast">
         <div class="sb-acc"><button type="button" data-x="son" class="sb-son" aria-label="Sonidos">🔊</button><button type="button" data-x="mus" class="sb-mus" aria-label="Música">♪</button><button type="button" data-x="mapa" aria-label="Niveles">☰</button><button type="button" data-x="reglas" aria-label="Reglas">?</button><button type="button" data-x="otra" aria-label="Reiniciar el nivel">↻</button></div></div>
       <div class="sb-datos">
@@ -5300,6 +5363,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
       <div class="sb-tab"><canvas class="sb-cv" aria-label="Tablero de Rintin Blast"></canvas></div>
       <p class="sb-lema">¡Combina, explota y disfruta!</p>`;
     cv = v.querySelector('.sb-cv'); cx = cv.getContext('2d');
+    PAY.cv = v.querySelector('.sb-pay'); PAY.g = PAY.cv.getContext('2d'); PAY.c = null; PAY.prev = null;
     v.querySelector('.sdk-salir').addEventListener('click', () => { vibrar(); cerrarSub('juegos'); });
     v.querySelector('.sb-mus').classList.toggle('off', !musOn); { const so = v.querySelector('.sb-son'); so.classList.toggle('off', !sonOn); so.textContent = sonOn ? '🔊' : '🔇'; }
     v.querySelector('.sb-acc').addEventListener('click', ev => { const x = ev.target.closest('button'); if (!x) return; vibrar(); if (x.dataset.x === 'son') { sonOn = !sonOn; try { localStorage.setItem('s80_sb_son', sonOn ? '1' : '0'); } catch (e) {} x.classList.toggle('off', !sonOn); x.textContent = sonOn ? '🔊' : '🔇'; if (sonOn) sfx('pop'); return; }
@@ -5334,7 +5398,7 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     const r = window.devicePixelRatio || 1; cv.style.width = cv.style.height = S * N + 'px'; cv.width = cv.height = S * N * r;
     tab.style.minHeight = Math.max(S * N, libre) + 'px';
   }
-  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); colorBarra(null); if (pistaSB) pistaSB.pause(); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) pintar(); }
+  function paso() { if (!vista || !vista.isConnected) { bucle = null; document.body.classList.remove('jugando', 'sbj', 'sbh'); colorBarra(null); if (pistaSB) pistaSB.pause(); return; } bucle = requestAnimationFrame(paso); if (!document.hidden) { pintar(); pasoPayaso(performance.now()); } }
   // música de fondo de Rintin Blast: suave (volumen bajo por el mezclador, también en iPhone) y en bucle; ♪ la apaga
   let pistaSB = null, ctxSB = null, musOn = true; try { musOn = localStorage.getItem('s80_sb_mus') !== '0'; } catch (e) {}
   function musica(on) {
@@ -5383,11 +5447,11 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     vista = construir(); abrirSub('juegos', base, vista);
     anim = false; sel = null; pista = null; chispas = []; texto = []; efectos = []; G = null;
     const d = leer();
-    cargarImgs().then(() => requestAnimationFrame(() => { medir(); nuevoNivel(Math.max(1, d.max || 1)); }));
+    cargarImgs().then(() => cargarPayaso()).then(() => requestAnimationFrame(() => { medir(); medirPayaso(); nuevoNivel(Math.max(1, d.max || 1)); }));
     if (!bucle) bucle = requestAnimationFrame(paso);
     try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
   }
-  addEventListener('resize', () => { if (vista && vista.isConnected && G) { medir(); setTimeout(() => { if (vista && vista.isConnected) medir(); }, 350); } });
+  addEventListener('resize', () => { if (vista && vista.isConnected && G) { medir(); medirPayaso(); setTimeout(() => { if (vista && vista.isConnected) medir(); }, 350); } });
   window.__abrirSB = abrirSB;
 })();
 /* ================= Estiba: juego de bloques que caen (original de la Sección 80) ================= */
