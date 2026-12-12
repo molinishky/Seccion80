@@ -875,7 +875,7 @@ body.sbj .sb.sb-h .sb-cab,body.sbj .sb.sb-h .sb-datos,body.sbj .sb.sb-h .sb-obj{
 .sb.sb-h .sb-tab{grid-column:2;grid-row:1/6;margin-top:0;align-items:center}
 .sb.sb-h .sb-princesa{left:14px;bottom:10px;height:min(210px,27vh)}
 /* payaso animado: el cuadro trae aire arriba (sombrero al 15 %), por eso es más alto que la imagen fija */
-.sb-princesa.sb-pay{animation:none;width:auto;aspect-ratio:270/430;height:min(206px,23vh);left:0;bottom:0}
+.sb-princesa.sb-pay{animation:none;width:auto;aspect-ratio:250/398;height:min(206px,23vh);left:0;bottom:0}
 .sb.sb-h .sb-princesa.sb-pay{height:min(254px,32vh);left:6px;bottom:4px}
 @media (max-height:620px){.sb.sb-h .sb-princesa.sb-pay{height:min(182px,36vh)}}
 @media (max-height:620px){.sb.sb-h .sb-datos{grid-template-columns:.8fr 1fr 1.3fr;gap:5px}.sb.sb-h .sb-dato span{font-size:10.5px;padding:2px 3px}.sb.sb-h .sb-logo{height:44px}.sb.sb-h .sb-princesa{height:min(150px,30vh)}}
@@ -4628,7 +4628,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212011141';
+const APP_VERSION = '20261212012143';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -5297,10 +5297,10 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
      inicio: entra caminando y señala → espera (manos en la cintura, en vaivén) → si tardas, ve su reloj y regresa
      gana / jugada grande: aplaude · pierde: se cae y se queda tirado. Entre escenas se funden en 0.3 s; dentro de cada
      escena se mezclan los cuadros vecinos para que el movimiento sea fluido (60 cuadros por segundo con 15 del video). */
-  const PAY_CL = { inicio: ['sb_pay_inicio.webp', 31], espera: ['sb_pay_espera.webp', 29], reloj: ['sb_pay_reloj.webp', 31], cae: ['sb_pay_cae.webp', 38], aplaude: ['sb_pay_aplaude.webp', 37] };
-  const PW = 270, PH = 430, PCOL = 8, PFPS = 15;
+  const PAY_CL = { inicio: ['sb_pay_inicio.webp', 43, 20.8], espera: ['sb_pay_espera.webp', 7, 6], reloj: ['sb_pay_reloj.webp', 38, 18.7], cae: ['sb_pay_cae.webp', 37, 14.6], aplaude: ['sb_pay_aplaude.webp', 52, 21.4] };   // [hoja, cuadros, cuadros por segundo]
+  const PW = 250, PH = 398, PCOL = 8;
   // bucles sin brinco: cuadros del video que casi empatan (se buscaron comparando cada par); el final se funde con el inicio
-  const PAY_BUCLE = { espera: [7, 23, 5], aplaude: [8, 33, 5] };
+  const PAY_BUCLE = { espera: [0, 6, 2.5], aplaude: [8, 47, 4] };   // espera: solo los cuadros quietos (la cabeza no brinca), lento y con respiración
   const PAY = { img: {}, listo: false, c: null, f: 0, dir: 1, modo: 'loop', sig: null, prev: null, t0: 0, ult: 0, hasta: 0, relojT: 0, cv: null, g: null };
   function cargarPayaso() {
     if (PAY.carga) return PAY.carga;
@@ -5317,9 +5317,11 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
   function cuadroPay(g, c, f, a) {
     const im = PAY.img[c]; if (!im || a <= 0) return;
     const n = PAY_CL[c][1], i = Math.max(0, Math.min(n - 1, f)), W = g.canvas.width, H = g.canvas.height;
-    const dib = (k, al) => { if (al <= 0.01) return; g.globalAlpha = al; g.drawImage(im, (k % PCOL) * PW, Math.floor(k / PCOL) * PH, PW, PH, 0, 0, W, H); };
+    const r = c === 'espera' ? Math.sin(performance.now() / 1000 * Math.PI * 2 / 3.2) : 0, sy = 1 + 0.006 * r;   // respiración suave
+    const dib = (k, al) => { if (al <= 0.01) return; g.globalAlpha = al; g.drawImage(im, (k % PCOL) * PW, Math.floor(k / PCOL) * PH, PW, PH, 0, H * (1 - sy), W, H * sy); };
+    if (c !== 'espera') { dib(Math.round(i), a); return void (g.globalAlpha = 1); }   // cuadros del video tal cual (mezclarlos dejaba la cabeza doble)
     const k0 = Math.floor(i), fr = i - k0;
-    dib(k0, a); if (fr > 0.02 && k0 + 1 < n) dib(k0 + 1, a * fr);   // mezcla con el cuadro siguiente: movimiento continuo
+    dib(k0, a); if (fr > 0.02 && k0 + 1 < n) dib(k0 + 1, a * fr);   // espera: cuadros casi iguales, se mezclan para que fluya lento
     g.globalAlpha = 1;
   }
   function pasoPayaso(t) {
@@ -5330,19 +5332,19 @@ function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.sty
     if (PAY.c === 'espera' && !PAY.aReloj && G && !G.fin && !anim && t - quieto > 10000 && t - PAY.relojT > 12000) {
       PAY.aReloj = true;   // sigue la toma hacia adelante hasta el cuadro que empata con el primero del reloj
     }
-    PAY.f += PAY.dir * PFPS * dt;
+    PAY.f += PAY.dir * PAY_CL[PAY.c][2] * dt;
     if (PAY.modo === 'vaiven' && PAY_BUCLE[PAY.c] && !PAY.aReloj) {   // bucle hacia adelante con la costura fundida
       const [a0, a1] = PAY_BUCLE[PAY.c]; PAY.dir = 1; if (PAY.f >= a1) PAY.f -= a1 - a0;
     }
-    else if (PAY.modo === 'vaiven' && PAY.aReloj) { PAY.dir = 1; if (PAY.f >= n - 1) { PAY.aReloj = false; PAY.relojT = t; payaso('reloj', { modo: 'ida-vuelta', fundir: false }); } }
+    else if (PAY.modo === 'vaiven' && PAY.aReloj) { PAY.aReloj = false; PAY.relojT = t; payaso('reloj', { modo: 'ida-vuelta', fundir: true }); }
     else if (PAY.modo === 'vaiven') { if (PAY.f >= n - 1) { PAY.f = n - 1; PAY.dir = -1; } else if (PAY.f <= 0) { PAY.f = 0; PAY.dir = 1; } }
     else if (PAY.modo === 'ida-vuelta') {   // reloj: sube el brazo, lo ve y lo baja; termina donde empezó y sigue el vaivén
       if (PAY.dir > 0 && PAY.f >= n - 1) { PAY.f = n - 1; PAY.dir = -1; }
-      else if (PAY.dir < 0 && PAY.f <= 0) { PAY.relojT = t; payaso('espera', { modo: 'vaiven', desde: PAY_BUCLE.espera[0] + 3, fundir: true }); }
+      else if (PAY.dir < 0 && PAY.f <= 0) { PAY.relojT = t; payaso('espera', { modo: 'vaiven', desde: 0, fundir: true }); }
     }
     else if (PAY.f >= n - 1) {   // una sola vez
       PAY.f = n - 1;
-      if (PAY.sig === 'espera') payaso('espera', { modo: 'vaiven', desde: 0, fundir: PAY.c !== 'inicio' });   // inicio termina justo donde empieza la espera
+      if (PAY.sig === 'espera') payaso('espera', { modo: 'vaiven', desde: 0, fundir: true });
       else if (PAY.sig === 'vaiven') { PAY.modo = 'vaiven'; PAY.dir = -1; }
     }
     if (PAY.hasta && t > PAY.hasta && !(G && G.fin)) { PAY.hasta = 0; payasoEspera(); }
