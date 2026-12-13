@@ -3707,6 +3707,7 @@ async function ortoVocApp() {   // palabras del tabulador y de los escalafones, 
   // palabras comunes de las respuestas del propio chat (FAQ, conceptos del recibo, Art. 92) y verbos frecuentes, para no «corregirlas»
   try { FAQ.forEach(x => { (x.c || []).forEach(add); add(x.r || ''); }); } catch (e) {}
   try { Object.values(CONC).forEach(x => { add(x.n); add(x.q); }); ART92.forEach(x => { add(x.t); add(x.r); }); } catch (e) {}
+  add('enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre lunes martes miercoles jueves viernes sabado domingo');
   add('revisa revisame revisas revisen revise checa checame verifica explica explicame dame quiero puedo puede pagaron pagado pagada descontaron descuentan quitaron toca tocan tocaria cuando cuanto cuantos donde porque estuvo estan esta bien pague pagas mande manda tengo tenemos llevo sacado sacar saque saco sacaste sacamos federal general sacaron pedi pedido pediste presto prestaron prestan prestar retirar retiro devolver depositaron depositado entregaron cobrar cobre semana semanas pasada anterior siguiente ultima ultimo aguinaldo nomina recibo desglose incapacite incapacito incapacitado falte faltas falta retardo retardos llegue tarde');
   try { await cargarTab(); TAB.deptos.forEach(d => { add(d.nombre); add(nomDep(d)); d.cats.forEach(c => { add(c.nombre); add(nombreLargo(c.nombre)); }); });
     Object.values(TAB.esc || {}).forEach(L => L.forEach(d => { add(d.nombre); d.puestos.forEach(p => add(p.nombre)); })); } catch (e) {}
@@ -3747,7 +3748,7 @@ async function enviarChat(raw, op) {
   const q0 = q;
   { // continuidad: si la pregunta no dice de qué tema es («y lo pagaron bien?», «y cuánto es?»), se toma el tema de la plática
     const tq = temaDe(q);
-    if (CTX_TEMA && ((!tq && esSeguimiento(q)) || (/^(y si|y cuando|y en caso|y que pasa si|y que tal si)\b/.test(q.trim()) && (!tq || tq.palabras !== CTX_TEMA.palabras)))) { q = q + ' ' + CTX_TEMA.palabras; textAug = text + ' ' + CTX_TEMA.palabras; }
+    if (CTX_TEMA && ((!tq && esSeguimiento(q)) || (/^(y si|y cuando|y en caso|y que pasa si|y que tal si)\b/.test(q.replace(/[¿¡]/g, '').trim()) && (!tq || tq.palabras !== CTX_TEMA.palabras)))) { q = q + ' ' + CTX_TEMA.palabras; textAug = text + ' ' + CTX_TEMA.palabras; }
     const t2 = temaDe(q); if (t2) CTX_TEMA = t2;
   }
   if (!(op && op.parte) && session && session.data) {   // dos preguntas en un mismo mensaje: se contesta cada una
@@ -4017,6 +4018,7 @@ function fondoSemana(D) {
 let CTX_W = null, CTX_TIPO = null;
 function ponerSemana(w, tipo) { CTX_W = w; CTX_TIPO = tipo; }
 async function seguirSemana(q) {
+  q = String(q).replace(/[¿¡]/g, ' ').trim();
   if (CTX_W == null || !session || !session.data) return false;
   const corto = q.trim().split(/\s+/).length <= 7, sigue = /^(y|e|ahora|entonces|pero|oye|ok|va|ya|tambien)\b/.test(q.trim()) || (corto && !/^(revis|chec|verific|dame|quiero|ver|explic)/.test(q.trim()));
   if (!sigue || /semana\s*\d|\d{1,2}\s+de\s+[a-z]+|ultima|ultimo|reciente|esta semana|todas|cuanto tengo|cuanto llevo|saldo|me toca|prest|retir|aguinaldo|vacacion/.test(q)) return false;
@@ -4056,6 +4058,7 @@ const TEMAS = [
 function temaDe(q) { const t = TEMAS.find(([re]) => re.test(q)); if (t) return { palabras: t[1] };
   const k = CONC_PAL.find(([p]) => p.length > 4 && !p.startsWith('\\') && q.includes(p)); return k ? { palabras: k[0] } : null; }
 function esSeguimiento(q) {
+  q = String(q).replace(/[¿¡]/g, ' ').trim();
   const w = q.trim().split(/\s+/).length;
   if (/^(me|ya me) (pagaron|depositaron) (bien|mal|completo)\W*$/.test(q.trim())) return false;   // pregunta completa: es de su nómina
   if (/(gana|ganan|salario|puesto|escalafon|tabulador|departamento|articulo|ley|hola|gracias|saldo|destajo)/.test(q)) return false;   // ya trae su propio tema
@@ -4449,7 +4452,7 @@ function revisarRecibo(D, w) {
     it('154', { imp, det: `${fd(dd * 2)} ${dd * 2 === 1 ? 'día' : 'días'} de incapacidad × 50 % = ${fd(dd)} ${dd === 1 ? 'día' : 'días'} × ${$$(imp / (dd || 1))} = ${$$(imp)}.`, ok: conTab && ok ? true : null }); }
   ['203', '204'].forEach(c => { if (!R.some(r => r.c === c)) return; const rs = R.filter(r => r.c === c), dd = sd(c, R), imp = sum(c, R);
     const fe0 = (rs[0] || {}).fe, m0 = String(fe0 || '').match(/^(\d\d)\/(\d\d)\/(\d{4})$/); let mesP = '';
-    if (m0) { const lun = new Date(+m0[3], +m0[2] - 1, +m0[1] - 6); const mp = new Date(lun.getFullYear(), lun.getMonth() - 1, 1); mesP = ` Corresponde al mes de ${MESES_L[mp.getMonth()]}.`; }
+    if (m0) { const ref = new Date(+m0[3], +m0[2] - 1, +m0[1] - 6 - 14); const mp = new Date(ref.getFullYear(), ref.getMonth(), 1); mesP = ` Corresponde al mes de ${MESES_L[mp.getMonth()]}.`; }
     const nivel = { 0.5: '1 día (primer mes)', 1.5: '3 días (segundo mes seguido)', 2.5: '5 días (tercer mes seguido)', 3: '6 días (cuarto mes seguido o más)' }[dd];
     it(c, { imp, det: `${fd(dd)} ${dd === 1 ? 'día' : 'días'} × ${$$(imp / (dd || 1))} (salario de tu plaza)${nivel ? `: es la mitad de tu premio de ${nivel}; la otra mitad viene en el ${c === '203' ? '204' : '203'}` : ''}.${mesP}${c === '204' && Math.abs(imp - sum('203', R)) < 0.02 ? ' Es igual al 203, como debe ser.' : ''}`, ok: c === '204' && R.some(r => r.c === '203') ? Math.abs(imp - sum('203', R)) < 0.02 : null, premio: true }); });
   // --- vacaciones (nóminas especiales) ---
@@ -4531,7 +4534,7 @@ const ART92_TEMAS = [
 async function chatPremio(q) {
   if (!/(premio|presencia|puntualidad|asistencia perfecta|articulo 92|art\.? 92|art 92)/.test(q)) return false;
   if (/(articulo|art\.?|clausula)\s*\d+/.test(q) && !/\b92\b/.test(q)) return false;
-  const pago = /(no me (pagaron|llego|salio|vino|cayo|dieron|han pagado)|cuando (pagan|me pagan|llega|sale|cae|dan|me lo pagan|lo pagan|se paga)|por ?que no|no viene|no aparece|no esta|que dia|dia 15|dias 15|el 15|quince|fecha de pago|en que semana|cada cuando|mes vencido)/.test(q);
+  const pago = /(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/.test(q) || /(me (pagaron|pagan|dieron|llego|depositaron)|no me (pagaron|llego|salio|vino|cayo|dieron|han pagado)|cuando (pagan|me pagan|llega|sale|cae|dan|me lo pagan|lo pagan|se paga)|por ?que no|no viene|no aparece|no esta|que dia|dia 15|dias 15|el 15|quince|fecha de pago|en que semana|cada cuando|mes vencido)/.test(q);
   const dice15 = /(dia 15|dias 15|el 15|quince)/.test(q);
   const todo = /(que dice|explica|explicame|articulo|reglamento|clausula|como funciona|en que consiste|reglas)/.test(q);
   const temas = [...new Set(ART92_TEMAS.filter(([re]) => re.test(q)).flatMap(([, ps]) => ps))];
@@ -4543,7 +4546,7 @@ async function chatPremio(q) {
     bx.append(el('div', 'ley-nota', 'Si tienes un caso en particular, acércate a la Secretaría de Relaciones.'));
     bot(bx); chips(['¿Cuándo pagan el premio de presencia?', 'Si tengo una falta justificada, ¿pierdo el premio?', '¿Qué dice el artículo 92?'].slice(0, 3)); return true;
   }
-  if (!pago && !/(falta|me toca|cuanto)/.test(q)) return false;
+  if (!pago && !/(falta|me toca|cuanto|pagaron|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/.test(q)) return false;
   const fL = d => `${d.getDate()} de ${MESES_L[d.getMonth()]}`, DSL = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   // último mes ya terminado y la nómina en la que entra su premio
@@ -4551,23 +4554,48 @@ async function chatPremio(q) {
     const ini = new Date(dom); ini.setDate(dom.getDate() + 1); const finS = new Date(dom); finS.setDate(dom.getDate() + 7); const pago = new Date(finS); pago.setDate(finS.getDate() + 4);
     return { mes: MESES_L[m], fin, dom, ini, finS, pago, trae: fin.getDay() !== 0 }; };
   let k = calc(hoy.getFullYear(), hoy.getMonth() - 1);
+  // ¿de qué mes pregunta? Si nombra uno, ese; si no, el último mes ya terminado
+  const mm = q.match(/(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/);
+  if (mm) { const mi = MESES_L.indexOf(mm[1]); let y = hoy.getFullYear(); if (mi >= hoy.getMonth()) y--; k = calc(y, mi); }
+  const yM = k.fin.getFullYear(), mI = k.fin.getMonth(), pref = `${yM}-${String(mI + 1).padStart(2, '0')}-`;
   const t = escribiendo();
-  // último premio que trae en sus recibos
-  let ult = null; const sem = semanas(session.data).filter(x => !esEsp(x));
-  try { await salariosCat(); for (const w of sem.slice(0, 10)) { const D = await cargarDesglose(w); const R = revisarRecibo(D, w); const x = R.items.find(i => i.c === '203'); if (x) { ult = { w, x, y: R.items.find(i => i.c === '204') }; break; } } } catch (e) {}
+  // premios pagados en sus recibos y a qué mes corresponden
+  let ult = null, delMes = null; const sem = semanas(session.data).filter(x => !esEsp(x));
+  const cerca = sem.filter(w => { const r = rangoSem(w); return !r || (r.fin > k.fin && r.ini - k.fin < 50 * 864e5); });
+  try { await salariosCat(); for (const w of [...new Set([...sem.slice(0, 2), ...cerca])]) { const D = await cargarDesglose(w); const R = revisarRecibo(D, w); const x = R.items.find(i => i.c === '203');
+      if (x) { const y = R.items.find(i => i.c === '204'); if (!ult) ult = { w, x, y }; if (!delMes && new RegExp(`mes de ${k.mes}`).test(x.det)) delMes = { w, x, y }; } } } catch (e) {}
   t.remove();
-  const bx = el('div', 'msg-acc'); const cab = el('div'); cab.append(el('b', null, 'Premio de presencia física y puntualidad')); bx.append(cab);
-  if (dice15) bx.append(el('div', null, 'El Contrato Ley no dice que el premio se pague el día 15. El Art. 92 solo dice que se gana por cada mes calendario sin faltas ni retardos; no pone fecha de pago. En el Ingenio se paga así:'));
-  bx.append(el('div', null, 'Se paga por mes vencido: la empresa lo captura hasta que ya se rayaron todos los días de ese mes. Si la semana que se paga todavía trae algún día del mes anterior, el premio entra hasta la nómina de la semana siguiente; por eso llega 2 o 3 semanas después de que termina el mes.'));
-  const p = el('div'); p.style.marginTop = '8px';
-  const trae = k.trae ? `La semana del ${fL(new Date(k.dom.getFullYear(), k.dom.getMonth(), k.dom.getDate() - 6))} al ${fL(k.dom)} todavía trae ${k.fin.getDate() === new Date(k.dom.getFullYear(), k.dom.getMonth(), k.dom.getDate() - 6).getDate() ? 'el' : 'días del'} ${fL(k.fin)}, así que el` : 'El';
-  if (hoy < k.pago) p.append(`El premio de ${k.mes} todavía no se paga. ${trae} premio de ${k.mes} se captura en la nómina de la semana del ${fL(k.ini)} al ${fL(k.finS)}, que se paga el ${DSL[k.pago.getDay()]} ${fL(k.pago)}.`);
-  else p.append(`El premio de ${k.mes} entra en la nómina de la semana del ${fL(k.ini)} al ${fL(k.finS)}, pagada el ${DSL[k.pago.getDay()]} ${fL(k.pago)}. Si no te llegó, puede ser porque tuviste alguna falta o retardo en ${k.mes} (aunque sea justificada; las de riesgo de trabajo no cuentan). Si no tuviste ninguna, acércate a la Secretaría de Relaciones.`);
-  bx.append(p);
-  if (ult) { const e = el('div'); e.style.marginTop = '8px'; e.append(el('b', null, `Tu último premio: ${etqF(ult.w)}`));
-    e.append(el('div', 'ley-nota', `203 Presencia física ${money(ult.x.imp)}${ult.y ? ` + 204 Puntualidad ${money(ult.y.imp)}` : ''}. ${ult.x.det}`)); bx.append(e); }
-  bx.append(el('div', 'ley-nota', 'Cuánto es: por cada mes sin faltas ni retardos, 1 día de salario de tu plaza el primer mes, 3 el segundo, 5 el tercero y 6 desde el cuarto mes seguido. En el recibo esos días se dividen a la mitad entre el 203 y el 204 (por ejemplo, 6 días = 3 en presencia + 3 en puntualidad). Fundamento: Art. 92 del Contrato Ley.'));
-  bot(bx); chips(['Revisa mi nómina', ...baseChips()].slice(0, 4)); return true;
+  // días del mes que no trabajó (de sus nóminas)
+  const d = session.data, dias = d.dias || {}, cub = (d.diasCub || []).some(([a, b]) => a <= pref + '31' && b >= pref + '01');
+  const delM = Object.keys(dias).filter(f => f.startsWith(pref)).sort();
+  const grupo = c => { const L = delM.filter(f => dias[f] === c).map(f => +f.slice(8)); if (!L.length) return ''; const g = []; let i0 = L[0], p = L[0];
+    for (const x of L.slice(1).concat([null])) { if (x === p + 1) { p = x; continue; } g.push(i0 === p ? `${i0}` : p === i0 + 1 ? `${i0} y ${p}` : `del ${i0} al ${p}`); if (x != null) { i0 = x; p = x; } }
+    return (g.length > 1 ? g.slice(0, -1).join(', ') + ' y ' + g[g.length - 1] : g[0]) + ` de ${k.mes}`; };
+  const F = grupo('F'), I = grupo('I'), Pm = grupo('P'), Nn = grupo('N');
+  const bx = el('div', 'msg-acc'), P = (x, nota) => { const e = el('div', nota ? 'ley-nota' : null); e.style.marginTop = '8px'; e.append(x); bx.append(e); };
+  if (dice15) P('El Contrato Ley no dice que el premio se pague el día 15. El Art. 92 solo dice que se gana por cada mes calendario sin faltas ni retardos; no pone fecha de pago.');
+  const cuando = `se captura en la nómina de la semana del ${fL(k.ini)} al ${fL(k.finS)}, que se paga el ${DSL[k.pago.getDay()]} ${fL(k.pago)}`;
+  if (delMes) {
+    P(`Sí se te pagó el premio de ${k.mes}: vino en tu nómina de la ${etqF(delMes.w)}, ${money(delMes.x.imp)} de presencia${delMes.y ? ` y ${money(delMes.y.imp)} de puntualidad` : ''}.`);
+  } else if (F || I || Pm) {
+    const L = [];
+    if (F) L.push(`tuviste falta el ${F}`);
+    if (I) L.push(`estuviste incapacitado ${I.startsWith('del') ? '' : 'el '}${I}`);
+    if (Pm) L.push(`tuviste permiso el ${Pm}`);
+    P(`Revisé tus días de ${k.mes} y ${L.join('; ')}. Por eso no te toca el premio de ${k.mes}: el Art. 92 del Contrato Ley pide el mes completo sin ninguna falta, aunque sea justificada, ni retardos.`);
+    if (I) P('Si tu incapacidad fue por riesgo de trabajo, esos días no cuentan como falta y sí se te debe pagar el premio; si fue por enfermedad general, ese mes no se paga.', true);
+    P('El premio se reinicia: el siguiente mes completo sin faltas ni retardos vuelve a ser de 1 día y va subiendo hasta 6.', true);
+  } else if (!cub) {
+    P(`Todavía no tengo tus días de ${k.mes} para revisar si tuviste faltas. El premio de ${k.mes} ${cuando}.`);
+  } else if (hoy < k.pago) {
+    P(`Revisé tus días de ${k.mes} y no tienes faltas. Tu premio de ${k.mes} todavía no se paga porque es por mes vencido: ${cuando}.`);
+  } else {
+    P(`Revisé tus días de ${k.mes} y no encontré faltas en tus nóminas, pero no veo pagado el premio de ese mes (debía venir en la nómina de la semana del ${fL(k.ini)} al ${fL(k.finS)}). Puede ser por un retardo, que no aparece en la nómina. Con gusto te comunico con la Secretaría de Relaciones para que lo revisen.`);
+  }
+  if (Nn) P(`No apareces en la nómina el ${Nn}; si esos días tuviste incapacidad o permiso, también cuentan para el premio.`, true);
+  if (ult && (!delMes || ult.w !== delMes.w)) P(`Tu último premio pagado: ${money(ult.x.imp)} de presencia${ult.y ? ` + ${money(ult.y.imp)} de puntualidad` : ''} en la nómina de la ${etqF(ult.w)}. ${(ult.x.det.match(/Corresponde al mes de [a-z]+\./) || [''])[0]}`, true);
+  P('Fundamento: Art. 92 del Contrato Ley.', true);
+  bot(bx); chips(['¿Qué dice el artículo 92?', 'Hablar con el Secretario', 'Revisa mi nómina']); return true;
 }
 async function chatNominaRevisa(q, wF) {
   if (!session || !session.data) return false;
@@ -5404,7 +5432,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213023154';
+const APP_VERSION = '20261213110356';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
