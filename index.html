@@ -3696,8 +3696,9 @@ async function enviarChat(raw) {
   if (chatStage === 'loan' || chatStage === 'loanConfirm') return pasoPrestamo(text, q);
   if (PEND_SEM && session && session.data) {   // respuesta a «¿de qué semana?»
     const tipo = PEND_SEM; PEND_SEM = null; const todas = semanas(session.data), sem = todas.filter(x => !esEsp(x));
-    const esp = tipo === 'desglose' ? todas.find(x => esEsp(x) && sinAc(etqSem(x)).split(/\s+/).some(p => p.length > 4 && q.includes(p))) : null;
-    const w = esp || semanaDeTexto(q, sem), todo = tipo !== 'desglose' && /(todas|todo)/.test(q);
+    const esp = tipo !== 'fondo' ? todas.find(x => esEsp(x) && sinAc(etqSem(x)).split(/[^a-z0-9]+/).some(p => p.length > 4 && !/^(nomina|semana|pago)$/.test(p) && q.includes(p))) : null;
+    let w = esp || semanaDeTexto(q, sem); const todo = tipo !== 'desglose' && /(todas|todo)/.test(q);
+    if (w === undefined && /^(la |mi |de la |la de la )?(semana|nomina|normal|raya|semanal)\W*$/.test(q.trim())) w = sem[0];
     if (w === null) { bot(`No tengo tu recibo de esa fecha. Tus recibos van ${rangoTxt(sem)}.`); PEND_SEM = tipo; return; }
     if (w != null || todo) {
       if (tipo === 'nomina') { if (todo) { await chatNominaTodas(q, true); return; } await chatNominaRevisa('revisa mi nomina', w); return; }
@@ -4328,7 +4329,8 @@ async function chatPremio(q) {
 async function chatNominaRevisa(q, wF) {
   if (!session || !session.data) return false;
   const quiere = /(bien pagad|esta bien|estan bien|correct|revis|checa|chec|verific|cuadr|me pagaron bien|me pagaron mal|explica|explicame|desglosa|detalla|de donde sale|como sale|como se calcul|por que me (pagaron|pagan|descontaron|descuentan|quitaron|quitan))/.test(q);
-  const deNom = /(nomina|recibo|desglose|raya|pago de la semana|mi pago|mis pagos|semana|vacaciones|prima vacacional|prestacion|concepto)/.test(q);
+  const deNom = /(nomina|recibo|desglose|raya|pago de|mi pago|mis pagos|semana|vacaciones|prima vacacional|prestacion|concepto|aguinaldo|gratificacion|bono)/.test(q);
+  const solo = !deNom && /(me (pagaron|depositaron|cayo|llego) (bien|mal|completo|correcto|lo correcto|lo justo|lo que me toca)|esta bien (mi|lo que me) (pago|pagaron|depositaron)|me pagaron bien|me pagaron mal|me pagaron completo|esta bien lo que me pagaron)/.test(q);
   const pregConc = /(que es|que son|que significa|que quiere decir|para que es|a que se refiere|por que me (pagan|pagaron|descuentan|descontaron|quitan|quitaron)|como se calcula|explica)/.test(q);
   let code = (q.match(/\b(1\d\d|2\d\d|3\d\d|4\d\d|5\d\d|6\d\d)\b/) || [])[1];
   if (code && !CONC[code]) code = null;
@@ -4336,11 +4338,19 @@ async function chatNominaRevisa(q, wF) {
   const soloNomina = code && /(concepto|recibo|nomina|desglose|me (pagan|pagaron|descuentan|descontaron|quitan|quitaron))/.test(q) || (code && /^(1\d\d|2\d\d|3\d\d|5\d\d|6\d\d)$/.test(String((q.match(/\b\d{3}\b/) || [])[0])));
   const exclusivos = ['102', '107', '108', '117', '127', '200', '201', '203', '204', '324', '524', '526', '544', '566', '592', '611', '622', '511'];
   if (code && pregConc && (soloNomina || exclusivos.includes(code) || /(septimo|sexto dia|festivo laborado|domingo laborado|sabado laborado)/.test(q))) { await chatConcepto(code, q); return true; }
-  if (!(quiere && deNom)) return false;
+  if (!(quiere && deNom) && !solo) return false;
   // ¿qué recibo?
   const d = session.data, todas = semanas(d), sem = todas.filter(x => !esEsp(x));
   if (!todas.length) { bot('Aún no hay recibos de nómina tuyos para revisar.'); return true; }
-  let w = wF != null ? wF : /(vacacion|prima vacacional|prestacion)/.test(q) ? todas.find(esEsp) : null;
+  const espDe = t => todas.find(x => esEsp(x) && sinAc(etqSem(x)).split(/[^a-z0-9]+/).some(p => p.length > 4 && !/^(nomina|semana|pago)$/.test(p) && t.includes(p)));
+  if (solo && wF == null && sem.length) {   // «¿me pagaron bien?»: la nómina más reciente; si esa semana también se pagó una prestación, se pregunta cuál
+    const ult = sem[0], esps = todas.filter(x => esEsp(x) && (ESP()[x] || {}).semana === semN(ult) && !/-extra\d*$/.test(String(x)) || esEsp(x) && (ESP()[x] || {}).semana === semN(ult));
+    if (esps.length) { const nom = [...new Set(esps.map(x => String(x).replace(/-extra\d*$/, '')))].map(b => todas.find(x => x === b) || esps.find(x => String(x).startsWith(b)));
+      bot(`Esa semana te pagaron tu nómina de la ${etqF(ult)}${pagoSem(ult) ? ' (' + pagoSem(ult) + ')' : ''} y también ${nom.map(x => etqSem(x)).join(' y ')}. ¿Cuál quieres que revise?`);
+      chips([periodo(ult) ? `Revisa mi nómina ${periodo(ult)}` : 'Revisa mi nómina', ...nom.map(x => `Revisa mi pago de ${etqSem(x)}`)]); PEND_SEM = 'nomina'; return true; }
+    wF = ult;
+  }
+  let w = wF != null ? wF : /(vacacion|prima vacacional|prestacion)/.test(q) ? todas.find(esEsp) : espDe(q) || null;
   if (w == null && sem.length) { const x = semanaDeTexto(q, sem);
     if (x === null || (x === undefined && /semana\s*\d/.test(q))) { bot(`No tengo tu recibo de esa ${/semana\s*\d/.test(q) ? 'semana' : 'fecha'}. Tus recibos van ${rangoTxt(sem)}.`); return true; }
     if (x === undefined) { preguntarSemana('nomina', sem); return true; }
@@ -5144,7 +5154,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212205257';
+const APP_VERSION = '20261212210240';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
