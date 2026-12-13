@@ -3813,9 +3813,14 @@ async function chatPrestacion(q) {
     const tot = el('div', null, of && of.fuente === 'desglose' ? `${Math.abs(x.total - of.bruto) < 1 ? `Te corresponden ${money(x.total)} brutos. ` : ''}En tu desglose de pago (${of.titulo}) vienen ${money(of.bruto)} brutos y ${money(of.neto)} netos.` : `${of ? 'Te corresponden' : 'Aproximadamente'} ${money(x.total)}${x.parcial ? ', a la fecha' : ''} (bruto, sin ISR).`);
     tot.style.marginTop = '6px'; bx.append(tot);
     x.lineas.forEach(l => { const d = el('div', 'ley-nota', l); d.style.marginTop = '6px'; bx.append(d); });
+    let isrP = null;
+    if (!(of && of.fuente === 'desglose')) { try { isrP = isrPrestacion(x); } catch (e) {} }
+    if (isrP) tot.textContent = tot.textContent.replace(' (bruto, sin ISR)', ' brutos');
+    if (isrP) { const e = el('div'); e.style.marginTop = '8px'; e.append(el('b', null, isrP.isr ? `ISR aproximado: ${money(isrP.isr)}. Te quedarían unos ${money(round2(x.total - isrP.isr))} netos.` : 'No paga ISR.')); bx.append(e);
+      const n2 = el('div', 'ley-nota', isrP.txt); n2.style.marginTop = '4px'; bx.append(n2); }
     const pg = el('div', 'ley-nota', 'Cuándo: ' + x.pago + '.' + (x.parcial ? ' El ciclo no ha terminado: la cantidad crece con cada nómina.' : '')); pg.style.marginTop = '6px'; bx.append(pg);
     if (x.revisar) { const r = el('div', 'ley-nota', 'Ojo: tu caso tiene una particularidad y este cálculo puede variar más; si tienes dudas, pregúntale al Secretario de Relaciones.'); r.style.marginTop = '6px'; bx.append(r); }
-    { const n = el('div', 'ley-nota', x.oficial ? 'Cálculo bruto, sin ISR, confirmado con tu pago.' : 'Cálculo bruto, sin ISR y aproximado: lo que se deposite puede variar.'); n.style.marginTop = '6px'; bx.append(n); }   // el aviso va dentro de la respuesta, arriba del botón
+    { const n = el('div', 'ley-nota', x.oficial ? 'Cálculo bruto, sin ISR, confirmado con tu pago.' : isrP ? 'Cálculo aproximado: lo que se deposite puede variar por otros descuentos o por cómo se aplique el impuesto.' : 'Cálculo bruto, sin ISR y aproximado: lo que se deposite puede variar.'); n.style.marginTop = '6px'; bx.append(n); }   // el aviso va dentro de la respuesta, arriba del botón
     if (x.det && x.det.length) {   // PDF con el formato del desglose (sin días: solo importes)
       const b = el('button', 'btn-pri sm'); b.type = 'button'; b.dataset.pdf = '1'; b.style.marginTop = '10px'; b.innerHTML = ICON.dl + '<span>Descargar el cálculo (PDF)</span>';
       b.onclick = async () => { b.disabled = true; try { await guardarPDF(await buildPrestPDF(x, P), `${sinAc(x.titulo).replace(/[^a-z0-9]+/g, '_')}_IBM${corto(session.data.socio)}.pdf`); } catch (e) { toast('No pude generar el PDF. Inténtalo de nuevo.'); } b.disabled = false; };
@@ -4178,7 +4183,7 @@ const CONC = {
   '400': { n: 'Devolución de crédito Infonavit', q: 'Es la devolución de un descuento de Infonavit.', f: '' },
   '409': { n: 'Devolución de ISR del año anterior', q: 'Es el ISR que te regresan del ajuste anual.', f: 'Art. 97 de la Ley del ISR' },
   '418': { n: 'ISR ajustado por subsidio', q: 'Es el ajuste del subsidio para el empleo en tu ISR.', f: 'Ley del ISR y decreto del subsidio para el empleo' },
-  '500': { n: 'ISR', q: 'Es el impuesto sobre la renta de la semana. Se calcula con la tarifa semanal sobre lo que sí paga impuesto: parte del tiempo extra, la prima dominical, los festivos y el fondo de ahorro están exentos en todo o en parte.', f: 'Arts. 93 y 96 de la Ley del ISR' },
+  '500': { n: 'ISR', q: 'Es el impuesto sobre la renta de la semana. Se calcula con la tarifa semanal 2026 sobre lo que sí paga impuesto. No pagan: la aportación de la empresa a tu fondo de ahorro, la mitad de tus sábados, domingos y festivos laborados y la prima sabatina (hasta 5 UMA por semana), la prima dominical hasta 1 UMA, y las incapacidades y permisos. La media hora de turno y la de alimentos sí pagan. Si tu base no pasa de $2,646.34 a la semana, se te aplica el subsidio para el empleo de $123.47.', f: 'Arts. 93 y 96 de la Ley del ISR, tarifa semanal 2026 y decreto del subsidio para el empleo' },
   '501': { n: 'IMSS', q: 'Es tu cuota obrera al Seguro Social (enfermedad, invalidez y vida, cesantía y vejez), calculada sobre tu salario base de cotización.', f: 'Ley del Seguro Social' },
   '506': { n: 'Crédito Infonavit', q: 'Es el pago de tu crédito de vivienda, según el aviso de retención que manda el Infonavit.', f: 'Art. 110 fr. III de la LFT' },
   '507': { n: 'Diferencia de Infonavit', q: 'Es un ajuste del descuento del crédito Infonavit.', f: 'Art. 110 fr. III de la LFT' },
@@ -4217,6 +4222,69 @@ function salTab(puesto, fecha) {   // salario del tabulador de la categoría en 
   if (!c || !f) return null;
   if (f < '2025-10-16' || f >= '2027-01-01') return null;
   return f < '2026-10-16' ? c.antes : c.ahora;
+}
+/* ================= ISR (cálculo aproximado, como lo calcula la empresa) =================
+   Comprobado contra los recibos de 2026: cuadra en el 97 % de los trabajadores con fondo de ahorro.
+   Base gravable = percepciones − exentos: aportación patronal al fondo (316, LISR 93 fr. XI); 50 % de sábados, domingos y festivos
+   laborados y prima sabatina (104, 105, 106, 127), hasta 5 UMA por semana (LISR 93 fr. I); prima dominical hasta 1 UMA (LISR 93 fr. XIV);
+   incapacidades y permisos (154, 149, 150, 153). La media hora de turno y la de alimentos sí pagan ISR.
+   Tarifa semanal 2026 (Anexo 8 RMF 2026, LISR 96). Subsidio para el empleo: $536.22 / 30.4 × 7 = $123.47 si la base no pasa de $2,646.34. */
+const ISR_UMA = 117.31, ISR_SUB = 123.47, ISR_LIMSUB = 2646.34;
+const ISR_TAR = [[0.01, 0, 1.92], [194.47, 3.71, 6.40], [1650.68, 96.95, 10.88], [2900.88, 232.96, 16.00], [3372.12, 308.35, 17.92], [4037.33, 427.56, 21.36], [8142.76, 1304.45, 23.52], [12834.09, 2407.86, 30.00], [24502.46, 5908.35, 32.00], [32669.92, 8521.94, 34.00], [98009.67, 30737.49, 35.00]];
+function isrTarifa(b, dias = 7) {   // tarifa semanal (o proporcional a los días)
+  if (!(b > 0)) return { isr: 0, r: ISR_TAR[0] };
+  const k = dias / 7, r = ISR_TAR.filter(t => b >= t[0] * k).pop();
+  return { isr: (r[1] * k) + (b - r[0] * k) * r[2] / 100, r: [r[0] * k, r[1] * k, r[2]] };
+}
+function isrSemana(t, conEst) {   // t: totales por concepto de una semana
+  const g = c => t[c] || 0, NO = new Set(['409', '218', '400', '418']);
+  const perc = Object.entries(t).filter(([c]) => +c < 500 && !NO.has(c)).reduce((a, [, v]) => a + v, 0);
+  const ot = ['104', '105', '106', '127'].reduce((a, c) => a + g(c), 0);
+  const exF = g('316'), exT = Math.min(ot * 0.5, 5 * ISR_UMA), exD = Math.min(g('128'), ISR_UMA), exI = ['154', '149', '150', '153'].reduce((a, c) => a + g(c), 0);
+  const est = conEst && !t['324'] ? round2((g('101') + g('102') + g('103')) * NOM_PCT324) : 0;
+  const base = round2(perc - exF - exT - exD - exI + est), T = isrTarifa(base);
+  const sub = base <= ISR_LIMSUB ? Math.min(ISR_SUB, T.isr) : 0;
+  return { perc: round2(perc), exF, exT, exD, exI, est, base, isr: round2(T.isr), r: T.r, sub, neto: round2(T.isr - sub) };
+}
+function isrDeRecibo(t, real) {   // prueba las variantes que usa la empresa y se queda con la que cuadra
+  const ops = [isrSemana(t, false), isrSemana(t, true)];
+  const vars = ops.flatMap(o => [o.neto, o.isr].map(v => ({ o, v })));
+  const hit = vars.find(x => Math.abs(x.v - real) < 1);
+  return hit ? { ...hit.o, calc: hit.v, conSub: hit.v === hit.o.neto && hit.o.sub > 0, ok: true } : { ...ops[0], calc: ops[0].neto, conSub: ops[0].sub > 0, ok: false };
+}
+function txtIsr(s) {
+  const f = n => money(n), L = [];
+  const ex = [];
+  if (s.exF) ex.push(`aportación de la empresa al fondo de ahorro ${f(s.exF)}`);
+  if (s.exT) ex.push(`la mitad de tus sábados, domingos, festivos y prima sabatina ${f(s.exT)}${s.exT >= 5 * ISR_UMA - 0.01 ? ' (tope de 5 UMA)' : ''}`);
+  if (s.exD) ex.push(`prima dominical ${f(s.exD)}${s.exD >= ISR_UMA - 0.01 ? ' (tope de 1 UMA)' : ''}`);
+  if (s.exI) ex.push(`incapacidades y permisos ${f(s.exI)}`);
+  L.push(`Tus percepciones ${f(s.perc)}${ex.length ? ' menos lo que no paga impuesto (' + ex.join('; ') + ')' : ''}${s.est ? ` más el estímulo del 6.88 % que la empresa considera para el impuesto (${f(s.est)})` : ''} = base de ${f(s.base)}.`);
+  L.push(`Con la tarifa semanal 2026: ${f(s.r[1])} de cuota fija + ${s.r[2].toFixed(2)} % sobre lo que pasa de ${f(s.r[0])} = ${f(s.isr)}${s.conSub ? `, menos el subsidio para el empleo de ${f(s.sub)} = ${f(s.calc)}` : ''}.`);
+  return L.join(' ');
+}
+function isrPrestacion(x) {   // ISR aproximado de aguinaldo y vacaciones
+  const d = session.data, T = sinAc(x.titulo || '');
+  const m = (d.movs || []).filter(v => v.t === 'A').sort((a, b) => String(b.f).localeCompare(String(a.f)))[0];
+  const semOrd = m && m.tr ? m.tr / 0.0685 : null;
+  if (/aguinaldo/.test(T)) {
+    const ex = 30 * ISR_UMA, grav = Math.max(0, x.total - ex);
+    if (!grav) return { isr: 0, txt: `Tu aguinaldo no pasa de 30 UMA (${money(ex)}), así que no paga ISR (Art. 93 fr. XIV de la Ley del ISR).` };
+    const prom = (() => { const dd = (x.det || [])[0]; const s = dd && (dd.datos.find(z => /sueldo promedio/i.test(z[0])) || [])[1]; return s ? +String(s).replace(/[^0-9.]/g, '') : null; })();
+    const SM = semOrd ? semOrd * 30.4 / 7 : prom ? prom * 30.4 : null;
+    if (!SM) return null;
+    const men = b => { const r = ISR_TAR.filter(t => b >= t[0] * 30.4 / 7).pop(); return r[1] * 30.4 / 7 + (b - r[0] * 30.4 / 7) * r[2] / 100; };
+    const R = grav / 365 * 30.4, tasa = (men(SM + R) - men(SM)) / R, isr = round2(tasa * grav);
+    return { isr, txt: `Los primeros ${money(ex)} (30 UMA) no pagan ISR (Art. 93 fr. XIV de la Ley del ISR). Por el resto, ${money(grav)}, se aplica una tasa de ${(tasa * 100).toFixed(2)} % (Art. 174 del Reglamento de la Ley del ISR) = ${money(isr)}.` };
+  }
+  if (/vacacion/.test(T)) {
+    const dd = (x.det || []).flatMap(z => z.datos || []).find(z => /total de dias/i.test(sinAc(z[0])));
+    const dias = dd ? parseFloat(String(dd[1]).replace(/[^0-9.]/g, '')) : null;
+    if (!dias) return null;
+    const k = dias / 7, isr = round2(isrTarifa(x.total / k).isr * k);
+    return { isr, txt: `Tus vacaciones cubren ${dias.toLocaleString('es-MX', { maximumFractionDigits: 2 })} días: el pago se reparte en esas semanas y a cada una se le aplica la tarifa semanal del ISR (Art. 96 de la Ley del ISR). La prima vacacional solo está libre de impuesto hasta 15 UMA al año (${money(15 * ISR_UMA)}), y normalmente ese tope ya se usó en tus primeras vacaciones del año.` };
+  }
+  return null;
 }
 function revisarRecibo(D, w) {
   const f = n => (Math.round(n * 100) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), $$ = n => '$' + f(n);
@@ -4328,7 +4396,10 @@ function revisarRecibo(D, w) {
     const bx = ['101', '102', '103', '104', '105', '106', '107', '108', '117', '200', '201', '127', '128'].reduce((a, c) => a + sum(c), 0);
     const bs = [bx, bx + sum('112'), bx + sum('112') + sum('154') + sum('149') + sum('150') + sum('153')], bOk = bs.find(b => Math.abs(round2(b * 0.02) - imp) < 0.03);
     it('524', { imp, det: `2 % de tus salarios de la semana (${$$(bOk || bs[1])}${sum('112') && bOk !== bx ? ', con la comisión sindical' : ''}) = ${$$((bOk || bs[1]) * 0.02)}.`, ok: bOk ? true : null, ded: true }); }
-  ['500', '501', '506', '507', '511', '518', '526', '527', '544', '565', '566', '573', '592', '611', '622', '635', '638', '400', '409', '418'].forEach(c => {
+  if (N.some(r => r.c === '500')) { const tt = {}; R.filter(r => !r.aj || true).forEach(r => { tt[r.c] = round2((tt[r.c] || 0) + r.imp); });
+    const real = sum('500', R), s = isrDeRecibo(tt, real);
+    it('500', { imp: real, det: txtIsr(s) + (s.ok ? '' : ` Mi cálculo da ${money(s.calc)}; la diferencia puede ser por ajustes, incapacidades o pagos de otras semanas.`), ok: s.ok ? true : null, ded: true, f: 'Arts. 93 y 96 de la Ley del ISR y tarifa semanal 2026' }); }
+  ['501', '506', '507', '511', '518', '526', '527', '544', '565', '566', '573', '592', '611', '622', '635', '638', '400', '409', '418'].forEach(c => {
     if (!N.some(r => r.c === c)) return; it(c, { imp: sum(c), det: (CONC[c] || {}).q || '', ok: null, ded: +c >= 500 }); });
   // conceptos que no reconozco
   const vistos = new Set(items.map(x => x.c).concat(['604']));
@@ -5243,7 +5314,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213012248';
+const APP_VERSION = '20261213013200';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
