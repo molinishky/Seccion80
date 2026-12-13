@@ -4223,7 +4223,7 @@ const ART92 = [
   { p: '7', t: 'Descansos y vacaciones', r: 'Tu descanso semanal y tus vacaciones no interrumpen el premio: no cuentan como faltas y no rompen la cadena de meses.' },
   { p: '8', t: 'Comisiones mixtas', r: 'Los integrantes de las Comisiones Mixtas de Productividad, Capacitación y Adiestramiento, y de Higiene y Seguridad reciben el premio mientras cumplan los requisitos y estén dedicados a las funciones de la comisión.' },
   { p: '9', t: 'Comité Ejecutivo Local', r: 'Los miembros del Comité Ejecutivo Local de la Sección, y quien sea representante obrero ante las Juntas de Conciliación y Arbitraje, reciben el premio durante el tiempo de su cargo.' },
-  { p: '10', t: 'Riesgo de trabajo', r: 'Las faltas por riesgo de trabajo (accidente o enfermedad de trabajo) no cuentan como faltas para el premio. Las incapacidades por enfermedad general sí cuentan como falta para este premio.' },
+  { p: '10', t: 'Riesgo de trabajo', r: 'Si tu incapacidad es por riesgo de trabajo (accidente o enfermedad de trabajo), sí se te paga el premio: esos días no cuentan como faltas. Si la incapacidad es por enfermedad general o accidente fuera del trabajo, no se paga el premio de ese mes y se reinicia.' },
   { p: '11', t: 'No se puede cambiar en la Sección', r: 'Este reglamento no lo pueden modificar las Secciones ni los Ingenios por su cuenta; solo cambia en la revisión del Contrato Ley.' },
   { p: '12', t: 'Sin duplicar premios', r: 'Donde ya exista por convenio o costumbre otro premio de asistencia y puntualidad, la Sección escoge cuál aplicar; no puede haber dos premios por lo mismo.' }
 ];
@@ -5095,7 +5095,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212195027';
+const APP_VERSION = '20261212195252';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
