@@ -4183,7 +4183,7 @@ const CONC = {
   '400': { n: 'Devolución de crédito Infonavit', q: 'Es la devolución de un descuento de Infonavit.', f: '' },
   '409': { n: 'Devolución de ISR del año anterior', q: 'Es el ISR que te regresan del ajuste anual.', f: 'Art. 97 de la Ley del ISR' },
   '418': { n: 'ISR ajustado por subsidio', q: 'Es el ajuste del subsidio para el empleo en tu ISR.', f: 'Ley del ISR y decreto del subsidio para el empleo' },
-  '500': { n: 'ISR', q: 'Es el impuesto sobre la renta de la semana. Se calcula con la tarifa semanal 2026 sobre lo que sí paga impuesto. No pagan: la aportación de la empresa a tu fondo de ahorro, la mitad de tus sábados, domingos y festivos laborados y la prima sabatina (hasta 5 UMA por semana), la prima dominical hasta 1 UMA, y las incapacidades y permisos. La media hora de turno y la de alimentos sí pagan. Si tu base no pasa de $2,646.34 a la semana, se te aplica el subsidio para el empleo de $123.47.', f: 'Arts. 93 y 96 de la Ley del ISR, tarifa semanal 2026 y decreto del subsidio para el empleo' },
+  '500': { n: 'ISR', q: 'Es el impuesto sobre la renta de la semana. Se calcula con la tarifa semanal 2026 sobre lo que sí paga impuesto. No pagan: la aportación de la empresa a tu fondo de ahorro, la mitad de tus sábados, domingos y festivos laborados y la prima sabatina (hasta 5 UMA por semana), la prima dominical hasta 1 UMA, y las incapacidades y permisos. La media hora de turno y la de alimentos sí pagan.', f: 'Arts. 93 y 96 de la Ley del ISR y tarifa semanal 2026' },
   '501': { n: 'IMSS', q: 'Es tu cuota obrera al Seguro Social (enfermedad, invalidez y vida, cesantía y vejez), calculada sobre tu salario base de cotización.', f: 'Ley del Seguro Social' },
   '506': { n: 'Crédito Infonavit', q: 'Es el pago de tu crédito de vivienda, según el aviso de retención que manda el Infonavit.', f: 'Art. 110 fr. III de la LFT' },
   '507': { n: 'Diferencia de Infonavit', q: 'Es un ajuste del descuento del crédito Infonavit.', f: 'Art. 110 fr. III de la LFT' },
@@ -4399,7 +4399,7 @@ function revisarRecibo(D, w) {
     it('524', { imp, det: `2 % de tus salarios de la semana (${$$(bOk || bs[1])}${sum('112') && bOk !== bx ? ', con la comisión sindical' : ''}) = ${$$((bOk || bs[1]) * 0.02)}.`, ok: bOk ? true : null, ded: true }); }
   if (N.some(r => r.c === '500')) { const tt = {}; R.filter(r => !r.aj || true).forEach(r => { tt[r.c] = round2((tt[r.c] || 0) + r.imp); });
     const real = sum('500', R), s = isrDeRecibo(tt, real);
-    it('500', { imp: real, det: txtIsr(s) + (s.ok ? '' : ` Mi cálculo da ${money(s.calc)}; la diferencia puede ser por ajustes, incapacidades o pagos de otras semanas.`), ok: s.ok ? true : null, ded: true, f: 'Arts. 93 y 96 de la Ley del ISR y tarifa semanal 2026' }); }
+    it('500', { imp: real, det: s.ok ? 'Revisé tu ISR con la tarifa semanal 2026 y está bien retenido.' : 'Es el impuesto de la semana, calculado con la tarifa semanal 2026.', ok: s.ok ? true : null, ded: true, f: 'Arts. 93 y 96 de la Ley del ISR' }); }
   ['501', '506', '507', '511', '518', '526', '527', '544', '565', '566', '573', '592', '611', '622', '635', '638', '400', '409', '418'].forEach(c => {
     if (!N.some(r => r.c === c)) return; it(c, { imp: sum(c), det: (CONC[c] || {}).q || '', ok: null, ded: +c >= 500 }); });
   // conceptos que no reconozco
@@ -5315,7 +5315,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213013647';
+const APP_VERSION = '20261213014200';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
