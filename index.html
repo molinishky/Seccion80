@@ -2129,7 +2129,7 @@ function tokens(s, conStop = true) {
 }
 function cargarLeyes() {
   if (LEY.p) return LEY.p;
-  LEY.p = fetch('libros.json?v=1', { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error('libros'); return r.json(); }).then(d => {
+  LEY.p = fetch('libros.json?v=2', { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error('libros'); return r.json(); }).then(d => {
     LEY.data = d;
     const df = new Map(), docs = [];
     let tot = 0;
@@ -3709,6 +3709,7 @@ async function enviarChat(raw) {
   if (pidePrestacion(q)) return chatPrestacion(q);
   if (/escalaf|escalof/.test(q) && !/(que dice|articulo|clausula|que es un|como funciona|para que sirve)/.test(q)) return chatEscalafon(q);
   if (/(pdf|lista|listado)/.test(q) && /(antig|zafra|reparacion|departamento)/.test(q) && !/(prima|indemniz)/.test(q)) return chatEscalafon(q);
+  if (await chatFondoRevisa(q)) return;   // ¿me calcularon bien el fondo de ahorro? (Art. 93 CL, LISR y su Reglamento)
   const legal = /(articulo|art\.|clausula|\bley\b|contrato|reglamento|que dice|lft|isr|\bsat\b|impuesto)/.test(q);
   if (!legal && /(debo|adeudo|adeudos|cuanto me falta|me falta pagar|saldo (de|del) (mi )?prestamo|prestamo.*(saldo|debo|falta|pendiente)|mis prestamos)/.test(q)) {
     const t = escribiendo(); let d; try { d = await refresh(); } catch (e) { t.remove(); bot('No pude cargar tu información. Revisa tu conexión a internet.'); return; }
@@ -3903,6 +3904,93 @@ function chatDestajo(q) {
   if (turnos.length > 1) { const tt = el('div'); tt.style.cssText = 'margin-top:10px;font-size:16px'; tt.append(el('b', null, `Total: ${money(tot)}`)); bx.append(tt); }
   bx.append(el('div', 'ley-nota', `Límite: ${f(DESTAJO.limite)} bultos de 25 kg por turno. Factor único $${DESTAJO.factor} por bulto excedente (desde el ${DESTAJO.desde}; antes $${DESTAJO.antes}). Es un cálculo aproximado: el pago final es el que sale en tu nómina.`));
   bot(bx); chips(['¿Cómo se calcula el destajo?', 'Cancelar', ...baseChips()].slice(0, 5));
+  return true;
+}
+/* ================= Fondo de ahorro: revisar las aportaciones de cada semana =================
+   Art. 93 del Contrato Ley y su Reglamento del Fondo de Ahorros (Art. 3): el trabajador aporta el 6.85 % de sus salarios nominales
+   ordinarios de la semana y la empresa otro 6.85 % (13.70 % en total), cada semana. En el recibo: 557 = aportación del trabajador
+   (descuento), 316 = aportación patronal (percepción) y 604 = la misma aportación patronal descontada para depositarla en el fondo.
+   Base que se usa: 101 Sueldos y salarios + 102 Sexto día + 103 Séptimo día (así cuadra en el 97 % de los recibos de 2026).
+   LISR Art. 27 fr. XI (deducible: aportación patronal igual a la del trabajador, máximo 13 % del salario y 1.3 salarios mínimos al año),
+   LISR Art. 93 fr. XI (exento para el trabajador) y penúltimo párrafo (no cuenta en el tope de previsión social), RLISR Art. 49. */
+const FA_PCT = 0.0685, FA_BASE = ['101', '102', '103'];
+function fondoSemana(D) {
+  const R = D.rows, suma = (f) => round2(R.filter(f).reduce((a, r) => a + (+r[9] || 0), 0));
+  const esAjuste = r => /^18\b/.test(String(r[2] || ''));   // renglones de ajuste (retroactivos, diferencias), aparte del cálculo normal
+  const base = {}; FA_BASE.forEach(c => { base[c] = suma(r => String(r[0]) === c); });
+  const b = round2(FA_BASE.reduce((a, c) => a + base[c], 0)), esp = round2(b * FA_PCT);
+  const tr = suma(r => String(r[0]) === '557'), pa = suma(r => String(r[0]) === '316' && !esAjuste(r)), paAj = suma(r => String(r[0]) === '316' && esAjuste(r)), dPa = suma(r => String(r[0]) === '604');
+  const incap = R.some(r => String(r[0]) === '154');
+  return { base, b, esp, tr, pa, paAj, dPa, incap, okTr: Math.abs(tr - paAj - esp) < 0.03 || Math.abs(tr - esp) < 0.03, okPa: Math.abs(pa - esp) < 0.03 };
+}
+async function chatFondoRevisa(q) {
+  const deFondo = /(fondo|ahorro|aportacion|\b557\b|\b316\b|\b604\b)/.test(q) && !/(prestamo|saldo del prestamo|becas)/.test(q);
+  if (!deFondo) return false;
+  if (/(cuanto|hasta cuanto|que tanto|cantidad).*(prestan|presta|prestar|pedir)/.test(q) && session.data && session.data.fondo !== false && typeof session.data.saldo === 'number') {
+    const s = session.data.saldo, f2 = n => n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const bx = el('div', 'msg-acc');
+    bx.append(el('div', null, `Con tu saldo de $${f2(s)}, del fondo de ahorro te pueden prestar hasta $${f2(round2(s * 0.8))} (el 80 % de lo que tienes aportado).`));
+    bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93, inciso d), del Contrato Ley y Art. 4 de su Reglamento del Fondo de Ahorros (hasta el 80 %); Art. 49, fr. III, del Reglamento de la Ley del ISR (el préstamo no puede pasar de tu saldo y, si pides más de uno en el año, el anterior debe estar pagado). Si quieres el oficio de solicitud, escríbeme «quiero un préstamo».'));
+    bot(bx); chips(['Quiero un préstamo', 'Revisa mi fondo de la última semana']); return true;
+  }
+  const revisa = /(bien|correct|revis|calcul|checa|chec|verific|cuadr|cuanto (me )?(descuentan|quitan|aporta|aportan|depositan)|por ?que|descont|descuento|base|semana|me (quitaron|descontaron)|completo|mal)/.test(q);
+  const leyes = /(isr|impuesto|exent|deducib|tope|limite|13 ?%|ley|reglamento|integra|salario integrado|sat)/.test(q);
+  if (!revisa && !leyes) return false;
+  const d = session.data, f = n => n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (leyes && !revisa) {
+    const bx = el('div', 'msg-acc');
+    bx.append(el('div', null, 'El fondo de ahorro es una prestación de previsión social. Así lo marcan las leyes:'));
+    [['Contrato Ley, Art. 93', 'Tú aportas el 6.85 % de tus salarios nominales ordinarios de cada semana y la empresa otro 6.85 %: se juntan 13.70 % por semana. Esta prestación no integra tu salario para ningún efecto.'],
+     ['Ley del ISR, Art. 93, fr. XI', 'Lo que recibes del fondo de ahorro no paga ISR (está exento), siempre que el fondo cumpla los requisitos de deducibilidad para la empresa.'],
+     ['Ley del ISR, Art. 93, penúltimo párrafo', 'El fondo de ahorro no entra en el tope de 7 salarios mínimos al año que limita la exención de las demás prestaciones de previsión social.'],
+     ['Ley del ISR, Art. 27, fr. XI', 'Para la empresa es deducible si es general para todos, si aporta lo mismo que el trabajador, si su aportación no pasa del 13 % del salario y no pasa de 1.3 veces el salario mínimo elevado al año. Con 6.85 % se cumple.'],
+     ['Reglamento del ISR, Art. 49', 'El retiro es una vez al año o al terminar la relación de trabajo; el fondo se usa para préstamos a los trabajadores y lo demás se invierte en valores del Gobierno Federal; el préstamo no puede pasar de lo que tengas en el fondo.']]
+      .forEach(([t, x]) => { const e = el('div'); e.style.marginTop = '8px'; e.append(el('b', null, t + ': '), x); bx.append(e); });
+    bx.append(el('div', 'ley-nota', 'Si quieres, reviso tus recibos: escribe «revisa mi fondo de la semana 48» o «revisa mi fondo de todas las semanas».'));
+    bot(bx); chips(['Revisa mi fondo de todas las semanas', 'Revisa mi fondo de la última semana']); return true;
+  }
+  // ¿qué semanas?
+  const sem = semanas(d).filter(w => !esEsp(w));
+  if (!sem.length) { bot('Aún no hay recibos de nómina tuyos para revisar el fondo de ahorro.'); return true; }
+  let ws;
+  const pedidas = [...q.matchAll(/\b(\d{1,3})\b/g)].map(m => +m[1]).filter(n => n !== 557 && n !== 316 && n !== 604), nums = pedidas.filter(n => n >= 1 && n <= 53);
+  if (pedidas.length && !nums.length && /semana/.test(q)) { bot(`No existe la semana ${pedidas.join(', ')}. Tus recibos van de la semana ${semN(sem[sem.length - 1])} a la ${semN(sem[0])}.`); return true; }
+  if (/(todas|todo|ano|ciclo|reparacion|zafra|completo)/.test(q)) ws = sem.slice();
+  else if (nums.length) ws = sem.filter(w => nums.includes(semN(w)));
+  else ws = [sem[0]];
+  if (!ws.length) { bot(`No tengo tu recibo de la semana ${nums.join(', ')}. Tus semanas disponibles van de la ${semN(sem[sem.length - 1])} a la ${semN(sem[0])}.`); return true; }
+  const t = escribiendo(); const res = [];
+  for (const w of ws) { try { res.push([w, fondoSemana(await cargarDesglose(w))]); } catch (e) {} }
+  t.remove();
+  if (!res.length) { bot('No pude abrir tus recibos. Revisa tu conexión a internet.'); return true; }
+  const movs = Object.fromEntries((d.movs || []).filter(m => m.t === 'A').map(m => [String((String(m.c || '').match(/Semana (\d+)/) || [])[1] || ''), m]));
+  const bx = el('div', 'msg-acc');
+  const malas = res.filter(([, s]) => !s.okTr || !s.okPa);
+  const nota = (s) => s.incap ? ' Esa semana tuviste incapacidad: en esos recibos el sexto día se toma solo en parte para el fondo.' : '';
+  if (res.length === 1) {
+    const [w, s] = res[0];
+    bx.append(el('div', null, `Fondo de ahorro · ${etqSem(w)}${periodo(w) ? ' (' + periodo(w) + ')' : ''}:`));
+    const L = (a, b2) => { const e = el('div'); e.style.marginTop = '6px'; e.append(a); if (b2) e.append(el('div', 'ley-nota', b2)); bx.append(e); };
+    L(`Tu salario ordinario de la semana: $${f(s.b)}`, `Sueldo (101) $${f(s.base['101'])} + Sexto día (102) $${f(s.base['102'])} + Séptimo día (103) $${f(s.base['103'])}. Las horas extra, domingos, primas, premios, comisión e incapacidades no cuentan.`);
+    L(`6.85 % de $${f(s.b)} = $${f(s.esp)}`);
+    L(`${s.okTr ? '✅' : '⚠️'} Tu aportación (557): te descontaron $${f(s.tr)}${s.okTr ? ', está bien.' : `; debía ser $${f(s.esp)} (diferencia de $${f(Math.abs(s.tr - s.esp))}).`}`);
+    L(`${s.okPa ? '✅' : '⚠️'} Aportación de la empresa (316): $${f(s.pa)}${s.okPa ? ', está bien.' : `; debía ser $${f(s.esp)} (diferencia de $${f(Math.abs(s.pa - s.esp))}).`}`, `En el mismo recibo se descuenta con el 604 ($${f(s.dPa)}) para depositarla en tu fondo; por eso no cambia tu neto.`);
+    if (s.paAj) L(`Además hubo un ajuste de la empresa de $${f(s.paAj)} (retroactivo o diferencia de semanas anteriores).`);
+    const m = movs[String(semN(w))];
+    if (m) L(`${Math.abs(m.tr - s.tr) < 0.03 && Math.abs(m.pa - s.pa - s.paAj) < 0.03 ? '✅' : '⚠️'} En tu estado de cuenta del fondo esa semana entraron $${f(m.m)}: $${f(m.tr)} tuyos y $${f(m.pa)} de la empresa.`);
+    if (malas.length) L(`Hay una diferencia.${nota(s)} Si quieres que se revise, acércate a la Secretaría de Relaciones con este cálculo.`);
+  } else {
+    bx.append(el('div', null, `Revisé el fondo de ahorro de ${res.length} semanas (6.85 % tuyo y 6.85 % de la empresa sobre tu salario ordinario de cada semana):`));
+    const ok = res.length - malas.length;
+    const e1 = el('div'); e1.style.marginTop = '8px'; e1.append(el('b', null, `✅ ${ok} ${ok === 1 ? 'semana bien calculada' : 'semanas bien calculadas'}`)); bx.append(e1);
+    malas.forEach(([w, s]) => { const e = el('div', 'ley-nota'); e.style.marginTop = '6px';
+      e.textContent = `⚠️ ${etqSem(w)}: debía ser $${f(s.esp)} cada parte; tú aportaste $${f(s.tr)} y la empresa $${f(s.pa)}.${nota(s)}`; bx.append(e); });
+    const tTr = round2(res.reduce((a, [, s]) => a + s.tr, 0)), tPa = round2(res.reduce((a, [, s]) => a + s.pa + s.paAj, 0));
+    const e2 = el('div'); e2.style.marginTop = '8px'; e2.append(`En esas semanas aportaste $${f(tTr)} y la empresa $${f(tPa)}: $${f(tTr + tPa)} a tu fondo.`); bx.append(e2);
+    if (malas.length) bx.append(el('div', 'ley-nota', 'Si quieres que se revise alguna diferencia, acércate a la Secretaría de Relaciones con este cálculo; pregúntame por esa semana y te doy el detalle.'));
+  }
+  bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93 del Contrato Ley y Art. 3 de su Reglamento del Fondo de Ahorros (6.85 % + 6.85 % semanal), Art. 27 fr. XI y 93 fr. XI de la Ley del ISR, y Art. 49 de su Reglamento.'));
+  bot(bx); chips(['¿El fondo de ahorro paga ISR?', 'Revisa mi fondo de todas las semanas', ...baseChips()].slice(0, 5));
   return true;
 }
 async function chatSalarioPuesto(q) {
@@ -4629,7 +4717,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212013249';
+const APP_VERSION = '20261212191141';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
