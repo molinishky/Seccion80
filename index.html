@@ -4400,7 +4400,12 @@ function revisarRecibo(D, w) {
   if (N.some(r => r.c === '500')) { const tt = {}; R.filter(r => !r.aj || true).forEach(r => { tt[r.c] = round2((tt[r.c] || 0) + r.imp); });
     const real = sum('500', R), s = isrDeRecibo(tt, real);
     it('500', { imp: real, det: s.ok ? 'Revisé tu ISR con la tarifa semanal 2026 y está bien retenido.' : 'Es el impuesto de la semana, calculado con la tarifa semanal 2026.', ok: s.ok ? true : null, ded: true, f: 'Arts. 93 y 96 de la Ley del ISR' }); }
-  ['501', '506', '507', '511', '518', '526', '527', '544', '565', '566', '573', '592', '611', '622', '635', '638', '400', '409', '418'].forEach(c => {
+  if (N.some(r => r.c === '501')) { const v = sum('501', R), q = v / 7; let S = q / 0.02375; if (S > 3 * ISR_UMA) S = (q + 0.004 * 3 * ISR_UMA) / 0.02775;
+    const Sr = [0, 0.01, -0.01, 0.02, -0.02].map(x => round2(S + x)).find(s => Math.abs(round2(7 * (s * 0.02375 + Math.max(0, s - 3 * ISR_UMA) * 0.004)) - v) < 0.006);
+    const salMax = r101.length ? Math.min(...r101.map(r => r.imp / (r.d || 1))) : 0;
+    const ok = Sr != null && Sr >= salMax - 0.01;
+    it('501', { imp: v, det: ok ? `Revisé tu cuota del IMSS y está bien calculada sobre tu salario base de cotización de ${money(Sr)} diarios.` : 'Es tu cuota obrera al Seguro Social, calculada sobre tu salario base de cotización.', ok: ok ? true : null, ded: true, f: 'Arts. 25, 106, 107, 147 y 168 de la Ley del Seguro Social' }); }
+  ['506', '507', '511', '518', '526', '527', '544', '565', '566', '573', '592', '611', '622', '635', '638', '400', '409', '418'].forEach(c => {
     if (!N.some(r => r.c === c)) return; it(c, { imp: sum(c), det: (CONC[c] || {}).q || '', ok: null, ded: +c >= 500 }); });
   // conceptos que no reconozco
   const vistos = new Set(items.map(x => x.c).concat(['604']));
@@ -5315,7 +5320,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213014200';
+const APP_VERSION = '20261213015015';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
