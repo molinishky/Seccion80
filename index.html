@@ -3709,7 +3709,9 @@ async function enviarChat(raw) {
   if (pidePrestacion(q)) return chatPrestacion(q);
   if (/escalaf|escalof/.test(q) && !/(que dice|articulo|clausula|que es un|como funciona|para que sirve)/.test(q)) return chatEscalafon(q);
   if (/(pdf|lista|listado)/.test(q) && /(antig|zafra|reparacion|departamento)/.test(q) && !/(prima|indemniz)/.test(q)) return chatEscalafon(q);
-  if (await chatFondoRevisa(q)) return;   // ¿me calcularon bien el fondo de ahorro? (Art. 93 CL, LISR y su Reglamento)
+  if (await chatFondoRevisa(q)) return;
+  if (await chatNominaTodas(q)) return;   // ¿me pagaron bien todas las semanas?
+  if (await chatNominaRevisa(q)) return;   // ¿está bien pagada mi nómina? / ¿qué es el concepto 201?   // ¿me calcularon bien el fondo de ahorro? (Art. 93 CL, LISR y su Reglamento)
   const legal = /(articulo|art\.|clausula|\bley\b|contrato|reglamento|que dice|lft|isr|\bsat\b|impuesto)/.test(q);
   if (!legal && /(debo|adeudo|adeudos|cuanto me falta|me falta pagar|saldo (de|del) (mi )?prestamo|prestamo.*(saldo|debo|falta|pendiente)|mis prestamos)/.test(q)) {
     const t = escribiendo(); let d; try { d = await refresh(); } catch (e) { t.remove(); bot('No pude cargar tu información. Revisa tu conexión a internet.'); return; }
@@ -3921,7 +3923,15 @@ function fondoSemana(D) {
   const b = round2(FA_BASE.reduce((a, c) => a + base[c], 0)), esp = round2(b * FA_PCT);
   const tr = suma(r => String(r[0]) === '557'), pa = suma(r => String(r[0]) === '316' && !esAjuste(r)), paAj = suma(r => String(r[0]) === '316' && esAjuste(r)), dPa = suma(r => String(r[0]) === '604');
   const incap = R.some(r => String(r[0]) === '154');
-  return { base, b, esp, tr, pa, paAj, dPa, incap, okTr: Math.abs(tr - paAj - esp) < 0.03 || Math.abs(tr - esp) < 0.03, okPa: Math.abs(pa - esp) < 0.03 };
+  // dos jornadas el mismo día (doblete): la segunda no se cuenta como salario ordinario para el fondo
+  const porDia = {}; R.filter(r => String(r[0]) === '101' && !esAjuste(r)).forEach(r => { (porDia[r[3]] = porDia[r[3]] || []).push(+r[9] || 0); });
+  const dobles = Object.entries(porDia).filter(([, v]) => v.length > 1);
+  const exMin = dobles.reduce((a, [, v]) => a + v.reduce((x, y) => x + y, 0) - Math.min(...v), 0), exMax = dobles.reduce((a, [, v]) => a + v.reduce((x, y) => x + y, 0) - Math.max(...v), 0);
+  const bases = dobles.length ? [b, round2(b - exMin), round2(b - exMax)] : [b];
+  const cuadra = v => bases.findIndex(x => Math.abs(round2(x * FA_PCT) - v) < 0.03);
+  const iTr = cuadra(tr) >= 0 ? cuadra(tr) : cuadra(round2(tr - paAj)), iPa = cuadra(pa);
+  const iU = iTr > 0 ? iTr : iPa > 0 ? iPa : 0, bU = bases[iU];
+  return { base, b: bU, bTotal: b, esp: round2(bU * FA_PCT), tr, pa, paAj, dPa, incap, dobles: iU > 0 ? dobles.map(([f]) => f) : [], hayDobles: dobles.length > 0, okTr: iTr >= 0, okPa: iPa >= 0 };
 }
 async function chatFondoRevisa(q) {
   const deFondo = /(fondo|ahorro|aportacion|\b557\b|\b316\b|\b604\b)/.test(q) && !/(prestamo|saldo del prestamo|becas)/.test(q);
@@ -3973,6 +3983,7 @@ async function chatFondoRevisa(q) {
     const L = (a, b2) => { const e = el('div'); e.style.marginTop = '6px'; e.append(a); if (b2) e.append(el('div', 'ley-nota', b2)); bx.append(e); };
     { const comp = [['101', 'Sueldo'], ['102', 'Sexto día'], ['103', 'Séptimo día']].filter(([c]) => Math.abs(s.base[c]) > 0.004).map(([c, n]) => `${n} (${c}) $${f(s.base[c])}`);
       L(`Tu salario ordinario de la semana: $${f(s.b)}`, `${comp.length > 1 ? comp.join(' + ') + '. ' : ''}Las horas extra, domingos, primas, premios, comisión e incapacidades no cuentan.`); }
+    if (s.dobles.length) L(`El ${s.dobles.join(', ')} tuviste dos jornadas el mismo día: la segunda cuenta como tiempo extra, no como salario ordinario, y por eso no entra en el fondo.`);
     L(`6.85 % de $${f(s.b)} = $${f(s.esp)}`);
     L(`${s.okTr ? '✅' : '⚠️'} Tu aportación (557): te descontaron $${f(s.tr)}${s.okTr ? ', está bien.' : `; debía ser $${f(s.esp)} (diferencia de $${f(Math.abs(s.tr - s.esp))}).`}`);
     L(`${s.okPa ? '✅' : '⚠️'} Aportación de la empresa (316): $${f(s.pa)}${s.okPa ? ', está bien.' : `; debía ser $${f(s.esp)} (diferencia de $${f(Math.abs(s.pa - s.esp))}).`}`, `En el mismo recibo se descuenta con el 604 ($${f(s.dPa)}) para depositarla en tu fondo; por eso no cambia tu neto.`);
@@ -3993,6 +4004,297 @@ async function chatFondoRevisa(q) {
   bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93 del Contrato Ley y Art. 3 de su Reglamento del Fondo de Ahorros (6.85 % + 6.85 % semanal), Art. 27 fr. XI y 93 fr. XI de la Ley del ISR, y Art. 49 de su Reglamento.'));
   bot(bx); chips(['¿El fondo de ahorro paga ISR?', 'Revisa mi fondo de todas las semanas', ...baseChips()].slice(0, 5));
   return true;
+}
+/* ================= Revisión de la nómina concepto por concepto =================
+   Reglas comprobadas contra todos los recibos de 2026 (semanas 25 a 49):
+   101 = días × salario del tabulador de la categoría (Art. 25 CL). Desde el 16/10/2026 rige el tabulador con +4.1 %.
+   102/103 = días de descanso que tocan (Art. 12 CL: 1 falta íntegro, 2 faltas 75 %, 3 o más proporcional; semana de 5 días en
+   reparación y de 6 en zafra) × salario promedio que ganaste en la semana (101 ÷ días).
+   104 sábado laborado = salario sencillo y 127 prima sabatina = 40 % (Art. 12 CL). 105 domingo laborado = salario doble (LFT 73) y 128 prima
+   dominical = 25 % (LFT 71). 106 festivo laborado = salario doble además del día (Art. 39 CL, LFT 75).
+   107 media hora de turno = salario ÷ 7.5 × 0.5 h × 2 (mixto) o salario ÷ 7 × 1 h × 2 (nocturno); 117 hora de turno = salario ÷ 7 × 2;
+   108 media hora de alimentos = salario ÷ 8 × 0.5 (Art. 9 y 11 CL). 200/201 = lo que se pagó de 107/117 y 108 en la semana ÷ jornadas
+   × días de séptimo (Art. 9 y 25 k CL). 154 = días de incapacidad × 50 % × salario (Art. 51 CL). 324 = 6.88 % de 101+102+103.
+   524 = 2 % de salarios ordinarios y extraordinarios (Art. 95 CL). */
+const NOM_PCT324 = 0.0688;
+const CONC = {
+  '101': { n: 'Sueldos y salarios', q: 'Es el pago de cada día que trabajaste, con el salario del tabulador de la categoría (puesto) que cubriste ese día.', f: 'Art. 25 del Contrato Ley y su tabulador' },
+  '102': { n: 'Sexto día (reparación)', q: 'En reparación la semana es de 5 días y descansas sábado y domingo con goce de salario: el 102 es el pago del sábado.', f: 'Art. 12 del Contrato Ley' },
+  '103': { n: 'Séptimo día', q: 'Es el pago de tu día de descanso semanal. Si tienes 1 falta te lo pagan completo; con 2 faltas el 75 %; con 3 o más, proporcional a los días trabajados. Si las 2 faltas son por enfermedad, te lo deben pagar completo.', f: 'Art. 12 del Contrato Ley; Arts. 69 y 72 de la LFT' },
+  '104': { n: 'Sábado laborado', q: 'En reparación el sábado es de descanso; si te piden trabajarlo te pagan el día con salario ordinario y además la prima sabatina (127).', f: 'Art. 12 del Contrato Ley' },
+  '127': { n: 'Prima sabatina', q: 'Es el 40 % del salario del puesto por trabajar el sábado en reparación.', f: 'Art. 12 del Contrato Ley' },
+  '105': { n: 'Domingo laborado', q: 'Si trabajas tu día de descanso te lo pagan doble, sin perder el salario del descanso.', f: 'Art. 73 de la LFT y Art. 12 del Contrato Ley' },
+  '128': { n: 'Prima dominical', q: 'Es el 25 % del salario del puesto por trabajar en domingo.', f: 'Art. 71 de la LFT' },
+  '106': { n: 'Festivo laborado', q: 'Si trabajas un día de descanso obligatorio te pagan salario doble, además del salario normal del día (en total, triple).', f: 'Art. 39 del Contrato Ley y Art. 75 de la LFT' },
+  '107': { n: 'Media hora de turno (tiempo extra)', q: 'En el turno mixto la jornada legal es de 7.5 horas y en el nocturno de 7: lo que trabajas de más se paga como tiempo extra al doble. Mixto: salario ÷ 7.5 × ½ hora × 2. Nocturno: salario ÷ 7 × 1 hora × 2.', f: 'Art. 9 del Contrato Ley' },
+  '117': { n: 'Hora de turno (tiempo extra)', q: 'En el turno nocturno la jornada legal es de 7 horas; la hora que trabajas de más se paga al doble: salario ÷ 7 × 2.', f: 'Art. 9 del Contrato Ley' },
+  '108': { n: 'Media hora de alimentos', q: 'Es la media hora de descanso para comer que se te paga en efectivo: salario ÷ 8 × ½ hora.', f: 'Arts. 9 y 11 del Contrato Ley' },
+  '200': { n: 'Integración del tiempo de turno al séptimo día', q: 'Lo que ganaste de tiempo de turno (107/117) cuenta para pagar tu séptimo día: se saca el promedio por jornada y se multiplica por los días de séptimo.', f: 'Art. 9 y Art. 25 inciso k) del Contrato Ley' },
+  '201': { n: 'Integración de la media hora de alimentos al séptimo día', q: 'La media hora de alimentos (108) también cuenta para tu séptimo día: promedio por jornada × días de séptimo.', f: 'Art. 9 y Art. 25 inciso k) del Contrato Ley' },
+  '112': { n: 'Comisión sindical', q: 'Son los días de salario que se pagan por el desempeño de la comisión sindical.', f: '' },
+  '114': { n: 'Compensación', q: 'Es un pago aparte que se cubre por acuerdo; su monto depende de cada caso.', f: '' },
+  '130': { n: 'Destajo en envase', q: 'Es el pago por destajo en el envase de azúcar, según los bultos producidos. Pregúntame «¿cómo se calcula el destajo?».', f: 'Convenio de envases' },
+  '134': { n: 'Vacaciones', q: 'Es el pago de tus días de vacaciones con el salario de tu plaza.', f: 'Art. 40 del Contrato Ley' },
+  '205': { n: 'Días de vacaciones por antigüedad', q: 'Son los días extra de vacaciones por tu antigüedad.', f: 'Art. 40 del Contrato Ley' },
+  '136': { n: 'Prima vacacional', q: 'Es el 65 % sobre el salario de tus días de vacaciones.', f: 'Art. 40 del Contrato Ley' },
+  '149': { n: 'Permiso por matrimonio', q: 'Son 13 días con goce de salario cuando contraes matrimonio civil.', f: 'Art. 41 inciso a) del Contrato Ley' },
+  '150': { n: 'Permiso por nacimiento', q: 'Son 5 días laborables con goce de sueldo por el nacimiento o la adopción de un hijo.', f: 'Art. 41 inciso c) del Contrato Ley' },
+  '153': { n: 'Permiso por defunción', q: 'Son 11 días con goce de salario cuando fallece tu cónyuge, padre, madre o hijos.', f: 'Art. 41 inciso b) del Contrato Ley' },
+  '154': { n: 'Incapacidad por enfermedad', q: 'Por enfermedad o accidente que no es de trabajo, la empresa te paga el 50 % de tu salario (hasta 107 días al año); el Seguro Social paga su subsidio aparte. En el recibo los días ya vienen al 50 %: 3 días de incapacidad = 1.5 días de salario.', f: 'Art. 51 del Contrato Ley' },
+  '203': { n: 'Premio por presencia física', q: 'Es el premio por cada mes completo sin faltas ni retardos: 1 día el primer mes, 3 el segundo, 5 el tercero y 6 desde el cuarto, con el salario de tu plaza.', f: 'Art. 92 del Contrato Ley' },
+  '204': { n: 'Premio por puntualidad', q: 'Va junto con el premio por presencia física (203) y es por la misma cantidad.', f: 'Art. 92 del Contrato Ley' },
+  '218': { n: 'Bonificación por descuento indebido', q: 'Es la devolución de algo que te descontaron de más en otra semana.', f: '' },
+  '316': { n: 'Aportación patronal al fondo de ahorro', q: 'Es el 6.85 % que pone la empresa a tu fondo de ahorro; se descuenta con el 604 para depositarlo.', f: 'Art. 93 del Contrato Ley' },
+  '324': { n: 'Estímulo a la productividad', q: 'Se paga el 6.88 % de tu salario ordinario de la semana (sueldo + sexto día + séptimo día).', f: '' },
+  '400': { n: 'Devolución de crédito Infonavit', q: 'Es la devolución de un descuento de Infonavit.', f: '' },
+  '409': { n: 'Devolución de ISR del año anterior', q: 'Es el ISR que te regresan del ajuste anual.', f: 'Art. 97 de la Ley del ISR' },
+  '418': { n: 'ISR ajustado por subsidio', q: 'Es el ajuste del subsidio para el empleo en tu ISR.', f: 'Ley del ISR y decreto del subsidio para el empleo' },
+  '500': { n: 'ISR', q: 'Es el impuesto sobre la renta de la semana. Se calcula con la tarifa semanal sobre lo que sí paga impuesto: parte del tiempo extra, la prima dominical, los festivos y el fondo de ahorro están exentos en todo o en parte.', f: 'Arts. 93 y 96 de la Ley del ISR' },
+  '501': { n: 'IMSS', q: 'Es tu cuota obrera al Seguro Social (enfermedad, invalidez y vida, cesantía y vejez), calculada sobre tu salario base de cotización.', f: 'Ley del Seguro Social' },
+  '506': { n: 'Crédito Infonavit', q: 'Es el pago de tu crédito de vivienda, según el aviso de retención que manda el Infonavit.', f: 'Art. 110 fr. III de la LFT' },
+  '507': { n: 'Diferencia de Infonavit', q: 'Es un ajuste del descuento del crédito Infonavit.', f: 'Art. 110 fr. III de la LFT' },
+  '511': { n: 'Descuento de azúcar', q: 'Es el descuento del azúcar que te entregaron.', f: '' },
+  '518': { n: 'Pensión alimenticia', q: 'Es el descuento que ordena un juez para pensión alimenticia.', f: 'Art. 110 fr. V de la LFT' },
+  '524': { n: 'Cuota del Sindicato Nacional', q: 'Es la cuota sindical ordinaria: el 2 % de tus salarios ordinarios y extraordinarios de la semana.', f: 'Art. 95 del Contrato Ley' },
+  '526': { n: 'Acuerdo de asamblea', q: 'Es un descuento aprobado por la asamblea de la Sección.', f: 'Art. 95 del Contrato Ley' },
+  '527': { n: 'Tesorería del sindicato', q: 'Es un descuento a favor de la tesorería del sindicato.', f: 'Art. 95 del Contrato Ley' },
+  '544': { n: 'Deportes de la Sección', q: 'Es la cuota para los deportes de la Sección.', f: 'Art. 95 del Contrato Ley' },
+  '557': { n: 'Aportación al fondo de ahorro', q: 'Es tu 6.85 % para tu fondo de ahorro.', f: 'Art. 93 del Contrato Ley' },
+  '565': { n: 'Descuento especial del sindicato', q: 'Es un descuento especial aprobado por el sindicato.', f: 'Art. 95 del Contrato Ley' },
+  '566': { n: 'Cuota sindical adicional', q: 'Es la cuota adicional de la Sección.', f: 'Art. 95 del Contrato Ley' },
+  '573': { n: 'Descuento especial', q: 'Es un descuento especial.', f: '' },
+  '592': { n: 'Préstamo con financiera (Umbral)', q: 'Es el pago de un préstamo con la financiera Umbral, que tú autorizaste descontar de tu nómina.', f: 'Art. 110 de la LFT' },
+  '604': { n: 'Aportación patronal al fondo de ahorro (depósito)', q: 'Es la misma aportación de la empresa (316) que se descuenta para depositarla a tu fondo; por eso no cambia tu neto.', f: 'Art. 93 del Contrato Ley' },
+  '611': { n: 'Ajuste por pago indebido', q: 'Es el descuento de algo que te pagaron de más en otra semana.', f: 'Art. 110 fr. I de la LFT' },
+  '622': { n: 'Préstamo del fondo de becas del sindicato', q: 'Es el pago de tu préstamo del fondo de becas del sindicato.', f: 'Art. 95 del Contrato Ley' },
+  '635': { n: 'Ajuste al subsidio causado', q: 'Es el ajuste del subsidio para el empleo.', f: 'Ley del ISR y decreto del subsidio para el empleo' },
+  '638': { n: 'ISR anual a cargo', q: 'Es el ISR que te faltó pagar en el ajuste anual del año anterior.', f: 'Art. 97 de la Ley del ISR' }
+};
+const CONC_PAL = [['septimo', '103'], ['sexto', '102'], ['sabado laborado', '104'], ['prima sabatina', '127'], ['sabatina', '127'], ['domingo laborado', '105'], ['prima dominical', '128'], ['festivo', '106'],
+  ['media hora de turno', '107'], ['1/2 hora turno', '107'], ['hora turno', '117'], ['hora de turno', '117'], ['alimentos', '108'], ['integ', '200'], ['integracion', '200'], ['comision sindical', '112'], ['compensacion', '114'],
+  ['incapacidad', '154'], ['presencia', '203'], ['puntualidad', '204'], ['premio', '203'], ['estimulo', '324'], ['productividad', '324'], ['cuota sindicato nacional', '524'], ['sindicato nacional', '524'],
+  ['cuota sindical adicional', '566'], ['acuerdo asamblea', '526'], ['acuerdo de asamblea', '526'], ['deportes', '544'], ['umbral', '592'], ['pago indebido', '611'], ['becas', '622'], ['azucar', '511'],
+  ['pension alimenticia', '518'], ['infonavit', '506'], ['imss', '501'], ['seguro social', '501'], ['subsidio', '635'], ['\\bisr\\b', '500'], ['matrimonio', '149'], ['nacimiento', '150'], ['defuncion', '153']];
+let NOM_CAT = null;
+async function salariosCat() {
+  if (NOM_CAT) return NOM_CAT;
+  NOM_CAT = {};
+  try { await cargarTab(); (TAB.deptos || []).forEach(d => (d.cats || []).forEach(c => { NOM_CAT[String(c.c)] = { ahora: c.ahora, antes: c.antes }; })); } catch (e) {}
+  return NOM_CAT;
+}
+const fISO = f => { const m = String(f || '').match(/^(\d\d)\/(\d\d)\/(\d{4})$/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+function salTab(puesto, fecha) {   // salario del tabulador de la categoría en esa fecha (null si no se puede saber)
+  const c = NOM_CAT && NOM_CAT[String(parseInt(puesto, 10))], f = fISO(fecha);
+  if (!c || !f) return null;
+  if (f < '2025-10-16' || f >= '2027-01-01') return null;
+  return f < '2026-10-16' ? c.antes : c.ahora;
+}
+function revisarRecibo(D, w) {
+  const f = n => (Math.round(n * 100) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), $$ = n => '$' + f(n);
+  const fd = n => (Math.round(n * 100) / 100).toLocaleString('es-MX', { maximumFractionDigits: 2 });
+  const DS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+  const dia = fe => { const m = String(fe || '').match(/^(\d\d)\/(\d\d)\/(\d{4})$/); return m ? `${DS[new Date(+m[3], +m[2] - 1, +m[1]).getDay()]} ${+m[1]}` : fe; };
+  const pto = p => { const m = String(p || '').match(/^(\d+)\s+(.*)$/); return m ? `${capital(m[2].toLowerCase())}, cat. ${m[1]}` : p; };
+  const AJC = new Set(['101', '102', '103', '104', '105', '106', '107', '108', '117', '127', '128', '200', '201', '316', '324', '557', '604']);
+  const R = D.rows.map(r => ({ c: String(r[0]), n: r[1], aj: !esEsp(w) && AJC.has(String(r[0])) && /^18\b/.test(String(r[2] || '')), fe: r[3], tno: String(r[4] || ''), p: r[5], d: parseFloat(r[7]) || 0, imp: +r[9] || 0 }));
+  const N = R.filter(r => !r.aj), A = R.filter(r => r.aj);
+  const sum = (c, L = N) => round2(L.filter(r => r.c === c).reduce((a, r) => a + r.imp, 0)), sd = (c, L = N) => L.filter(r => r.c === c).reduce((a, r) => a + r.d, 0);
+  const ci = cicloDe(w), rep = N.some(r => r.c === '102') || (ci && ci.tipo && ci.tipo !== 'zafra' && !esEsp(w));
+  const items = [], it = (c, o) => items.push(Object.assign({ c, n: (CONC[c] || {}).n || (R.find(r => r.c === c) || {}).n || c, f: (CONC[c] || {}).f || '' }, o));
+  const tolOk = (imp, exp, k = 1) => imp >= exp - 0.02 * Math.max(1, k) - 0.01;   // pagado igual o más (a tu favor) = bien
+  // --- 101 ---
+  const r101 = N.filter(r => r.c === '101' && r.d > 0);
+  if (r101.length) {
+    const grupos = {}; let malos = [];
+    r101.forEach(r => { const s = salTab(r.p, r.fe), rate = r.imp / r.d; const k = r.p + '|' + rate.toFixed(2); (grupos[k] = grupos[k] || { p: r.p, rate, d: 0, imp: 0 }); grupos[k].d += r.d; grupos[k].imp += r.imp;
+      if (s != null && !tolOk(r.imp, r.d * s, r.d)) malos.push(`${dia(r.fe)}: te pagaron ${$$(r.imp)} y el tabulador de ${pto(r.p)} da ${$$(r.d * s)}`); });
+    const det = Object.values(grupos).map(g => `${fd(g.d)} ${g.d === 1 ? 'día' : 'días'} × ${$$(g.rate)} (${pto(g.p)})`).join(' + ');
+    const conTab = r101.some(r => salTab(r.p, r.fe) != null);
+    const dobl = Object.entries(r101.reduce((a, r) => { (a[r.fe] = a[r.fe] || []).push(r); return a; }, {})).filter(([, v]) => v.length > 1).map(([fe]) => dia(fe));
+    const nDob = dobl.length ? ` El ${dobl.join(', ')} tienes dos jornadas pagadas a salario sencillo: si la segunda fue porque continuaste trabajando después de tu jornada (no llegó el relevo), el Art. 10 del Contrato Ley dice que se paga salario doble.` : '';
+    it('101', { imp: sum('101'), det: det + nDob + (malos.length ? '. ' + malos.join('; ') + '.' : conTab ? '. Coincide con el tabulador de cada categoría.' : ''), ok: malos.length ? false : conTab ? true : null });
+  }
+  // --- 102 / 103 ---
+  const nDias = new Set(r101.map(r => r.fe)).size, L = rep ? 5 : 6;
+  const tocan = nDias >= L - 1 ? 1 : nDias === L - 2 ? 0.75 : nDias / L;
+  const prom = r101.length ? r101.reduce((a, r) => a + r.imp, 0) / r101.reduce((a, r) => a + r.d, 0) : 0;
+  const hayEnf = N.some(r => r.c === '154'), hayPerm = N.some(r => ['149', '150', '153'].includes(r.c));
+  ['102', '103'].forEach(c => {
+    if (!N.some(r => r.c === c)) { if (c === '103' && r101.length && !esEsp(w)) it('103', { imp: 0, det: `No viene pago de séptimo día y trabajaste ${nDias} ${nDias === 1 ? 'día' : 'días'}.`, ok: null }); return; }
+    const imp = sum(c), dd = sd(c), exp = round2(tocan * prom);
+    const faltas = Math.max(0, L - nDias);
+    let det = `Trabajaste ${nDias} de ${L} días${faltas ? ` (${faltas} ${faltas === 1 ? 'falta' : 'faltas'})` : ''}: te toca ${fd(tocan)} ${tocan === 1 ? 'día' : 'de día'} × tu salario promedio de la semana ${$$(prom)} = ${$$(exp)}. Te pagaron ${fd(dd)} × = ${$$(imp)}.`;
+    det = det.replace(' × = ', ' = ');
+    if (c === '102') det = 'En reparación descansas sábado y domingo con salario. ' + det;
+    let ok = prom && nDias <= L ? imp >= exp - 0.02 - 0.006 * prom : null;
+    if (tocan < 1 && faltas === 2 && hayEnf) { det += ' Si tus 2 faltas fueron por enfermedad (incapacidad), el Art. 12 dice que te lo deben pagar completo.'; ok = ok && !hayEnf ? ok : null; }
+    if (tocan < 1 && hayPerm) det += ' Tuviste un permiso con goce de salario esa semana: pregunta si esos días se tomaron como faltas.';
+    it(c, { imp, det, ok });
+  });
+  // --- 104/127, 105/128, 106 ---
+  const porDia = (c, mult, txt) => { const rs = N.filter(r => r.c === c); if (!rs.length) return; let bad = [], conTab = false;
+    const det = rs.map(r => { const s = salTab(r.p, r.fe); if (s != null) { conTab = true; if (!tolOk(r.imp, r.d * mult * s)) bad.push(`${dia(r.fe)} debía ser ${$$(r.d * mult * s)}`); }
+      return `${dia(r.fe)}: ${txt(r, s)} = ${$$(r.imp)}`; }).join('; ');
+    it(c, { imp: sum(c), det: det + (bad.length ? `. Diferencia: ${bad.join('; ')}.` : '.'), ok: bad.length ? false : conTab ? true : null }); };
+  porDia('104', 1, (r, s) => `salario de ${pto(r.p)} ${$$(r.imp / (r.d || 1))}`);
+  porDia('127', 1, (r, s) => `40 % × ${$$(r.imp / (r.d || 1))}`);
+  porDia('105', 2, (r, s) => `doble × ${$$(r.imp / (r.d || 1) / 2)} (${pto(r.p)})`);
+  porDia('128', 1, (r, s) => `25 % × ${$$(r.imp / (r.d || 1))}`);
+  porDia('106', 2, (r, s) => `salario doble ${$$(r.imp / (r.d || 1) / 2)} × 2, además del día normal (101)`);
+  // --- tiempo de turno y alimentos ---
+  const turno = (c, fr, txt) => { const rs = N.filter(r => r.c === c); if (!rs.length) return; let bad = [], conTab = false;
+    rs.forEach(r => { const s = salTab(r.p, r.fe); if (s != null) { conTab = true; const e = s * fr(r); if (!tolOk(r.imp, e)) bad.push(`${dia(r.fe)} debía ser ${$$(e)}`); } });
+    const ej = rs[0], s0 = salTab(ej.p, ej.fe);
+    it(c, { imp: sum(c), det: `${rs.length} ${rs.length === 1 ? 'vez' : 'veces'}. ${txt(ej, s0)}${bad.length ? `. Diferencia: ${bad.join('; ')}` : ''}.`, ok: bad.length ? false : conTab ? true : null }); };
+  turno('107', r => r.tno === '3' ? 2 / 7 : 1 / 7.5, (r, s) => r.tno === '3' ? `Turno nocturno: salario ${s ? $$(s) : ''} ÷ 7 × 1 hora × 2 = ${$$(r.imp)}` : `Turno mixto: salario ${s ? $$(s) : ''} ÷ 7.5 × ½ hora × 2 = ${$$(r.imp)}`);
+  turno('117', () => 2 / 7, (r, s) => `Salario ${s ? $$(s) : ''} ÷ 7 × 2 = ${$$(r.imp)} por noche`);
+  turno('108', () => 1 / 16, (r, s) => `Salario ${s ? $$(s) : ''} ÷ 8 × ½ hora = ${$$(r.imp)} por jornada`);
+  const d103 = sd('103');
+  [['200', ['107', '117']], ['201', ['108']]].forEach(([c, base]) => {
+    const tb = round2(base.reduce((a, b) => a + sum(b), 0)), has = N.some(r => r.c === c);
+    if (!has) { if (tb > 0 && d103 > 0) it(c, { imp: 0, det: `Te pagaron ${$$(tb)} de ${base.join('/')} pero no viene su integración al séptimo día. Revisa si ese tiempo fue en un día que no trabajaste jornada normal.`, ok: null }); return; }
+    const imp = sum(c), jornadas = [sd('101'), nDias, sd('101') + sd('104'), sd('101') + sd('104') + sd('105')].filter(x => x > 0);
+    const exps = jornadas.map(j => round2(tb / j * d103)), ok = exps.some(e => Math.abs(e - imp) < 0.05 || imp > e);
+    const j = jornadas.find((x, i) => Math.abs(exps[i] - imp) < 0.05) || jornadas[0];
+    it(c, { imp, det: `${$$(tb)} de ${base.join(' y ')} ÷ ${fd(j)} jornadas × ${fd(d103)} ${d103 === 1 ? 'día' : 'días'} de séptimo = ${$$(tb / j * d103)}.`, ok: ok ? true : null });
+  });
+  // --- días pagados por otros motivos ---
+  ['112', '114', '130', '149', '150', '153', '218'].forEach(c => { if (!N.some(r => r.c === c)) return;
+    const dd = sd(c), imp = sum(c);
+    it(c, { imp, det: dd && !['114', '130', '218'].includes(c) ? `${fd(dd)} ${dd === 1 ? 'día' : 'días'} × ${$$(imp / dd)}.` : (CONC[c] || {}).q || '', ok: null }); });
+  if (N.some(r => r.c === '154')) { const rs = N.filter(r => r.c === '154'); let ok = true, conTab = false;
+    rs.forEach(r => { const s = salTab(r.p, r.fe); if (s != null) { conTab = true; if (!tolOk(r.imp, r.d * s, r.d)) ok = false; } });
+    const dd = sd('154'), imp = sum('154');
+    it('154', { imp, det: `${fd(dd * 2)} ${dd * 2 === 1 ? 'día' : 'días'} de incapacidad × 50 % = ${fd(dd)} ${dd === 1 ? 'día' : 'días'} × ${$$(imp / (dd || 1))} = ${$$(imp)}.`, ok: conTab && ok ? true : null }); }
+  ['203', '204'].forEach(c => { if (!R.some(r => r.c === c)) return; const rs = R.filter(r => r.c === c), dd = sd(c, R), imp = sum(c, R);
+    it(c, { imp, det: `${fd(dd)} ${dd === 1 ? 'día' : 'días'} de premio × ${$$(imp / (dd || 1))} (salario de tu plaza).${c === '204' && Math.abs(imp - sum('203', R)) < 0.02 ? ' Es igual al 203, como debe ser.' : ''}`, ok: c === '204' && R.some(r => r.c === '203') ? Math.abs(imp - sum('203', R)) < 0.02 : null, premio: true }); });
+  // --- vacaciones (nóminas especiales) ---
+  { const V = D.vac;
+    if (N.some(r => r.c === '134' || r.c === '205')) { const imp = round2(sum('134') + sum('205')), dd = sd('134') + sd('205');
+      let det = `${fd(dd)} días × ${$$(imp / (dd || 1))}.`, ok = null;
+      if (V && V.t && V.s) { const e = V.t * V.s; ok = tolOk(imp, e, V.t);
+        det = `Te corresponden ${fd(V.c)} días de vacaciones del ciclo${V.a ? ` + ${fd(V.a)} por antigüedad` : ''}${V.d ? ` + ${fd(V.d)} domingos y festivos dentro del periodo` : ''} = ${fd(V.t)} días × tu salario promedio ${$$(V.s)} = ${$$(e)}. Te pagaron ${fd(dd)} días = ${$$(imp)}.`; }
+      it('134', { imp, det, ok }); }
+    if (N.some(r => r.c === '136')) { const imp = sum('136'), dd = sd('136');
+      let det = `65 % sobre el salario de tus días de vacaciones: ${fd(dd)} días × ${$$(imp / (dd || 1))}.`, ok = null;
+      if (V && V.t && V.s) { const base = V.s + (V.u || 0), e = V.t * 0.65 * base; ok = tolOk(imp, e, V.t);
+        det = `65 % de ${fd(V.t)} días = ${fd(V.t * 0.65)} días × ${$$(base)}${V.u ? ' (salario más lo que integran tus medias horas)' : ''} = ${$$(e)}.`; }
+      it('136', { imp, det, ok }); }
+    if (esEsp(w) && N.some(r => r.c === '114') && V && V.t && (V.fc || V.fd)) { const x = items.find(i => i.c === '114'); const e = V.t * 1.65 * ((V.fc || 0) + (V.fd || 0));
+      if (x) { x.n = V.fc ? 'Comisión sindical en vacaciones' : 'Destajo en vacaciones'; x.det = `${fd(V.t)} días × 1.65 (vacaciones más prima) × ${$$((V.fc || 0) + (V.fd || 0))} diarios de ${V.fc ? 'comisión sindical' : 'destajo'} = ${$$(e)}.`; x.ok = tolOk(x.imp, e, V.t); x.f = 'Art. 40 del Contrato Ley'; } } }
+  // --- fondo de ahorro y estímulo ---
+  const b3 = round2(sum('101') + sum('102') + sum('103'));
+  if (N.some(r => r.c === '557' || r.c === '316')) { const s = fondoSemana(D);
+    const nF = (s.dobles.length ? ` El ${s.dobles.join(', ')} tuviste dos jornadas: la segunda es tiempo extra y no entra en el fondo.` : '') + (s.incap && !(s.okTr && s.okPa) ? ' Esa semana tuviste incapacidad: en esos recibos el sexto día se toma solo en parte para el fondo.' : '');
+    const dud = s.hayDobles && !s.dobles.length && !s.incap, nD = dud ? ' Tuviste dos jornadas algunos días en distintos puestos; no puedo saber con certeza cuáles cuentan como salario ordinario, así que tómalo solo como referencia.' : '';
+    it('557', { imp: s.tr, det: `6.85 % de tu salario ordinario ${$$(s.b)} = ${$$(s.esp)}.${nF}${nD}`, ok: dud && !s.okTr ? null : s.okTr });
+    it('316', { imp: round2(s.pa + s.paAj), det: `La empresa pone lo mismo: ${$$(s.esp)}${s.paAj ? ` (más un ajuste de ${$$(s.paAj)})` : ''}. Se descuenta con el 604 (${$$(s.dPa)}) para depositarlo a tu fondo.`, ok: dud && !s.okPa ? null : s.okPa }); }
+  if (N.some(r => r.c === '324')) { const imp = sum('324'), sF = fondoSemana(D), bb = [b3, sF.b].find(x => Math.abs(round2(x * NOM_PCT324) - imp) < 0.03) || b3, e = round2(bb * NOM_PCT324);
+    it('324', { imp, det: `6.88 % de tu salario ordinario ${$$(bb)} = ${$$(e)}.${sF.incap && !(Math.abs(imp - e) < 0.03 || imp > e) ? ' Esa semana tuviste incapacidad: en esos recibos el sexto día se toma solo en parte.' : ''}`, ok: Math.abs(imp - e) < 0.03 || imp > e ? true : sF.hayDobles && !sF.incap ? null : false }); }
+  // --- deducciones ---
+  if (N.some(r => r.c === '524')) { const imp = sum('524');
+    const bx = ['101', '102', '103', '104', '105', '106', '107', '108', '117', '200', '201', '127', '128'].reduce((a, c) => a + sum(c), 0);
+    const bs = [bx, bx + sum('112'), bx + sum('112') + sum('154') + sum('149') + sum('150') + sum('153')], bOk = bs.find(b => Math.abs(round2(b * 0.02) - imp) < 0.03);
+    it('524', { imp, det: `2 % de tus salarios de la semana (${$$(bOk || bs[1])}${sum('112') && bOk !== bx ? ', con la comisión sindical' : ''}) = ${$$((bOk || bs[1]) * 0.02)}.`, ok: bOk ? true : null, ded: true }); }
+  ['500', '501', '506', '507', '511', '518', '526', '527', '544', '565', '566', '573', '592', '611', '622', '635', '638', '400', '409', '418'].forEach(c => {
+    if (!N.some(r => r.c === c)) return; it(c, { imp: sum(c), det: (CONC[c] || {}).q || '', ok: null, ded: +c >= 500 }); });
+  // conceptos que no reconozco
+  const vistos = new Set(items.map(x => x.c).concat(['604']));
+  [...new Set(N.map(r => r.c))].filter(c => !vistos.has(c)).forEach(c => it(c, { imp: sum(c), det: (CONC[c] || {}).q || '', ok: null, ded: +c >= 500 }));
+  // ajustes (retroactivos, diferencias de otras semanas)
+  const aj = A.filter(r => !['203', '204'].includes(r.c));
+  items.forEach(x => { if (x.ded == null) x.ded = +x.c >= 500; });
+  return { items, aj: aj.map(r => ({ c: r.c, n: r.n, imp: r.imp })), rep, nDias };
+}
+async function chatNominaRevisa(q) {
+  if (!session || !session.data) return false;
+  const quiere = /(bien pagad|esta bien|estan bien|correct|revis|checa|chec|verific|cuadr|me pagaron bien|me pagaron mal|explica|explicame|desglosa|detalla|de donde sale|como sale|como se calcul|por que me (pagaron|pagan|descontaron|descuentan|quitaron|quitan))/.test(q);
+  const deNom = /(nomina|recibo|desglose|raya|pago de la semana|mi pago|mis pagos|semana|vacaciones|prima vacacional|prestacion|concepto)/.test(q);
+  const pregConc = /(que es|que son|que significa|que quiere decir|para que es|a que se refiere|por que me (pagan|pagaron|descuentan|descontaron|quitan|quitaron)|como se calcula|explica)/.test(q);
+  let code = (q.match(/\b(1\d\d|2\d\d|3\d\d|4\d\d|5\d\d|6\d\d)\b/) || [])[1];
+  if (code && !CONC[code]) code = null;
+  if (!code) { const k = CONC_PAL.find(([p]) => new RegExp(p.length > 4 || p.startsWith('\\') ? p : '\\b' + p + '\\b').test(q)); if (k) code = k[1]; }
+  const soloNomina = code && /(concepto|recibo|nomina|desglose|me (pagan|pagaron|descuentan|descontaron|quitan|quitaron))/.test(q) || (code && /^(1\d\d|2\d\d|3\d\d|5\d\d|6\d\d)$/.test(String((q.match(/\b\d{3}\b/) || [])[0])));
+  const exclusivos = ['102', '107', '108', '117', '127', '200', '201', '203', '204', '324', '524', '526', '544', '566', '592', '611', '622', '511'];
+  if (code && pregConc && (soloNomina || exclusivos.includes(code) || /(septimo|sexto dia|festivo laborado|domingo laborado|sabado laborado)/.test(q))) { await chatConcepto(code, q); return true; }
+  if (!(quiere && deNom)) return false;
+  // ¿qué recibo?
+  const d = session.data, todas = semanas(d), sem = todas.filter(x => !esEsp(x));
+  if (!todas.length) { bot('Aún no hay recibos de nómina tuyos para revisar.'); return true; }
+  const m = q.match(/semana\s*(\d{1,3})/) || q.match(/\b(\d{1,2})\b/);
+  let w = /(vacacion|prima vacacional|prestacion)/.test(q) ? todas.find(esEsp) : null;
+  if (!w && m) { const x = +m[1]; w = sem.find(s => semN(s) === x); if (w == null) { bot(`No tengo tu recibo de la semana ${x}. Tus recibos van de la semana ${semN(sem[sem.length - 1])} a la ${semN(sem[0])}.`); return true; } }
+  if (w == null) w = sem[0] != null ? sem[0] : todas[0];
+  const t = escribiendo(); let D;
+  // vacaciones con pago extra: se revisan juntas (la nómina y su complemento)
+  const baseE = esEsp(w) ? String(w).replace(/-extra\d*$/, '') : null, grupo = baseE ? todas.filter(x => esEsp(x) && String(x).replace(/-extra\d*$/, '') === baseE) : [w];
+  try { await salariosCat(); const Ds = []; for (const x of grupo) Ds.push(await cargarDesglose(x));
+    D = Ds.length > 1 ? Object.assign({}, Ds.find(x => x.vac) || Ds[0], { rows: Ds.flatMap(x => x.rows), tot: [0, 1, 2].map(i => round2(Ds.reduce((a, x) => a + (x.tot[i] || 0), 0))), juntas: Ds.length }) : Ds[0];
+    if (grupo.length > 1) w = grupo.find(x => x === baseE) || grupo[grupo.length - 1];
+  } catch (e) { t.remove(); bot('No pude abrir tu recibo. Revisa tu conexión a internet.'); return true; }
+  t.remove();
+  pintarRevision(D, w, code);
+  return true;
+}
+function pintarRevision(D, w, solo) {
+  const f = n => (Math.round(n * 100) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const Rv = revisarRecibo(D, w);
+  const bx = el('div', 'msg-acc');
+  const cab = el('div'); cab.append(el('b', null, `Revisión de tu recibo · ${etqSem(w)}${D.juntas ? ' (nómina y pago extra juntos)' : ''}`)); bx.append(cab);
+  bx.append(el('div', 'ley-nota', `${cicloDe(w) && !esEsp(w) ? cicloDe(w).nombre + ' · ' : ''}${periodo(w) || (D.info && D.info.periodo_txt) || ''}`));
+  const ico = x => x.ok === true ? '✅' : x.ok === false ? '⚠️' : 'ℹ️';
+  const sec = (tit, L) => { if (!L.length) return; const h = el('div'); h.style.marginTop = '10px'; h.append(el('b', null, tit)); bx.append(h);
+    L.forEach(x => { const e = el('div'); e.style.marginTop = '7px';
+      e.append(`${ico(x)} ${x.c} ${x.n}: ${x.ded ? '−' : ''}$${f(x.imp)}`);
+      if (x.det) e.append(el('div', 'ley-nota', x.det + (x.f ? ` Fundamento: ${x.f}.` : '')));
+      else if (x.f) e.append(el('div', 'ley-nota', `Fundamento: ${x.f}.`));
+      bx.append(e); }); };
+  const items = solo ? Rv.items.filter(x => x.c === solo) : Rv.items;
+  sec('Percepciones', items.filter(x => !x.ded));
+  sec('Deducciones', items.filter(x => x.ded));
+  if (!solo && Rv.aj.length) { const e = el('div', 'ley-nota'); e.style.marginTop = '8px';
+    e.textContent = 'Ajustes de otras semanas (retroactivos o diferencias): ' + Rv.aj.map(a => `${a.c} ${capital(String(a.n).toLowerCase())} $${f(a.imp)}`).join('; ') + '.'; bx.append(e); }
+  if (!solo) {
+    const malos = Rv.items.filter(x => x.ok === false), buenos = Rv.items.filter(x => x.ok === true).length;
+    const r = el('div'); r.style.marginTop = '10px';
+    r.append(el('b', null, malos.length ? `⚠️ Encontré ${malos.length} ${malos.length === 1 ? 'concepto' : 'conceptos'} por revisar: ${malos.map(x => x.c).join(', ')}.` : buenos ? `✅ ${buenos} ${buenos === 1 ? 'concepto revisado cuadra' : 'conceptos revisados cuadran'} con el Contrato Ley y el tabulador.` : 'No encontré diferencias en lo que se puede revisar.'));
+    bx.append(r);
+    if (malos.some(x => ['101', '104', '105', '106', '127', '128'].includes(x.c))) bx.append(el('div', 'ley-nota', 'Si en una semana siguiente te llegó una compensación (114) o un ajuste por esa diferencia, ya quedó cubierta.'));
+    bx.append(el('div', 'ley-nota', `Neto${D.juntas ? ' (sumando los pagos)' : ' de la semana'}: ${money(D.tot[2])}. ✅ = cuadra con la regla; ⚠️ = hay diferencia; ℹ️ = solo explicación (ISR, IMSS, Infonavit y descuentos dependen de datos que no vienen en el recibo). Es una revisión aproximada: si ves una diferencia, acércate a la Secretaría de Relaciones con este cálculo.`));
+  }
+  if (solo && !items.length) { bot(`En tu recibo de la ${etqMin(w)} no viene el concepto ${solo}.`); return; }
+  bot(bx);
+  chips(['Revisa mi nómina de todas las semanas', '¿Qué es la integración al séptimo día?', 'Revisa mi fondo de la última semana'].slice(0, 3));
+}
+async function chatConcepto(code, q) {
+  const C = CONC[code], bx = el('div', 'msg-acc');
+  const cab = el('div'); cab.append(el('b', null, `${code} · ${C.n}`)); bx.append(cab);
+  bx.append(el('div', null, C.q));
+  if (C.f) bx.append(el('div', 'ley-nota', `Fundamento: ${C.f}.`));
+  // ¿viene en sus recibos? se busca en el más reciente que lo tenga y se muestra su cálculo
+  const sem = semanas(session.data).filter(x => !esEsp(x)), t = escribiendo();
+  let hecho = false;
+  try { await salariosCat();
+    for (const w of sem.slice(0, 8)) { const D = await cargarDesglose(w); const x = revisarRecibo(D, w).items.find(i => i.c === code || (code === '557' && i.c === '557'));
+      if (x) { const e = el('div'); e.style.marginTop = '8px'; e.append(el('b', null, `En tu recibo de la ${etqMin(w)}: ${x.ded ? '−' : ''}${money(x.imp)} ${x.ok === true ? '✅' : x.ok === false ? '⚠️' : ''}`)); if (x.det && x.det !== C.q) e.append(el('div', 'ley-nota', x.det)); bx.append(e); hecho = true; break; } }
+  } catch (e) {}
+  t.remove();
+  if (!hecho && sem.length) bx.append(el('div', 'ley-nota', `En tus últimos recibos no viene este concepto.`));
+  bot(bx); chips(['Revisa mi nómina de la última semana', ...baseChips()].slice(0, 4));
+}
+async function chatNominaTodas(q) {
+  if (!/(revis|checa|verific|bien pagad|esta bien|estan bien|cuadr)/.test(q) || !/(nomina|recibo|desglose|pago)/.test(q) || !/(todas|todo|ciclo|ano|zafra completa|reparacion completa)/.test(q)) return false;
+  const sem = semanas(session.data).filter(x => !esEsp(x));
+  if (!sem.length) { bot('Aún no hay recibos de nómina tuyos para revisar.'); return true; }
+  const t = escribiendo(); await salariosCat(); const res = [];
+  for (const w of sem) { try { const D = await cargarDesglose(w); res.push([w, revisarRecibo(D, w)]); } catch (e) {} }
+  t.remove();
+  const bx = el('div', 'msg-acc'); const cab = el('div'); cab.append(el('b', null, `Revisé ${res.length} recibos`)); bx.append(cab);
+  const malas = res.filter(([, R]) => R.items.some(x => x.ok === false));
+  bx.append(el('div', null, malas.length ? `En ${res.length - malas.length} semanas todo cuadra. Estas tienen algo por revisar:` : '✅ En todas las semanas los conceptos revisados cuadran con el Contrato Ley y el tabulador.'));
+  malas.forEach(([w, R]) => { const e = el('div', 'ley-nota'); e.style.marginTop = '6px'; e.textContent = `⚠️ ${etqSem(w)}: ${R.items.filter(x => x.ok === false).map(x => `${x.c} ${x.n}`).join(', ')}.`; bx.append(e); });
+  if (malas.length) bx.append(el('div', 'ley-nota', 'Pregúntame «revisa mi nómina de la semana N» para ver el detalle de cada una.'));
+  bot(bx); chips(malas.slice(0, 3).map(([w]) => `Revisa mi nómina de la semana ${semN(w)}`)); return true;
 }
 async function chatSalarioPuesto(q) {
   if (!/(cuanto (gana|ganan|pagan|le pagan|les pagan|se paga|se le paga)|(salario|sueldo) (de|del|de los|de un|de una))/.test(q) || /(cuanto gano|mi (salario|sueldo)|minimo|caidos|integrad|promedio)/.test(q)) return false;
@@ -4718,7 +5020,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212191646';
+const APP_VERSION = '20261212193741';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
