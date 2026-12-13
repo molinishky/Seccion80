@@ -4212,10 +4212,50 @@ function revisarRecibo(D, w) {
 }
 /* Premio de presencia física y puntualidad (203/204): se paga por mes vencido. La empresa lo captura cuando ya se rayaron todos los días
    del mes: si la semana que se paga todavía trae un día del mes anterior, el premio entra hasta la nómina de la semana siguiente. */
+/* Art. 92 del Contrato Ley explicado por puntos, para responder cualquier duda del premio */
+const ART92 = [
+  { p: '1', t: 'Quién lo recibe', r: 'Los trabajadores sindicalizados de planta que en el mes no tengan ninguna falta de asistencia (justificada o injustificada) ni retardo en los días que trabajaron. Estar presente y llegar puntual a tu área es requisito indispensable.' },
+  { p: '2', t: 'Cuánto es', r: 'Días de salario ordinario por cada mes calendario sin faltas ni retardos: 1 día el primer mes, 3 días el segundo mes seguido, 5 el tercero y 6 desde el cuarto. Los 6 días se mantienen todo el tiempo que sigas sin faltas ni retardos; no se reinicia al cumplir 12 meses.' },
+  { p: '3', t: 'Planta temporal', r: 'Sigue la misma regla, pero los 6 días los alcanza hasta que trabaje 4 meses calendario sin faltas ni retardos, aunque sea en dos o más ciclos donde tenga su planta. Cuando trabaja como eventual (en el ciclo donde no tiene planta) no le toca el premio.' },
+  { p: '4', t: 'Si tienes una falta o retardo', r: 'Cualquier falta (justificada o injustificada) o retardo reinicia el premio, sin importar el nivel que tenías: el siguiente mes completo sin faltas ni retardos vuelve a ser de 1 día, y así hasta llegar otra vez a 6.' },
+  { p: '5', t: 'Con qué salario', r: 'Con el salario diario ordinario del tabulador de la plaza de la que eres titular, aunque esa semana hayas cubierto otro puesto.' },
+  { p: '6', t: 'Para qué no cuenta', r: 'El premio no cuenta para la gratificación de fin de zafra, el aguinaldo, las vacaciones, la prima vacacional, la prima de antigüedad, las indemnizaciones ni las incapacidades.' },
+  { p: '7', t: 'Descansos y vacaciones', r: 'Tu descanso semanal y tus vacaciones no interrumpen el premio: no cuentan como faltas y no rompen la cadena de meses.' },
+  { p: '8', t: 'Comisiones mixtas', r: 'Los integrantes de las Comisiones Mixtas de Productividad, Capacitación y Adiestramiento, y de Higiene y Seguridad reciben el premio mientras cumplan los requisitos y estén dedicados a las funciones de la comisión.' },
+  { p: '9', t: 'Comité Ejecutivo Local', r: 'Los miembros del Comité Ejecutivo Local de la Sección, y quien sea representante obrero ante las Juntas de Conciliación y Arbitraje, reciben el premio durante el tiempo de su cargo.' },
+  { p: '10', t: 'Riesgo de trabajo', r: 'Las faltas por riesgo de trabajo (accidente o enfermedad de trabajo) no cuentan como faltas para el premio. Las incapacidades por enfermedad general sí cuentan como falta para este premio.' },
+  { p: '11', t: 'No se puede cambiar en la Sección', r: 'Este reglamento no lo pueden modificar las Secciones ni los Ingenios por su cuenta; solo cambia en la revisión del Contrato Ley.' },
+  { p: '12', t: 'Sin duplicar premios', r: 'Donde ya exista por convenio o costumbre otro premio de asistencia y puntualidad, la Sección escoge cuál aplicar; no puede haber dos premios por lo mismo.' }
+];
+const ART92_TEMAS = [
+  [/(eventual|temporal|planta temporal|no soy de planta|sin planta)/, ['3', '1']],
+  [/(retardo|llegue tarde|tarde|falta justificada|justificad|permiso|falte|una falta|me reinici|se reinicia|vuelve a empezar|pierdo|lo pierdo)/, ['4', '1', '10']],
+  [/(incapacidad|enfermedad|enfermo|accidente|riesgo de trabajo|imss|seguro)/, ['10', '4']],
+  [/(vacacion|descanso|dia de descanso)/, ['7']],
+  [/(que salario|con que salario|cual salario|sueldo|salario de mi plaza|otro puesto|plaza)/, ['5']],
+  [/(aguinaldo|prima vacacional|antiguedad|indemniz|gratificacion|integra)/, ['6']],
+  [/(comision mixta|comisiones mixtas|capacitacion|higiene|productividad)/, ['8']],
+  [/(comite|delegado|secretario|cargo sindical|representante|junta)/, ['9']],
+  [/(cuantos dias|cuanto es|niveles|nivel|6 dias|seis dias|doce meses|12 meses|un ano|maximo)/, ['2']],
+  [/(quien|derecho|requisito|me toca)/, ['1', '3']],
+  [/(modific|cambiar|seccion lo puede|convenio|costumbre|duplic|dos premios)/, ['11', '12']]
+];
 async function chatPremio(q) {
-  if (!/(premio|presencia|puntualidad|asistencia perfecta)/.test(q)) return false;
-  if (!/(no me (pagaron|llego|salio|vino|cayo|dieron|han pagado)|cuando (pagan|me pagan|llega|sale|cae|dan|me lo pagan|lo pagan|se paga)|por ?que no|no viene|no aparece|no esta|falta|me toca|cuanto|cuando)/.test(q)) return false;
-  if (/(que dice|articulo|clausula)/.test(q)) return false;
+  if (!/(premio|presencia|puntualidad|asistencia perfecta|articulo 92|art\.? 92|art 92)/.test(q)) return false;
+  if (/(articulo|art\.?|clausula)\s*\d+/.test(q) && !/\b92\b/.test(q)) return false;
+  const pago = /(no me (pagaron|llego|salio|vino|cayo|dieron|han pagado)|cuando (pagan|me pagan|llega|sale|cae|dan|me lo pagan|lo pagan|se paga)|por ?que no|no viene|no aparece|no esta|que dia|dia 15|dias 15|el 15|quince|fecha de pago|en que semana|cada cuando|mes vencido)/.test(q);
+  const dice15 = /(dia 15|dias 15|el 15|quince)/.test(q);
+  const todo = /(que dice|explica|explicame|articulo|reglamento|clausula|como funciona|en que consiste|reglas)/.test(q);
+  const temas = [...new Set(ART92_TEMAS.filter(([re]) => re.test(q)).flatMap(([, ps]) => ps))];
+  if (!pago && (todo || temas.length)) {
+    const bx = el('div', 'msg-acc'); const cab = el('div'); cab.append(el('b', null, 'Premio de presencia física y puntualidad · Art. 92 del Contrato Ley')); bx.append(cab);
+    const L = todo && !temas.length ? ART92 : ART92.filter(x => temas.includes(x.p));
+    L.forEach(x => { const e = el('div'); e.style.marginTop = '7px'; e.append(el('b', null, `${x.t} (punto ${x.p}): `), x.r); bx.append(e); });
+    if (todo && !temas.length) { const e = el('div'); e.style.marginTop = '7px'; e.append(el('b', null, 'Cómo se paga en el recibo: '), 'Los días del premio se dividen a la mitad entre el 203 (presencia física) y el 204 (puntualidad), y se paga por mes vencido, 2 o 3 semanas después de que termina el mes.'); bx.append(e); }
+    bx.append(el('div', 'ley-nota', 'Si tienes un caso en particular, acércate a la Secretaría de Relaciones.'));
+    bot(bx); chips(['¿Cuándo pagan el premio de presencia?', 'Si tengo una falta justificada, ¿pierdo el premio?', '¿Qué dice el artículo 92?'].slice(0, 3)); return true;
+  }
+  if (!pago && !/(falta|me toca|cuanto)/.test(q)) return false;
   const fL = d => `${d.getDate()} de ${MESES_L[d.getMonth()]}`, DSL = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   // último mes ya terminado y la nómina en la que entra su premio
@@ -4229,6 +4269,7 @@ async function chatPremio(q) {
   try { await salariosCat(); for (const w of sem.slice(0, 10)) { const D = await cargarDesglose(w); const R = revisarRecibo(D, w); const x = R.items.find(i => i.c === '203'); if (x) { ult = { w, x, y: R.items.find(i => i.c === '204') }; break; } } } catch (e) {}
   t.remove();
   const bx = el('div', 'msg-acc'); const cab = el('div'); cab.append(el('b', null, 'Premio de presencia física y puntualidad')); bx.append(cab);
+  if (dice15) bx.append(el('div', null, 'El Contrato Ley no dice que el premio se pague el día 15. El Art. 92 solo dice que se gana por cada mes calendario sin faltas ni retardos; no pone fecha de pago. En el Ingenio se paga así:'));
   bx.append(el('div', null, 'Se paga por mes vencido: la empresa lo captura hasta que ya se rayaron todos los días de ese mes. Si la semana que se paga todavía trae algún día del mes anterior, el premio entra hasta la nómina de la semana siguiente; por eso llega 2 o 3 semanas después de que termina el mes.'));
   const p = el('div'); p.style.marginTop = '8px';
   const trae = k.trae ? `La semana del ${fL(new Date(k.dom.getFullYear(), k.dom.getMonth(), k.dom.getDate() - 6))} al ${fL(k.dom)} todavía trae ${k.fin.getDate() === new Date(k.dom.getFullYear(), k.dom.getMonth(), k.dom.getDate() - 6).getDate() ? 'el' : 'días del'} ${fL(k.fin)}, así que el` : 'El';
@@ -5054,7 +5095,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212194629';
+const APP_VERSION = '20261212195027';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
