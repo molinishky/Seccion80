@@ -3910,7 +3910,7 @@ function chatDestajo(q) {
    Art. 93 del Contrato Ley y su Reglamento del Fondo de Ahorros (Art. 3): el trabajador aporta el 6.85 % de sus salarios nominales
    ordinarios de la semana y la empresa otro 6.85 % (13.70 % en total), cada semana. En el recibo: 557 = aportación del trabajador
    (descuento), 316 = aportación patronal (percepción) y 604 = la misma aportación patronal descontada para depositarla en el fondo.
-   Base que se usa: 101 Sueldos y salarios + 102 Sexto día + 103 Séptimo día (así cuadra en el 97 % de los recibos de 2026).
+   Base que se usa: 101 Sueldos y salarios + 103 Séptimo día, y en reparación también 102 Sexto día (en zafra no hay sexto día); así cuadra en el 97 % de los recibos de 2026.
    LISR Art. 27 fr. XI (deducible: aportación patronal igual a la del trabajador, máximo 13 % del salario y 1.3 salarios mínimos al año),
    LISR Art. 93 fr. XI (exento para el trabajador) y penúltimo párrafo (no cuenta en el tope de previsión social), RLISR Art. 49. */
 const FA_PCT = 0.0685, FA_BASE = ['101', '102', '103'];
@@ -3966,12 +3966,13 @@ async function chatFondoRevisa(q) {
   const movs = Object.fromEntries((d.movs || []).filter(m => m.t === 'A').map(m => [String((String(m.c || '').match(/Semana (\d+)/) || [])[1] || ''), m]));
   const bx = el('div', 'msg-acc');
   const malas = res.filter(([, s]) => !s.okTr || !s.okPa);
-  const nota = (s) => s.incap ? ' Esa semana tuviste incapacidad: en esos recibos el sexto día se toma solo en parte para el fondo.' : '';
+  const nota = (s) => s.incap ? (s.base['102'] > 0.004 ? ' Esa semana tuviste incapacidad: en esos recibos el sexto día se toma solo en parte para el fondo.' : ' Esa semana tuviste incapacidad.') : '';
   if (res.length === 1) {
     const [w, s] = res[0];
     bx.append(el('div', null, `Fondo de ahorro · ${etqSem(w)}${periodo(w) ? ' (' + periodo(w) + ')' : ''}:`));
     const L = (a, b2) => { const e = el('div'); e.style.marginTop = '6px'; e.append(a); if (b2) e.append(el('div', 'ley-nota', b2)); bx.append(e); };
-    L(`Tu salario ordinario de la semana: $${f(s.b)}`, `Sueldo (101) $${f(s.base['101'])} + Sexto día (102) $${f(s.base['102'])} + Séptimo día (103) $${f(s.base['103'])}. Las horas extra, domingos, primas, premios, comisión e incapacidades no cuentan.`);
+    { const comp = [['101', 'Sueldo'], ['102', 'Sexto día'], ['103', 'Séptimo día']].filter(([c]) => Math.abs(s.base[c]) > 0.004).map(([c, n]) => `${n} (${c}) $${f(s.base[c])}`);
+      L(`Tu salario ordinario de la semana: $${f(s.b)}`, `${comp.length > 1 ? comp.join(' + ') + '. ' : ''}Las horas extra, domingos, primas, premios, comisión e incapacidades no cuentan.`); }
     L(`6.85 % de $${f(s.b)} = $${f(s.esp)}`);
     L(`${s.okTr ? '✅' : '⚠️'} Tu aportación (557): te descontaron $${f(s.tr)}${s.okTr ? ', está bien.' : `; debía ser $${f(s.esp)} (diferencia de $${f(Math.abs(s.tr - s.esp))}).`}`);
     L(`${s.okPa ? '✅' : '⚠️'} Aportación de la empresa (316): $${f(s.pa)}${s.okPa ? ', está bien.' : `; debía ser $${f(s.esp)} (diferencia de $${f(Math.abs(s.pa - s.esp))}).`}`, `En el mismo recibo se descuenta con el 604 ($${f(s.dPa)}) para depositarla en tu fondo; por eso no cambia tu neto.`);
@@ -4717,7 +4718,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212191141';
+const APP_VERSION = '20261212191646';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
