@@ -3790,7 +3790,7 @@ async function chatPrestacion(q) {
     const bx = el('div', 'msg-acc');
     const cab = el('div'); const b = el('b', null, x.titulo); cab.append(b); bx.append(cab);
     const of = x.oficial;   // ya se subió su desglose de pago o el Excel de ese cálculo: deja de ser aproximado
-    const tot = el('div', null, of && of.fuente === 'desglose' ? `Te corresponden ${money(x.total)} brutos. En tu desglose de pago (${of.titulo}) vienen ${money(of.bruto)} brutos y ${money(of.neto)} netos.` : `${of ? 'Te corresponden' : 'Aproximadamente'} ${money(x.total)}${x.parcial ? ', a la fecha' : ''} (bruto, sin ISR).`);
+    const tot = el('div', null, of && of.fuente === 'desglose' ? `${Math.abs(x.total - of.bruto) < 1 ? `Te corresponden ${money(x.total)} brutos. ` : ''}En tu desglose de pago (${of.titulo}) vienen ${money(of.bruto)} brutos y ${money(of.neto)} netos.` : `${of ? 'Te corresponden' : 'Aproximadamente'} ${money(x.total)}${x.parcial ? ', a la fecha' : ''} (bruto, sin ISR).`);
     tot.style.marginTop = '6px'; bx.append(tot);
     x.lineas.forEach(l => { const d = el('div', 'ley-nota', l); d.style.marginTop = '6px'; bx.append(d); });
     const pg = el('div', 'ley-nota', 'Cuándo: ' + x.pago + '.' + (x.parcial ? ' El ciclo no ha terminado: la cantidad crece con cada nómina.' : '')); pg.style.marginTop = '6px'; bx.append(pg);
@@ -4172,16 +4172,16 @@ function revisarRecibo(D, w) {
   { const V = D.vac;
     if (N.some(r => r.c === '134' || r.c === '205')) { const imp = round2(sum('134') + sum('205')), dd = sd('134') + sd('205');
       let det = `${fd(dd)} días × ${$$(imp / (dd || 1))}.`, ok = null;
-      if (V && V.t && V.s) { const e = V.t * V.s; ok = tolOk(imp, e, V.t);
+      if (V && V.t && V.s && tolOk(imp, V.t * V.s, V.t)) { const e = V.t * V.s; ok = true;
         det = `Te corresponden ${fd(V.c)} días de vacaciones del ciclo${V.a ? ` + ${fd(V.a)} por antigüedad` : ''}${V.d ? ` + ${fd(V.d)} domingos y festivos dentro del periodo` : ''} = ${fd(V.t)} días × tu salario promedio ${$$(V.s)} = ${$$(e)}. Te pagaron ${fd(dd)} días = ${$$(imp)}.`; }
       it('134', { imp, det, ok }); }
     if (N.some(r => r.c === '136')) { const imp = sum('136'), dd = sd('136');
       let det = `65 % sobre el salario de tus días de vacaciones: ${fd(dd)} días × ${$$(imp / (dd || 1))}.`, ok = null;
-      if (V && V.t && V.s) { const base = V.s + (V.u || 0), e = V.t * 0.65 * base; ok = tolOk(imp, e, V.t);
+      if (V && V.t && V.s && tolOk(imp, V.t * 0.65 * (V.s + (V.u || 0)), V.t)) { const base = V.s + (V.u || 0), e = V.t * 0.65 * base; ok = true;
         det = `65 % de ${fd(V.t)} días = ${fd(V.t * 0.65)} días × ${$$(base)}${V.u ? ' (salario más lo que integran tus medias horas)' : ''} = ${$$(e)}.`; }
       it('136', { imp, det, ok }); }
     if (esEsp(w) && N.some(r => r.c === '114') && V && V.t && (V.fc || V.fd)) { const x = items.find(i => i.c === '114'); const e = V.t * 1.65 * ((V.fc || 0) + (V.fd || 0));
-      if (x) { x.n = V.fc ? 'Comisión sindical en vacaciones' : 'Destajo en vacaciones'; x.det = `${fd(V.t)} días × 1.65 (vacaciones más prima) × ${$$((V.fc || 0) + (V.fd || 0))} diarios de ${V.fc ? 'comisión sindical' : 'destajo'} = ${$$(e)}.`; x.ok = tolOk(x.imp, e, V.t); x.f = 'Art. 40 del Contrato Ley'; } } }
+      if (x) { x.n = V.fc ? 'Comisión sindical en vacaciones' : 'Destajo en vacaciones'; x.det = `${fd(V.t)} días × 1.65 (vacaciones más prima) × ${$$((V.fc || 0) + (V.fd || 0))} diarios de ${V.fc ? 'comisión sindical' : 'destajo'} = ${$$(e)}.`; x.ok = tolOk(x.imp, e, V.t) ? true : null; if (!x.ok) x.det = `${fd(V.t)} días × 1.65 (vacaciones más prima) × lo diario de ${V.fc ? 'comisión sindical' : 'destajo'}.`; x.f = 'Art. 40 del Contrato Ley'; } } }
   // --- fondo de ahorro y estímulo ---
   const b3 = round2(sum('101') + sum('102') + sum('103'));
   if (N.some(r => r.c === '557' || r.c === '316')) { const s = fondoSemana(D);
@@ -5020,7 +5020,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212193741';
+const APP_VERSION = '20261212194118';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
