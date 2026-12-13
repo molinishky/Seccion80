@@ -3688,7 +3688,7 @@ async function enviarChat(raw) {
     const B = ['Según mis cálculos te tocan 3 gallinas, un costal de azúcar y medio burro. 🐔', 'Tu saldo es de 1 millón de pesos… en billetes del Monopoly. 💸', 'El sindicato decidió que a partir de hoy trabajas los domingos gratis. 😱'];
     bot(B[Math.floor(Math.random() * B.length)]); await new Promise(r => setTimeout(r, 1600)); bot('¡Inocente palomita! 🕊️ Ahora sí, aquí va la respuesta de verdad:'); await new Promise(r => setTimeout(r, 500));
   }
-  let q = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  let q = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), textAug = text;
   if (chatStage !== 'loan' && chatStage !== 'loanConfirm' && chatDestajo(q)) return;   // destajo de Secado y Envase (antes de corregir ortografía: PT, SB, TMI, TL4)
   if (chatStage !== 'loan' && chatStage !== 'loanConfirm') {   // faltas de ortografía: se corrige y se le dice qué se entendió
     try { const cz = ortoCorregir(q, await ortoVocApp()); if (cz.cambios.length) { q = cz.texto; const n = el('div', 'ley-nota', `Entendí: «${q}» (corregí ${cz.cambios.map(([a, b]) => `${a} → ${b}`).join(', ')}).`); bot(n); } } catch (e) {}
@@ -3705,6 +3705,11 @@ async function enviarChat(raw) {
       if (tipo === 'fondo') { await chatFondoRevisa(todo ? 'revisa mi fondo de todas' : 'revisa mi fondo', todo ? null : w); return; }
       if (tipo === 'desglose') { const t = escribiendo(); let d; try { d = await refresh(); } catch (e) { t.remove(); bot('No pude cargar tu información. Revisa tu conexión a internet.'); return; } t.remove(); return chatDesglose('desglose', d, w); }
     }
+  }
+  { // continuidad: si la pregunta no dice de qué tema es («y lo pagaron bien?», «y cuánto es?»), se toma el tema de la plática
+    const tq = temaDe(q);
+    if (CTX_TEMA && ((!tq && esSeguimiento(q)) || (/^(y si|y cuando|y en caso|y que pasa si|y que tal si)\b/.test(q.trim()) && (!tq || tq.palabras !== CTX_TEMA.palabras)))) { q = q + ' ' + CTX_TEMA.palabras; textAug = text + ' ' + CTX_TEMA.palabras; }
+    const t2 = temaDe(q); if (t2) CTX_TEMA = t2;
   }
   if (/por ?que (es |sale |son )?aproximad|por que dice aproximad|explicame lo aproximado/.test(q)) return explicarAproximado();
   if (chatStage === 'tabciclo') { const r = await pasoTabCiclo(q); if (r !== false) return; }
@@ -3769,7 +3774,7 @@ async function enviarChat(raw) {
     return;
   }
   if (/^(hola|buen|que tal|hey|gracias)\b/.test(q) && q.split(/\s+/).length <= 4) { bot(/^gracias/.test(q) ? '¡Con gusto! Aquí estoy para lo que necesites.' : '¡Hola! ¿Quieres tu saldo, tu desglose de nómina o tienes alguna duda sobre la ley o el Contrato Ley?'); chips(baseChips()); return; }
-  if (legal || esConsultaLey(q) || buscarFAQ(text) || tokens(text).length >= 2) { if (await responderLey(text)) return; }
+  if (legal || esConsultaLey(q) || buscarFAQ(textAug) || tokens(textAug).length >= 2) { if (await responderLey(textAug)) return; }
   { const bx = el('div', 'msg-acc sin-pdf'); bx.append(el('div', null, 'No encontré algo claro sobre eso. Puedo darte tu saldo del fondo de ahorro, tu desglose de nómina de cualquier semana o buscar en la Ley Federal del Trabajo, el Contrato Ley y la Ley del ISR. Prueba, por ejemplo: "¿qué dice la ley sobre la prima vacacional?" o "artículo 87".'), el('div', 'ley-nota', 'Si prefieres, envíale tu duda al Secretario de Relaciones:'), botonSecretario('con una duda')); bot(bx); }
   chips(baseChips());
 }
@@ -3946,6 +3951,26 @@ function fondoSemana(D) {
   const iU = iTr > 0 ? iTr : iPa > 0 ? iPa : 0, bU = bases[iU];
   return { base, b: bU, bTotal: b, esp: round2(bU * FA_PCT), tr, pa, paAj, dPa, incap, dobles: iU > 0 ? dobles.map(([f]) => f) : [], hayDobles: dobles.length > 0, okTr: iTr >= 0, okPa: iPa >= 0 };
 }
+/* ================= Continuidad de la plática ================= */
+let CTX_TEMA = null;
+const TEMAS = [
+  [/(fondo|ahorro|\b557\b|\b316\b|\b604\b)/, 'fondo de ahorro'],
+  [/(prestamo|\bdebo\b|adeudo)/, 'prestamo'],
+  [/(premio|presencia|puntualidad|articulo 92|art\.? 92)/, 'premio de presencia'],
+  [/(aguinaldo)/, 'aguinaldo'],
+  [/(prima vacacional|vacacion)/, 'vacaciones'],
+  [/(destajo|envase|bultos)/, 'destajo'],
+  [/(escalafon|antiguedad)/, 'escalafon'],
+  [/(nomina|recibo|desglose|raya|mi semana|mi pago)/, 'nomina'],
+  [/(incapacit)/, 'incapacidad'],
+  [/(jubila|pension)/, 'jubilacion']
+];
+function temaDe(q) { const t = TEMAS.find(([re]) => re.test(q)); if (t) return { palabras: t[1] };
+  const k = CONC_PAL.find(([p]) => p.length > 4 && !p.startsWith('\\') && q.includes(p)); return k ? { palabras: k[0] } : null; }
+function esSeguimiento(q) {
+  const w = q.trim().split(/\s+/).length;
+  return /^(y|e|entonces|pero|osea|o sea|ok y|oye y|y si)\b/.test(q.trim()) || /\b(lo|la|los|las|eso|esa|ese|esto|esta cantidad|ahi|alli)\b/.test(q) && w <= 9 || w <= 4 && /(bien|mal|cuanto|cuando|por ?que|como|completo|correcto|pagaron|pagan|descontaron|toca|dan)/.test(q);
+}
 /* ================= ¿De qué semana? Se pregunta antes de revisar y se habla por fechas, no por número de semana ================= */
 let PEND_SEM = null;
 const MES_I = { enero: 0, febrero: 1, marzo: 2, abril: 3, mayo: 4, junio: 5, julio: 6, agosto: 7, septiembre: 8, octubre: 9, noviembre: 10, diciembre: 11 };
@@ -3990,7 +4015,15 @@ async function chatFondoRevisa(q, wF) {
     bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93, inciso d), del Contrato Ley y Art. 4 de su Reglamento del Fondo de Ahorros (hasta el 80 %); Art. 49, fr. III, del Reglamento de la Ley del ISR (el préstamo no puede pasar de tu saldo y, si pides más de uno en el año, el anterior debe estar pagado). Si quieres el oficio de solicitud, escríbeme «quiero un préstamo».'));
     bot(bx); chips(['Quiero un préstamo', 'Revisa mi fondo']); return true;
   }
-  const revisa = /(bien|correct|revis|calcul|checa|chec|verific|cuadr|cuanto (me )?(descuentan|quitan|aporta|aportan|depositan)|por ?que|descont|descuento|base|semana|me (quitaron|descontaron)|completo|mal)/.test(q);
+  if (/(me (pagaron|entregaron|dieron|depositaron|regresaron) (el |mi )?fondo|ya (pagaron|entregaron|dieron) (el )?fondo|cuando (pagan|entregan|dan|regresan|me dan) (el |mi )?fondo|retiro del fondo|retirar (el |mi )?fondo|sacar (el |mi )?fondo)/.test(q) && !/(bien|correct|revis|calcul|cuadr|semana)/.test(q)) {
+    const d = session.data, bx = el('div', 'msg-acc');
+    bx.append(el('div', null, 'El fondo de ahorro se entrega completo una vez al año, en la última semana del mes que se haya convenido, o cuando termina tu relación de trabajo. Mientras tanto, cada semana se te va depositando tu 6.85 % y el 6.85 % de la empresa.'));
+    if (d && typeof d.saldo === 'number') { const e = el('div'); e.style.marginTop = '8px'; e.append(el('b', null, `Hoy tienes acumulado ${money(d.saldo)}.`)); bx.append(e);
+      const m = (d.movs || []).filter(x => x.t === 'A').sort((a, b) => String(b.f).localeCompare(String(a.f)))[0]; if (m) bx.append(el('div', 'ley-nota', `Tu último depósito: ${money(m.m)} (tú ${money(m.tr)} + empresa ${money(m.pa)}), ${String(m.c || '').replace(/^Semana \d+ · /, 'semana ')}.`)); }
+    bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93 inciso c) del Contrato Ley y Art. 4 de su Reglamento del Fondo de Ahorros; Art. 49 fr. I del Reglamento de la Ley del ISR.'));
+    bot(bx); chips(['¿Me lo depositaron bien?', '¿Cuánto me prestan del fondo?', 'Mi saldo']); return true;
+  }
+  const revisa = /(bien|correct|revis|calcul|checa|chec|verific|cuadr|depositaron bien|cuanto (me )?(descuentan|quitan|aporta|aportan|depositan)|por ?que|descont|descuento|base|semana|me (quitaron|descontaron)|completo|mal)/.test(q);
   const leyes = /(isr|impuesto|exent|deducib|tope|limite|13 ?%|ley|reglamento|integra|salario integrado|sat)/.test(q);
   if (!revisa && !leyes) return false;
   const d = session.data, f = n => n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -4275,7 +4308,7 @@ const ART92 = [
 const ART92_TEMAS = [
   [/(eventual|temporal|planta temporal|no soy de planta|sin planta)/, ['3', '1']],
   [/(retardo|llegue tarde|tarde|falta justificada|justificad|permiso|falte|una falta|me reinici|se reinicia|vuelve a empezar|pierdo|lo pierdo)/, ['4', '1', '10']],
-  [/(incapacidad|enfermedad|enfermo|accidente|riesgo de trabajo|imss|seguro)/, ['10', '4']],
+  [/(incapacit|enferm|accidente|riesgo de trabajo|imss|seguro)/, ['10', '4']],
   [/(vacacion|descanso|dia de descanso)/, ['7']],
   [/(que salario|con que salario|cual salario|sueldo|salario de mi plaza|otro puesto|plaza)/, ['5']],
   [/(aguinaldo|prima vacacional|antiguedad|indemniz|gratificacion|integra)/, ['6']],
@@ -4294,7 +4327,7 @@ async function chatPremio(q) {
   const temas = [...new Set(ART92_TEMAS.filter(([re]) => re.test(q)).flatMap(([, ps]) => ps))];
   if (!pago && (todo || temas.length)) {
     const bx = el('div', 'msg-acc'); const cab = el('div'); cab.append(el('b', null, 'Premio de presencia física y puntualidad · Art. 92 del Contrato Ley')); bx.append(cab);
-    const L = todo && !temas.length ? ART92 : ART92.filter(x => temas.includes(x.p));
+    const L = todo && !temas.length ? ART92 : temas.map(p => ART92.find(x => x.p === p)).filter(Boolean);
     L.forEach(x => { const e = el('div'); e.style.marginTop = '7px'; e.append(el('b', null, `${x.t} (punto ${x.p}): `), x.r); bx.append(e); });
     if (todo && !temas.length) { const e = el('div'); e.style.marginTop = '7px'; e.append(el('b', null, 'Cómo se paga en el recibo: '), 'Los días del premio se dividen a la mitad entre el 203 (presencia física) y el 204 (puntualidad), y se paga por mes vencido, 2 o 3 semanas después de que termina el mes.'); bx.append(e); }
     bx.append(el('div', 'ley-nota', 'Si tienes un caso en particular, acércate a la Secretaría de Relaciones.'));
@@ -5154,7 +5187,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212210240';
+const APP_VERSION = '20261213004048';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
