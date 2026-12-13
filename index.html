@@ -3969,6 +3969,7 @@ function temaDe(q) { const t = TEMAS.find(([re]) => re.test(q)); if (t) return {
   const k = CONC_PAL.find(([p]) => p.length > 4 && !p.startsWith('\\') && q.includes(p)); return k ? { palabras: k[0] } : null; }
 function esSeguimiento(q) {
   const w = q.trim().split(/\s+/).length;
+  if (/^(me|ya me) (pagaron|depositaron) (bien|mal|completo)\W*$/.test(q.trim())) return false;   // pregunta completa: es de su nómina
   return /^(y|e|entonces|pero|osea|o sea|ok y|oye y|y si)\b/.test(q.trim()) || /\b(lo|la|los|las|eso|esa|ese|esto|esta cantidad|ahi|alli)\b/.test(q) && w <= 9 || w <= 4 && /(bien|mal|cuanto|cuando|por ?que|como|completo|correcto|pagaron|pagan|descontaron|toca|dan)/.test(q);
 }
 /* ================= ¿De qué semana? Se pregunta antes de revisar y se habla por fechas, no por número de semana ================= */
@@ -4017,11 +4018,17 @@ async function chatFondoRevisa(q, wF) {
   }
   if (/(me (pagaron|entregaron|dieron|depositaron|regresaron) (el |mi )?fondo|ya (pagaron|entregaron|dieron) (el )?fondo|cuando (pagan|entregan|dan|regresan|me dan) (el |mi )?fondo|retiro del fondo|retirar (el |mi )?fondo|sacar (el |mi )?fondo)/.test(q) && !/(bien|correct|revis|calcul|cuadr|semana)/.test(q)) {
     const d = session.data, bx = el('div', 'msg-acc');
-    bx.append(el('div', null, 'El fondo de ahorro se entrega completo una vez al año, en la última semana del mes que se haya convenido, o cuando termina tu relación de trabajo. Mientras tanto, cada semana se te va depositando tu 6.85 % y el 6.85 % de la empresa.'));
-    if (d && typeof d.saldo === 'number') { const e = el('div'); e.style.marginTop = '8px'; e.append(el('b', null, `Hoy tienes acumulado ${money(d.saldo)}.`)); bx.append(e);
-      const m = (d.movs || []).filter(x => x.t === 'A').sort((a, b) => String(b.f).localeCompare(String(a.f)))[0]; if (m) bx.append(el('div', 'ley-nota', `Tu último depósito: ${money(m.m)} (tú ${money(m.tr)} + empresa ${money(m.pa)}), ${String(m.c || '').replace(/^Semana \d+ · /, 'semana ')}.`)); }
+    const m = (d.movs || []).filter(x => x.t === 'A').sort((a, b) => String(b.f).localeCompare(String(a.f)))[0];
+    const sem = m ? String(m.c || '').replace(/^Semana \d+ · /, 'semana ') : '';
+    if (m) bx.append(el('div', null, `Sí, tu última aportación al fondo de ahorro fue de ${money(m.m)}${sem ? ', en la ' + sem : ''}. Se te paga de la siguiente manera:`));
+    else bx.append(el('div', null, 'Tu fondo de ahorro se te paga de la siguiente manera:'));
+    const P = (t, x) => { const e = el('div'); e.style.marginTop = '7px'; e.append(el('b', null, t + ' '), x); bx.append(e); };
+    P('Cada semana:', m ? `se depositan ${money(m.tr)} tuyos (el 6.85 % de tu salario ordinario de la semana) y ${money(m.pa)} que pone la empresa (otro 6.85 %), en total ${money(m.m)}.` : 'se deposita tu 6.85 % de tu salario ordinario de la semana y otro 6.85 % que pone la empresa.');
+    if (typeof d.saldo === 'number') P('Lo que llevas juntado:', `${money(d.saldo)}.`);
+    P('La entrega:', 'el total se te entrega completo una vez al año, en la última semana del mes que se haya convenido, o cuando termina tu relación de trabajo.');
+    P('Mientras tanto:', `si lo necesitas, te pueden prestar hasta el 80 %${typeof d.saldo === 'number' ? ' (' + money(round2(d.saldo * 0.8)) + ')' : ''}.`);
     bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93 inciso c) del Contrato Ley y Art. 4 de su Reglamento del Fondo de Ahorros; Art. 49 fr. I del Reglamento de la Ley del ISR.'));
-    bot(bx); chips(['¿Me lo depositaron bien?', '¿Cuánto me prestan del fondo?', 'Mi saldo']); return true;
+    bot(bx); chips(['¿Está bien pagado mi fondo?', 'Quiero un préstamo', 'Mi saldo']); return true;
   }
   const revisa = /(bien|correct|revis|calcul|checa|chec|verific|cuadr|depositaron bien|cuanto (me )?(descuentan|quitan|aporta|aportan|depositan)|por ?que|descont|descuento|base|semana|me (quitaron|descontaron)|completo|mal)/.test(q);
   const leyes = /(isr|impuesto|exent|deducib|tope|limite|13 ?%|ley|reglamento|integra|salario integrado|sat)/.test(q);
@@ -4058,7 +4065,7 @@ async function chatFondoRevisa(q, wF) {
   const nota = (s) => s.incap ? (s.base['102'] > 0.004 ? ' Esa semana tuviste incapacidad: en esos recibos el sexto día se toma solo en parte para el fondo.' : ' Esa semana tuviste incapacidad.') : '';
   if (res.length === 1) {
     const [w, s] = res[0];
-    bx.append(el('div', null, `Fondo de ahorro · ${etqF(w)}:`));
+    bx.append(el('div', null, s.okTr && s.okPa ? `Sí, tu fondo de ahorro de la ${etqF(w)} está bien pagado. Te explico por qué:` : `Revisé tu fondo de ahorro de la ${etqF(w)} y encontré una diferencia. Te explico:`));
     const L = (a, b2) => { const e = el('div'); e.style.marginTop = '6px'; e.append(a); if (b2) e.append(el('div', 'ley-nota', b2)); bx.append(e); };
     { const comp = [['101', 'Sueldo'], ['102', 'Sexto día'], ['103', 'Séptimo día']].filter(([c]) => Math.abs(s.base[c]) > 0.004).map(([c, n]) => `${n} (${c}) $${f(s.base[c])}`);
       L(`Tu salario ordinario de la semana: $${f(s.b)}`, `${comp.length > 1 ? comp.join(' + ') + '. ' : ''}Las horas extra, domingos, primas, premios, comisión e incapacidades no cuentan.`); }
@@ -4071,9 +4078,8 @@ async function chatFondoRevisa(q, wF) {
     if (m) L(`${Math.abs(m.tr - s.tr) < 0.03 && Math.abs(m.pa - s.pa - s.paAj) < 0.03 ? '✅' : '⚠️'} En tu estado de cuenta del fondo esa semana entraron $${f(m.m)}: $${f(m.tr)} tuyos y $${f(m.pa)} de la empresa.`);
     if (malas.length) L(`Hay una diferencia.${nota(s)} Si quieres que se revise, acércate a la Secretaría de Relaciones con este cálculo.`);
   } else {
-    bx.append(el('div', null, `Revisé el fondo de ahorro de ${res.length} semanas (${rangoTxt(res.map(x => x[0]))}) (6.85 % tuyo y 6.85 % de la empresa sobre tu salario ordinario de cada semana):`));
     const ok = res.length - malas.length;
-    const e1 = el('div'); e1.style.marginTop = '8px'; e1.append(el('b', null, `✅ ${ok} ${ok === 1 ? 'semana bien calculada' : 'semanas bien calculadas'}`)); bx.append(e1);
+    bx.append(el('div', null, malas.length ? `Revisé tu fondo de ahorro de ${res.length} semanas (${rangoTxt(res.map(x => x[0]))}). En ${ok} está bien pagado y en ${malas.length} encontré diferencia:` : `Sí, tu fondo de ahorro está bien pagado en las ${res.length} semanas que revisé (${rangoTxt(res.map(x => x[0]))}). En todas se depositó tu 6.85 % y el 6.85 % de la empresa sobre tu salario ordinario de cada semana.`));
     malas.forEach(([w, s]) => { const e = el('div', 'ley-nota'); e.style.marginTop = '6px';
       e.textContent = `⚠️ ${capital1(etqF(w))}: debía ser $${f(s.esp)} cada parte; tú aportaste $${f(s.tr)} y la empresa $${f(s.pa)}.${nota(s)}`; bx.append(e); });
     const tTr = round2(res.reduce((a, [, s]) => a + s.tr, 0)), tPa = round2(res.reduce((a, [, s]) => a + s.pa + s.paAj, 0));
@@ -4405,8 +4411,16 @@ function pintarRevision(D, w, solo) {
   const Rv = revisarRecibo(D, w);
   const bx = el('div', 'msg-acc');
   const cab = el('div'); cab.append(el('b', null, `Revisión de tu recibo · ${capital1(etqF(w))}${D.juntas ? ' (nómina y pago extra juntos)' : ''}`)); bx.append(cab);
-  bx.append(el('div', 'ley-nota', `${cicloDe(w) && !esEsp(w) ? cicloDe(w).nombre : esEsp(w) ? (D.info && D.info.periodo_txt) || '' : ''}${pagoSem(w) && !esEsp(w) ? ' · ' + pagoSem(w) : ''}`));
+  bx.append(el('div', 'ley-nota', cicloDe(w) && !esEsp(w) ? cicloDe(w).nombre : esEsp(w) ? (D.info && D.info.periodo_txt) || '' : ''));
   const ico = x => x.ok === true ? '✅' : x.ok === false ? '⚠️' : 'ℹ️';
+  if (!solo) {   // primero la respuesta: sí o no, y luego el porqué
+    const malos = Rv.items.filter(x => x.ok === false), que = esEsp(w) ? `tu pago de ${etqSem(w)}` : `tu nómina de la ${etqF(w)}`;
+    const neto = `Te pagaron ${money(D.tot[2])} netos${!esEsp(w) && pagoSem(w) ? ' (' + pagoSem(w) + ')' : ''}.`;
+    const r = el('div'); r.style.marginTop = '8px';
+    r.append(malos.length ? `Revisé ${que} y casi todo está bien, pero encontré ${malos.length === 1 ? 'una diferencia en el concepto' : 'diferencias en los conceptos'} ${malos.map(x => `${x.c} (${x.n.toLowerCase()})`).join(', ')}. ${neto} Te explico concepto por concepto:`
+      : `Sí, ${que} está bien ${esEsp(w) ? 'pagado' : 'pagada'}. ${neto} Cada concepto cuadra con el Contrato Ley y el tabulador; te explico por qué:`);
+    bx.append(r);
+  }
   const sec = (tit, L) => { if (!L.length) return; const h = el('div'); h.style.marginTop = '10px'; h.append(el('b', null, tit)); bx.append(h);
     L.forEach(x => { const e = el('div'); e.style.marginTop = '7px';
       e.append(`${ico(x)} ${x.c} ${x.n}: ${x.ded ? '−' : ''}$${f(x.imp)}`);
@@ -4419,12 +4433,9 @@ function pintarRevision(D, w, solo) {
   if (!solo && Rv.aj.length) { const e = el('div', 'ley-nota'); e.style.marginTop = '8px';
     e.textContent = 'Ajustes de otras semanas (retroactivos o diferencias): ' + Rv.aj.map(a => `${a.c} ${capital(String(a.n).toLowerCase())} $${f(a.imp)}`).join('; ') + '.'; bx.append(e); }
   if (!solo) {
-    const malos = Rv.items.filter(x => x.ok === false), buenos = Rv.items.filter(x => x.ok === true).length;
-    const r = el('div'); r.style.marginTop = '10px';
-    r.append(el('b', null, malos.length ? `⚠️ Encontré ${malos.length} ${malos.length === 1 ? 'concepto' : 'conceptos'} por revisar: ${malos.map(x => x.c).join(', ')}.` : buenos ? `✅ ${buenos} ${buenos === 1 ? 'concepto revisado cuadra' : 'conceptos revisados cuadran'} con el Contrato Ley y el tabulador.` : 'No encontré diferencias en lo que se puede revisar.'));
-    bx.append(r);
+    const malos = Rv.items.filter(x => x.ok === false);
     if (malos.some(x => ['101', '104', '105', '106', '127', '128'].includes(x.c))) bx.append(el('div', 'ley-nota', 'Si en una semana siguiente te llegó una compensación (114) o un ajuste por esa diferencia, ya quedó cubierta.'));
-    bx.append(el('div', 'ley-nota', `Neto${D.juntas ? ' (sumando los pagos)' : ' de la semana'}: ${money(D.tot[2])}. ✅ = cuadra con la regla; ⚠️ = hay diferencia; ℹ️ = solo explicación (ISR, IMSS, Infonavit y descuentos dependen de datos que no vienen en el recibo). Es una revisión aproximada: si ves una diferencia, acércate a la Secretaría de Relaciones con este cálculo.`));
+    bx.append(el('div', 'ley-nota', `✅ = está bien pagado; ⚠️ = hay diferencia; ℹ️ = solo explicación (ISR, IMSS, Infonavit y descuentos dependen de datos que no vienen en el recibo). ${malos.length ? ' Si quieres que se revise la diferencia, acércate a la Secretaría de Relaciones con este cálculo.' : ''}`));
   }
   if (solo && !items.length) { bot(`En tu recibo de la ${etqF(w)} no viene el concepto ${solo}.`); return; }
   bot(bx);
@@ -4455,7 +4466,7 @@ async function chatNominaTodas(q, forzar) {
   t.remove();
   const bx = el('div', 'msg-acc'); const cab = el('div'); cab.append(el('b', null, `Revisé ${res.length} recibos (${rangoTxt(res.map(x => x[0]))})`)); bx.append(cab);
   const malas = res.filter(([, R]) => R.items.some(x => x.ok === false));
-  bx.append(el('div', null, malas.length ? `En ${res.length - malas.length} semanas todo cuadra. Estas tienen algo por revisar:` : '✅ En todas las semanas los conceptos revisados cuadran con el Contrato Ley y el tabulador.'));
+  bx.append(el('div', null, malas.length ? `En ${res.length - malas.length} semanas tu nómina está bien pagada. En ${malas.length === 1 ? 'esta encontré algo' : 'estas encontré algo'} por revisar:` : `Sí, tu nómina está bien pagada en las ${res.length} semanas que revisé: en todas, cada concepto cuadra con el Contrato Ley y el tabulador. Si quieres el detalle de alguna, dime su fecha.`));
   malas.forEach(([w, R]) => { const e = el('div', 'ley-nota'); e.style.marginTop = '6px'; e.textContent = `⚠️ ${capital1(etqF(w))}: ${R.items.filter(x => x.ok === false).map(x => `${x.c} ${x.n}`).join(', ')}.`; bx.append(e); });
   if (malas.length) bx.append(el('div', 'ley-nota', 'Toca una semana o escríbeme su fecha para ver el detalle.'));
   bot(bx); chips(malas.slice(0, 3).map(([w]) => periodo(w) ? `Revisa mi nómina ${periodo(w)}` : `Revisa mi nómina de la semana ${semN(w)}`)); return true;
@@ -5187,7 +5198,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213004048';
+const APP_VERSION = '20261213010236';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
