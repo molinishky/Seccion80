@@ -4261,6 +4261,7 @@ function txtIsr(s) {
   if (s.exI) ex.push(`incapacidades y permisos ${f(s.exI)}`);
   L.push(`Tus percepciones ${f(s.perc)}${ex.length ? ' menos lo que no paga impuesto (' + ex.join('; ') + ')' : ''}${s.est ? ` más el estímulo del 6.88 % que la empresa considera para el impuesto (${f(s.est)})` : ''} = base de ${f(s.base)}.`);
   L.push(`Con la tarifa semanal 2026: ${f(s.r[1])} de cuota fija + ${s.r[2].toFixed(2)} % sobre lo que pasa de ${f(s.r[0])} = ${f(s.isr)}${s.conSub ? `, menos el subsidio para el empleo de ${f(s.sub)} = ${f(s.calc)}` : ''}.`);
+  if (!s.conSub && s.base <= ISR_LIMSUB && s.isr > 0) L.push('Esa semana no se te aplicó el subsidio para el empleo: el subsidio es mensual y solo se da si en el mes tus ingresos no pasan de $11,492.66; cuando en el mes ganas más, no se aplica.');
   return L.join(' ');
 }
 function isrPrestacion(x) {   // ISR aproximado de aguinaldo y vacaciones
@@ -5314,7 +5315,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213013200';
+const APP_VERSION = '20261213013647';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
