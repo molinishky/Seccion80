@@ -3676,13 +3676,17 @@ $('#chat-form').addEventListener('submit', e => { e.preventDefault(); const v = 
 let ORTO_APP = null;
 async function ortoVocApp() {   // palabras del tabulador y de los escalafones, para corregir nombres de puestos y departamentos
   if (ORTO_APP) return ORTO_APP; const v = new Set(), add = t => sinAc(t).split(/[^a-zñ]+/).forEach(w => w.length >= 4 && v.add(w));
+  // palabras comunes de las respuestas del propio chat (FAQ, conceptos del recibo, Art. 92) y verbos frecuentes, para no «corregirlas»
+  try { FAQ.forEach(x => { (x.c || []).forEach(add); add(x.r || ''); }); } catch (e) {}
+  try { Object.values(CONC).forEach(x => { add(x.n); add(x.q); }); ART92.forEach(x => { add(x.t); add(x.r); }); } catch (e) {}
+  add('revisa revisame revisas revisen revise checa checame verifica explica explicame dame quiero puedo puede pagaron pagado pagada descontaron descuentan quitaron toca tocan tocaria cuando cuanto cuantos donde porque estuvo estan esta bien pague pagas mande manda tengo tenemos llevo sacado sacar saque saco sacaste sacamos federal general sacaron pedi pedido pediste presto prestaron prestan prestar retirar retiro devolver depositaron depositado entregaron cobrar cobre semana semanas pasada anterior siguiente ultima ultimo aguinaldo nomina recibo desglose incapacite incapacito incapacitado falte faltas falta retardo retardos llegue tarde');
   try { await cargarTab(); TAB.deptos.forEach(d => { add(d.nombre); add(nomDep(d)); d.cats.forEach(c => { add(c.nombre); add(nombreLargo(c.nombre)); }); });
     Object.values(TAB.esc || {}).forEach(L => L.forEach(d => { add(d.nombre); d.puestos.forEach(p => add(p.nombre)); })); } catch (e) {}
   return (ORTO_APP = [...v]);
 }
-async function enviarChat(raw) {
+async function enviarChat(raw, op) {
   const text = String(raw || '').trim(); if (!text) return;
-  yo(text);
+  if (!(op && op.sinEco)) yo(text);
   if (INO && !INO_CHAT) {   // Día de los Inocentes: la primera respuesta es una broma, luego viene la de verdad
     INO_CHAT = true; const t0 = escribiendo(); await new Promise(r => setTimeout(r, 900)); t0.remove();
     const B = ['Según mis cálculos te tocan 3 gallinas, un costal de azúcar y medio burro. 🐔', 'Tu saldo es de 1 millón de pesos… en billetes del Monopoly. 💸', 'El sindicato decidió que a partir de hoy trabajas los domingos gratis. 😱'];
@@ -3707,11 +3711,29 @@ async function enviarChat(raw) {
       if (tipo === 'desglose') { const t = escribiendo(); let d; try { d = await refresh(); } catch (e) { t.remove(); bot('No pude cargar tu información. Revisa tu conexión a internet.'); return; } t.remove(); return chatDesglose('desglose', d, w); }
     }
   }
+  const q0 = q;
   { // continuidad: si la pregunta no dice de qué tema es («y lo pagaron bien?», «y cuánto es?»), se toma el tema de la plática
     const tq = temaDe(q);
     if (CTX_TEMA && ((!tq && esSeguimiento(q)) || (/^(y si|y cuando|y en caso|y que pasa si|y que tal si)\b/.test(q.trim()) && (!tq || tq.palabras !== CTX_TEMA.palabras)))) { q = q + ' ' + CTX_TEMA.palabras; textAug = text + ' ' + CTX_TEMA.palabras; }
     const t2 = temaDe(q); if (t2) CTX_TEMA = t2;
   }
+  if (!(op && op.parte) && session && session.data) {   // dos preguntas en un mismo mensaje: se contesta cada una
+    let partes = q0.replace(/[¿¡]/g, ' ').split(/\?\s*|\s*[,;]\s*|\s+y\s+tambien\s+|\s+tambien\s+|\s+y\s+(?=(?:cuanto|cuando|que|como|cual|mi|mis|me|el|la|las|los|si|tengo|revisa|dame|puedo|por que)\b)/).map(s => s.trim().replace(/^y\s+/, '')).filter(s => s.split(/\s+/).length >= 2);
+    { const pre = (partes[0] || '').match(/^(cuanto (?:gana|ganan|cobra|me toca de|tengo de|tengo en)|que es|que son|que dice|como se calcula)\s+/);
+      if (pre) for (let i = 1; i < partes.length; i++) if (partes[i].split(/\s+/).length <= 5 && !/^(cuanto|cuando|que|como|cual|por que|puedo|me |mi |revis)/.test(partes[i])) partes[i] = pre[0] + partes[i]; }
+    const con = partes.filter(p => temaDe(p) || /(revis|bien pagad|pagaron|saldo|cuanto|cuando|desglose|me toca|prestan|puedo)/.test(p));
+    if (partes.length >= 2 && (con.length >= 2 || /^(cuanto gana|cuanto ganan|que es|que son)/.test(partes[0])) && new Set(partes.map(p => (temaDe(p) || { palabras: p }).palabras)).size >= 2) {
+      const refS = (q0.match(/(?:de la |del |la )?(?:ultima semana|semana pasada|esta semana|semana \d{1,2}|\d{1,2} (?:de [a-z]+ )?al \d{1,2} de [a-z]+|\d{1,2} de (?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre))/) || [])[0];
+      const verbo = (partes[0].match(/^(revisa|checa|verifica|dame|explicame|explica)\b/) || [])[0];
+      for (let p of partes) {
+        if (verbo && !/^(revis|chec|verific|dame|explic|cuanto|cuando|que|como|cual|por que|puedo|me |mi saldo)/.test(p)) p = verbo + ' ' + p;
+        if (refS && !p.includes(refS.trim()) && /(revis|chec|verific|desglose|nomina|fondo)/.test(p)) p = p + ' ' + refS;
+        await enviarChat(p, { sinEco: true, parte: true });
+      }
+      return;
+    }
+  }
+  if (await seguirSemana(q0)) return;   // «¿y mi semana?», «¿y la anterior?», «¿y el ISR?» sobre la semana de la que se está hablando
   if (/por ?que (es |sale |son )?aproximad|por que dice aproximad|explicame lo aproximado/.test(q)) return explicarAproximado();
   if (chatStage === 'tabciclo') { const r = await pasoTabCiclo(q); if (r !== false) return; }
   if (chatStage === 'tab') { const r = await pasoTabulador(q); if (r !== false) return; }
@@ -3760,12 +3782,12 @@ async function enviarChat(raw) {
     // Recuadro como el de prestaciones: saldo, las últimas 3 aportaciones y el reporte en PDF
     const bx = el('div', 'msg-acc');
     const cab = el('div'); cab.append(el('b', null, 'Fondo de ahorro')); bx.append(cab);
-    const tot = el('div', null, `Tu saldo es ${money(d.saldo)}, al ${fdate(d.actualizado)}${last && last.p ? ' (semana ' + last.p + ')' : ''}.`); tot.style.marginTop = '6px'; bx.append(tot);
+    const tot = el('div', null, `Tu saldo es ${money(d.saldo)}, al ${fdate(d.actualizado)}.`); tot.style.marginTop = '6px'; bx.append(tot);
     const ult = (d.movs || []).slice().sort((a, b) => String(b.f).localeCompare(String(a.f))).slice(0, 3);
     if (ult.length) {
       const t = el('div', 'ley-nota', 'Tus últimas aportaciones:'); t.style.marginTop = '8px'; bx.append(t);
-      ult.forEach(x => { const m = String(x.c || '').match(/semana\s*(\d+)/i);
-        const l = el('div', 'ley-nota', `${m ? 'Semana ' + m[1] : 'Aportación'} · ${fdate(x.f)}: ${money(x.m)} (tú ${money(x.tr || 0)} + patronal ${money(x.pa || 0)})`); l.style.marginTop = '4px'; bx.append(l); });
+      ult.forEach(x => { const sm = String(x.c || '').replace(/^Semana \d+ · /i, '');
+        const l = el('div', 'ley-nota', `${sm ? 'Semana ' + sm : fdate(x.f)}: ${money(x.m)} (tú ${money(x.tr || 0)} + patronal ${money(x.pa || 0)})`); l.style.marginTop = '4px'; bx.append(l); });
     }
     if ((d.movs || []).length) {
       const b = el('button', 'btn-pri sm'); b.type = 'button'; b.dataset.pdf = '1'; b.style.marginTop = '10px'; b.innerHTML = ICON.dl + '<span>Descargar reporte (PDF)</span>';
@@ -3958,6 +3980,32 @@ function fondoSemana(D) {
   const iU = iTr > 0 ? iTr : iPa > 0 ? iPa : 0, bU = bases[iU];
   return { base, b: bU, bTotal: b, esp: round2(bU * FA_PCT), tr, pa, paAj, dPa, incap, dobles: iU > 0 ? dobles.map(([f]) => f) : [], hayDobles: dobles.length > 0, okTr: iTr >= 0, okPa: iPa >= 0 };
 }
+/* La semana de la que se está hablando, para preguntas como «¿y mi semana?», «¿y la anterior?», «¿y el ISR?» */
+let CTX_W = null, CTX_TIPO = null;
+function ponerSemana(w, tipo) { CTX_W = w; CTX_TIPO = tipo; }
+async function seguirSemana(q) {
+  if (CTX_W == null || !session || !session.data) return false;
+  const corto = q.trim().split(/\s+/).length <= 7, sigue = /^(y|e|ahora|entonces|pero|oye|ok|va|ya|tambien)\b/.test(q.trim()) || (corto && !/^(revis|chec|verific|dame|quiero|ver|explic)/.test(q.trim()));
+  if (!sigue || /semana\s*\d|\d{1,2}\s+de\s+[a-z]+|ultima|ultimo|reciente|esta semana|todas|cuanto tengo|cuanto llevo|saldo|me toca|prest|retir|aguinaldo|vacacion/.test(q)) return false;
+  const sem = semanas(session.data).filter(x => !esEsp(x));
+  let w = CTX_W;
+  const ant = /(anterior|pasada|antes|previa)/.test(q), sig = /(siguiente|despues|que sigue)/.test(q);
+  if (ant || sig) { const i = sem.indexOf(CTX_W); if (i < 0) return false; const j = ant ? i + 1 : i - 1; if (j < 0 || j >= sem.length) { bot(ant ? 'Esa es la semana más antigua que tengo.' : 'Esa es la semana más reciente que tengo.'); return true; } w = sem[j]; }
+  let tipo = null;
+  if (/(mi semana|mi nomina|la nomina|nomina|mi pago|mi raya|mi recibo|el recibo|mi sueldo|lo demas|todo lo demas)/.test(q)) tipo = 'nomina';
+  if (/(fondo|ahorro)/.test(q)) tipo = 'fondo';
+  if (/(desglose|pdf)/.test(q)) tipo = 'desglose';
+  let code = null;
+  if (!tipo) { const m = q.match(/\b(1\d\d|2\d\d|3\d\d|5\d\d|6\d\d)\b/); if (m && CONC[m[1]]) code = m[1];
+    if (!code) { const k = CONC_PAL.find(([p]) => new RegExp(p.length > 4 || p.startsWith('\\') ? p : '\\b' + p + '\\b').test(q)); if (k) code = k[1]; } }
+  if (!tipo && !code && (ant || sig)) tipo = CTX_TIPO;
+  if (!tipo && !code) return false;
+  if (code) { const t = escribiendo(); try { await salariosCat(); const D = await cargarDesglose(w); t.remove(); pintarRevision(D, w, code); } catch (e) { t.remove(); bot('No pude abrir tu recibo. Revisa tu conexión a internet.'); } return true; }
+  if (tipo === 'nomina') { await chatNominaRevisa('revisa mi nomina', w); return true; }
+  if (tipo === 'fondo') { await chatFondoRevisa('revisa mi fondo', w); return true; }
+  if (tipo === 'desglose') { let d; try { d = await refresh(); } catch (e) { d = session.data; } await chatDesglose('desglose', d, w); return true; }
+  return false;
+}
 /* ================= Continuidad de la plática ================= */
 let CTX_TEMA = null;
 const TEMAS = [
@@ -3977,7 +4025,8 @@ function temaDe(q) { const t = TEMAS.find(([re]) => re.test(q)); if (t) return {
 function esSeguimiento(q) {
   const w = q.trim().split(/\s+/).length;
   if (/^(me|ya me) (pagaron|depositaron) (bien|mal|completo)\W*$/.test(q.trim())) return false;   // pregunta completa: es de su nómina
-  return /^(y|e|entonces|pero|osea|o sea|ok y|oye y|y si)\b/.test(q.trim()) || /\b(lo|la|los|las|eso|esa|ese|esto|esta cantidad|ahi|alli)\b/.test(q) && w <= 9 || w <= 4 && /(bien|mal|cuanto|cuando|por ?que|como|completo|correcto|pagaron|pagan|descontaron|toca|dan)/.test(q);
+  if (/(gana|ganan|salario|puesto|escalafon|tabulador|departamento|articulo|ley|hola|gracias|saldo|destajo)/.test(q)) return false;   // ya trae su propio tema
+  return /^(y|e|entonces|pero|osea|o sea|ok y|oye y|y si)\b/.test(q.trim()) || /\b(lo|la|los|las|eso|esa|ese|esto|esta cantidad|ahi|alli)\b/.test(q) && w <= 9 || w <= 3 && /(bien|mal|cuanto|cuando|por ?que|como|completo|correcto|pagaron|pagan|descontaron|toca|dan)/.test(q);
 }
 /* ================= ¿De qué semana? Se pregunta antes de revisar y se habla por fechas, no por número de semana ================= */
 let PEND_SEM = null;
@@ -4114,6 +4163,7 @@ async function chatFondoRevisa(q, wF) {
   const nota = (s) => s.incap ? (s.base['102'] > 0.004 ? ' Esa semana tuviste incapacidad: en esos recibos el sexto día se toma solo en parte para el fondo.' : ' Esa semana tuviste incapacidad.') : '';
   if (res.length === 1) {
     const [w, s] = res[0];
+    ponerSemana(w, 'fondo');
     bx.append(el('div', null, s.okTr && s.okPa ? `Sí, tu fondo de ahorro de la ${etqF(w)} está bien pagado. Te explico por qué:` : `Revisé tu fondo de ahorro de la ${etqF(w)} y encontré una diferencia. Te explico:`));
     const L = (a, b2) => { const e = el('div'); e.style.marginTop = '6px'; e.append(a); if (b2) e.append(el('div', 'ley-nota', b2)); bx.append(e); };
     { const comp = [['101', 'Sueldo'], ['102', 'Sexto día'], ['103', 'Séptimo día']].filter(([c]) => Math.abs(s.base[c]) > 0.004).map(([c, n]) => `${n} (${c}) $${f(s.base[c])}`);
@@ -4528,6 +4578,7 @@ async function chatNominaRevisa(q, wF) {
   return true;
 }
 function pintarRevision(D, w, solo) {
+  if (!esEsp(w)) ponerSemana(w, 'nomina');
   const f = n => (Math.round(n * 100) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const Rv = revisarRecibo(D, w);
   const bx = el('div', 'msg-acc');
@@ -4940,7 +4991,7 @@ async function chatDesglose(q, d, wF) {
   if (w == null) w = todas[0];
   const t = escribiendo();
   try {
-    const D = await cargarDesglose(w); const pdf = await buildDesglose(D, etqSem(w)); t.remove();
+    const D = await cargarDesglose(w); const pdf = await buildDesglose(D, etqSem(w)); t.remove(); if (!esEsp(w)) ponerSemana(w, 'desglose');
     const box = el('div', 'msg-acc');
     box.append(el('div', null, `Aquí está tu desglose de la ${esEsp(w) ? etqMin(w) : etqF(w)}${cicloDe(w) && !esEsp(w) ? ' de ' + cicloDe(w).nombre : ''}${esEsp(w) && periodo(w) ? ' (' + periodo(w) + ')' : ''}. Neto: ${money(D.tot[2])}.`));
     const b = el('button', 'btn-pri sm'); b.type = 'button'; b.dataset.pdf = '1'; b.innerHTML = ICON.dl + '<span>Descargar PDF</span>';
@@ -5320,7 +5371,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213015015';
+const APP_VERSION = '20261213022635';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
