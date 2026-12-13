@@ -3726,6 +3726,7 @@ async function enviarChat(raw) {
   if (pidePrestacion(q)) return chatPrestacion(q);
   if (/escalaf|escalof/.test(q) && !/(que dice|articulo|clausula|que es un|como funciona|para que sirve)/.test(q)) return chatEscalafon(q);
   if (/(pdf|lista|listado)/.test(q) && /(antig|zafra|reparacion|departamento)/.test(q) && !/(prima|indemniz)/.test(q)) return chatEscalafon(q);
+  if (await chatFondoRetiro(q)) return;   // ¿puedo retirar mi fondo? / ¿puedo pedir otro préstamo?
   if (await chatFondoRevisa(q)) return;
   if (await chatPremio(q)) return;   // ¿cuándo pagan el premio de presencia y puntualidad?
   if (await chatNominaTodas(q)) return;   // ¿me pagaron bien todas las semanas?
@@ -4006,17 +4007,45 @@ function preguntarSemana(tipo, sem, esp) {
   if (tipo !== 'desglose') ops.push(`${pref} de todas las semanas`); else if (esp) ops.unshift(`Desglose de ${etqSem(esp)}`);
   chips(ops); PEND_SEM = tipo;
 }
+/* ================= Retiro y préstamos del fondo (Art. 93 CL, Reglamento del Fondo de Ahorros, RLISR Art. 49) ================= */
+function prestFondoReciente(d) {   // préstamo del fondo entregado en los últimos 12 meses
+  const hace = new Date(); hace.setFullYear(hace.getFullYear() - 1); const lim = hace.toISOString().slice(0, 10);
+  return (d && d.pfondo || []).filter(x => x.fe && x.fe >= lim).sort((a, b) => b.fe.localeCompare(a.fe))[0] || null;
+}
+const fechaISOl = s => { const m = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d)/); return m ? `${+m[3]} de ${MESES_L[+m[2] - 1]} de ${m[1]}` : s; };
+function txtNoOtroPrestamo(p) {
+  return `Revisé tu fondo y ya tienes un préstamo del fondo de ahorro que se te entregó el ${fechaISOl(p.fe)}, por ${money(p.m)}. Por eso, por ahora no te puedo preparar otro oficio: el Reglamento de la Ley del ISR (Art. 49, fr. III) dice que los préstamos del fondo se otorgan una vez al año, y que para dar otro en el mismo año el anterior tiene que estar pagado por completo y haber pasado por lo menos seis meses desde que se terminó de pagar.`;
+}
+async function chatFondoRetiro(q) {
+  const retiro = /(retirar|retiro|sacar|saco|disponer|cobrar|liquidar|me (lo )?(dan|entregan|regresan|devuelven)|adelant)/.test(q) && /(fondo|ahorro|mi dinero)/.test(q) && !/(cuanto tengo|saldo)/.test(q);
+  const otro = /(otro prestamo|segundo prestamo|otra vez (un )?prestamo|pedir (un )?prestamo|puedo (pedir|sacar|solicitar).*prestamo|ya (saque|pedi|tengo) (un )?prestamo)/.test(q);
+  if (!retiro && !otro) return false;
+  let d; try { d = await refresh(); } catch (e) { d = session.data; }
+  const bx = el('div', 'msg-acc'), P = (x, b) => { const e = el('div', b ? 'ley-nota' : null); e.style.marginTop = '8px'; e.append(x); bx.append(e); };
+  if (retiro) {
+    bx.append(el('div', null, 'Claro, te explico. El fondo de ahorro no se puede retirar en cualquier momento: se te entrega completo una vez al año, en la última semana del mes que se haya convenido, o cuando termina tu relación de trabajo.'));
+    P('Así lo dicen el Art. 93 inciso c) del Contrato Ley, el Art. 4 de su Reglamento del Fondo de Ahorros y el Art. 49 fr. I del Reglamento de la Ley del ISR. Si se retirara antes, el fondo dejaría de cumplir los requisitos de la ley y lo que recibes ya no estaría libre de impuestos.', true);
+    P('Lo que sí puedes hacer antes es pedir un préstamo con tu fondo como garantía.');
+  }
+  const p = prestFondoReciente(d), max = Math.floor(((d && d.saldo) || 0) * 0.8 * 100) / 100;
+  if (p) { P(txtNoOtroPrestamo(p)); P('Si tienes una necesidad urgente, con gusto te comunico con la Secretaría de Relaciones.', true); bot(bx); chips(['Hablar con el Secretario', 'Mi saldo']); return true; }
+  if (!(max > 0) || (d && d.fondo === false)) { P('Revisé tu fondo y por ahora no tienes saldo suficiente para un préstamo.'); bot(bx); chips(baseChips()); return true; }
+  P(`Revisé tu fondo y no tienes préstamos este año, así que sí puedes solicitar uno de hasta ${money(max)} (el 80 % de tu saldo de ${money(d.saldo)}). ¿Quieres que te prepare el oficio?`);
+  P('Fundamento: Art. 93 inciso d) del Contrato Ley y Art. 4 de su Reglamento (hasta el 80 %); Art. 49 fr. III del Reglamento de la Ley del ISR (un préstamo al año, sin pasar de tu saldo).', true);
+  bot(bx); chips(['Sí, quiero el préstamo', 'No, gracias']); return true;
+}
 async function chatFondoRevisa(q, wF) {
   const deFondo = /(fondo|ahorro|aportacion|\b557\b|\b316\b|\b604\b)/.test(q) && !/(prestamo|saldo del prestamo|becas)/.test(q);
   if (!deFondo) return false;
   if (/(cuanto|hasta cuanto|que tanto|cantidad).*(prestan|presta|prestar|pedir)/.test(q) && session.data && session.data.fondo !== false && typeof session.data.saldo === 'number') {
     const s = session.data.saldo, f2 = n => n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const pr = prestFondoReciente(session.data); if (pr) { bot(txtNoOtroPrestamo(pr) + ' Si tienes una necesidad urgente, con gusto te comunico con la Secretaría de Relaciones.'); chips(['Hablar con el Secretario', 'Mi saldo']); return true; }
     const bx = el('div', 'msg-acc');
-    bx.append(el('div', null, `Con tu saldo de $${f2(s)}, del fondo de ahorro te pueden prestar hasta $${f2(round2(s * 0.8))} (el 80 % de lo que tienes aportado).`));
-    bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93, inciso d), del Contrato Ley y Art. 4 de su Reglamento del Fondo de Ahorros (hasta el 80 %); Art. 49, fr. III, del Reglamento de la Ley del ISR (el préstamo no puede pasar de tu saldo y, si pides más de uno en el año, el anterior debe estar pagado). Si quieres el oficio de solicitud, escríbeme «quiero un préstamo».'));
-    bot(bx); chips(['Quiero un préstamo', 'Revisa mi fondo']); return true;
+    bx.append(el('div', null, `Revisé tu fondo: con tu saldo de $${f2(s)} te pueden prestar hasta $${f2(round2(s * 0.8))} (el 80 % de lo que tienes aportado). Si quieres, te preparo el oficio.`));
+    bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93, inciso d), del Contrato Ley y Art. 4 de su Reglamento del Fondo de Ahorros (hasta el 80 %); Art. 49, fr. III, del Reglamento de la Ley del ISR (el préstamo no puede pasar de tu saldo y, si pides más de uno en el año, el anterior debe estar pagado).'));
+    bot(bx); chips(['Sí, quiero el préstamo', 'Revisa mi fondo']); return true;
   }
-  if (/(me (pagaron|entregaron|dieron|depositaron|regresaron) (el |mi )?fondo|ya (pagaron|entregaron|dieron) (el )?fondo|cuando (pagan|entregan|dan|regresan|me dan) (el |mi )?fondo|retiro del fondo|retirar (el |mi )?fondo|sacar (el |mi )?fondo)/.test(q) && !/(bien|correct|revis|calcul|cuadr|semana)/.test(q)) {
+  if (/(me (pagaron|entregaron|dieron|depositaron|regresaron) (el |mi )?fondo|ya (pagaron|entregaron|dieron) (el )?fondo)/.test(q) && !/(bien|correct|revis|calcul|cuadr|semana)/.test(q)) {
     const d = session.data, bx = el('div', 'msg-acc');
     const m = (d.movs || []).filter(x => x.t === 'A').sort((a, b) => String(b.f).localeCompare(String(a.f)))[0];
     const sem = m ? String(m.c || '').replace(/^Semana \d+ · /, 'semana ') : '';
@@ -4026,9 +4055,8 @@ async function chatFondoRevisa(q, wF) {
     P('Cada semana:', m ? `se depositan ${money(m.tr)} tuyos (el 6.85 % de tu salario ordinario de la semana) y ${money(m.pa)} que pone la empresa (otro 6.85 %), en total ${money(m.m)}.` : 'se deposita tu 6.85 % de tu salario ordinario de la semana y otro 6.85 % que pone la empresa.');
     if (typeof d.saldo === 'number') P('Lo que llevas juntado:', `${money(d.saldo)}.`);
     P('La entrega:', 'el total se te entrega completo una vez al año, en la última semana del mes que se haya convenido, o cuando termina tu relación de trabajo.');
-    P('Mientras tanto:', `si lo necesitas, te pueden prestar hasta el 80 %${typeof d.saldo === 'number' ? ' (' + money(round2(d.saldo * 0.8)) + ')' : ''}.`);
     bx.append(el('div', 'ley-nota', 'Fundamento: Art. 93 inciso c) del Contrato Ley y Art. 4 de su Reglamento del Fondo de Ahorros; Art. 49 fr. I del Reglamento de la Ley del ISR.'));
-    bot(bx); chips(['¿Está bien pagado mi fondo?', 'Quiero un préstamo', 'Mi saldo']); return true;
+    bot(bx); chips(['¿Está bien pagado mi fondo?', 'Mi saldo']); return true;
   }
   const revisa = /(bien|correct|revis|calcul|checa|chec|verific|cuadr|depositaron bien|cuanto (me )?(descuentan|quitan|aporta|aportan|depositan)|por ?que|descont|descuento|base|semana|me (quitaron|descontaron)|completo|mal)/.test(q);
   const leyes = /(isr|impuesto|exent|deducib|tope|limite|13 ?%|ley|reglamento|integra|salario integrado|sat)/.test(q);
@@ -4831,8 +4859,9 @@ async function iniciarPrestamo() {
   let d; try { d = await refresh(); } catch (e) { bot('No pude cargar tu información. Revisa tu conexión a internet.'); return; }
   const max = Math.floor((d.saldo || 0) * 0.8 * 100) / 100;
   if (d.fondo === false || !(max > 0)) { bot('Por ahora no tienes saldo suficiente en el fondo de ahorro para solicitar un préstamo.'); return; }
+  { const p = prestFondoReciente(d); if (p) { bot(txtNoOtroPrestamo(p) + ' Si tienes una necesidad urgente, con gusto te comunico con la Secretaría de Relaciones.'); chips(['Hablar con el Secretario', 'Mi saldo']); return; } }
   loan = { max, d };
-  bot(`Puedes solicitar hasta ${money(max)}, que es el 80% de tu saldo de ${money(d.saldo)}. ¿Qué cantidad necesitas?`);
+  bot(`Con gusto te preparo el oficio. Puedes solicitar hasta ${money(max)}, que es el 80 % de tu saldo de ${money(d.saldo)}. ¿Qué cantidad necesitas?`);
   chatStage = 'loan'; chips([`Máximo ${money(max)}`, 'Cancelar']);
   $('#mensaje').inputMode = 'decimal';
 }
@@ -5198,7 +5227,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213010236';
+const APP_VERSION = '20261213011838';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
