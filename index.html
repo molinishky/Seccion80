@@ -2379,7 +2379,7 @@ const FAQ = [
   { c: ['utiles escolares', 'utiles', 'ayuda escolar'], f: [['CL', '31']],
     r: 'En la primera quincena de agosto la empresa entrega una ayuda para útiles escolares de tus hijos de 9 días de salario si eres de planta permanente, y proporcional si eres temporal o eventual, según lo que trabajaste en la zafra y la reparación anteriores.' },
   { c: ['puntualidad', 'premio puntualidad', 'premio asistencia', 'presencia fisica'], f: [['CL', '92']],
-    r: 'Si eres de planta y no tienes ninguna falta ni retardo, ganas un premio por puntualidad y asistencia: 1 día de salario el primer mes, 3 días al segundo mes seguido, 5 al tercero y 6 días a partir del cuarto mes, y se mantiene mientras sigas sin faltas ni retardos. Cualquier falta, aunque sea justificada, o un retardo, cuenta en contra.' },
+    r: 'Si eres de planta y no tienes ninguna falta ni retardo, ganas un premio por puntualidad y asistencia: 1 día de salario el primer mes, 3 días al segundo mes seguido, 5 al tercero y 6 días a partir del cuarto mes, y se mantiene mientras sigas sin faltas ni retardos. Cualquier falta, aunque sea justificada, o un retardo, cuenta en contra. Se paga por mes vencido: la empresa lo captura cuando ya se rayaron todos los días del mes, por eso llega 2 o 3 semanas después de que termina el mes.' },
   { c: ['cuota sindical', 'cuotas sindicales', 'descuento sindicato', 'cuota sindicato'], f: [['CL', '95']],
     r: 'La cuota ordinaria del sindicato es el 2% de tus salarios ordinarios y extraordinarios, y la empresa te la descuenta en la nómina sin costo para ti. También se pueden descontar cuotas extraordinarias cuando las apruebe el Congreso o el Consejo del Sindicato.' },
   { c: ['pago salario', 'cuando pagan', 'dia de pago', 'raya', 'pago semanal'], f: [['CL', '29']],
@@ -3710,6 +3710,7 @@ async function enviarChat(raw) {
   if (/escalaf|escalof/.test(q) && !/(que dice|articulo|clausula|que es un|como funciona|para que sirve)/.test(q)) return chatEscalafon(q);
   if (/(pdf|lista|listado)/.test(q) && /(antig|zafra|reparacion|departamento)/.test(q) && !/(prima|indemniz)/.test(q)) return chatEscalafon(q);
   if (await chatFondoRevisa(q)) return;
+  if (await chatPremio(q)) return;   // ¿cuándo pagan el premio de presencia y puntualidad?
   if (await chatNominaTodas(q)) return;   // ¿me pagaron bien todas las semanas?
   if (await chatNominaRevisa(q)) return;   // ¿está bien pagada mi nómina? / ¿qué es el concepto 201?   // ¿me calcularon bien el fondo de ahorro? (Art. 93 CL, LISR y su Reglamento)
   const legal = /(articulo|art\.|clausula|\bley\b|contrato|reglamento|que dice|lft|isr|\bsat\b|impuesto)/.test(q);
@@ -4041,8 +4042,8 @@ const CONC = {
   '150': { n: 'Permiso por nacimiento', q: 'Son 5 días laborables con goce de sueldo por el nacimiento o la adopción de un hijo.', f: 'Art. 41 inciso c) del Contrato Ley' },
   '153': { n: 'Permiso por defunción', q: 'Son 11 días con goce de salario cuando fallece tu cónyuge, padre, madre o hijos.', f: 'Art. 41 inciso b) del Contrato Ley' },
   '154': { n: 'Incapacidad por enfermedad', q: 'Por enfermedad o accidente que no es de trabajo, la empresa te paga el 50 % de tu salario (hasta 107 días al año); el Seguro Social paga su subsidio aparte. En el recibo los días ya vienen al 50 %: 3 días de incapacidad = 1.5 días de salario.', f: 'Art. 51 del Contrato Ley' },
-  '203': { n: 'Premio por presencia física', q: 'Es el premio por cada mes completo sin faltas ni retardos: 1 día el primer mes, 3 el segundo, 5 el tercero y 6 desde el cuarto, con el salario de tu plaza.', f: 'Art. 92 del Contrato Ley' },
-  '204': { n: 'Premio por puntualidad', q: 'Va junto con el premio por presencia física (203) y es por la misma cantidad.', f: 'Art. 92 del Contrato Ley' },
+  '203': { n: 'Premio por presencia física', q: 'Es el premio por cada mes completo sin faltas ni retardos: 1 día el primer mes, 3 el segundo, 5 el tercero y 6 desde el cuarto, con el salario de tu plaza; en el recibo esos días se dividen a la mitad entre el 203 y el 204 (6 días = 3 + 3). Se paga por mes vencido: la empresa lo captura cuando ya se rayaron todos los días de ese mes, por eso llega 2 o 3 semanas después de que termina el mes.', f: 'Art. 92 del Contrato Ley' },
+  '204': { n: 'Premio por puntualidad', q: 'Va junto con el premio por presencia física (203) y es por la misma cantidad: los días del premio se dividen a la mitad entre el 203 y el 204 (6 días = 3 + 3).', f: 'Art. 92 del Contrato Ley' },
   '218': { n: 'Bonificación por descuento indebido', q: 'Es la devolución de algo que te descontaron de más en otra semana.', f: '' },
   '316': { n: 'Aportación patronal al fondo de ahorro', q: 'Es el 6.85 % que pone la empresa a tu fondo de ahorro; se descuenta con el 604 para depositarlo.', f: 'Art. 93 del Contrato Ley' },
   '324': { n: 'Estímulo a la productividad', q: 'Se paga el 6.88 % de tu salario ordinario de la semana (sueldo + sexto día + séptimo día).', f: '' },
@@ -4167,7 +4168,10 @@ function revisarRecibo(D, w) {
     const dd = sd('154'), imp = sum('154');
     it('154', { imp, det: `${fd(dd * 2)} ${dd * 2 === 1 ? 'día' : 'días'} de incapacidad × 50 % = ${fd(dd)} ${dd === 1 ? 'día' : 'días'} × ${$$(imp / (dd || 1))} = ${$$(imp)}.`, ok: conTab && ok ? true : null }); }
   ['203', '204'].forEach(c => { if (!R.some(r => r.c === c)) return; const rs = R.filter(r => r.c === c), dd = sd(c, R), imp = sum(c, R);
-    it(c, { imp, det: `${fd(dd)} ${dd === 1 ? 'día' : 'días'} de premio × ${$$(imp / (dd || 1))} (salario de tu plaza).${c === '204' && Math.abs(imp - sum('203', R)) < 0.02 ? ' Es igual al 203, como debe ser.' : ''}`, ok: c === '204' && R.some(r => r.c === '203') ? Math.abs(imp - sum('203', R)) < 0.02 : null, premio: true }); });
+    const fe0 = (rs[0] || {}).fe, m0 = String(fe0 || '').match(/^(\d\d)\/(\d\d)\/(\d{4})$/); let mesP = '';
+    if (m0) { const lun = new Date(+m0[3], +m0[2] - 1, +m0[1] - 6); const mp = new Date(lun.getFullYear(), lun.getMonth() - 1, 1); mesP = ` Corresponde al mes de ${MESES_L[mp.getMonth()]}.`; }
+    const nivel = { 0.5: '1 día (primer mes)', 1.5: '3 días (segundo mes seguido)', 2.5: '5 días (tercer mes seguido)', 3: '6 días (cuarto mes seguido o más)' }[dd];
+    it(c, { imp, det: `${fd(dd)} ${dd === 1 ? 'día' : 'días'} × ${$$(imp / (dd || 1))} (salario de tu plaza)${nivel ? `: es la mitad de tu premio de ${nivel}; la otra mitad viene en el ${c === '203' ? '204' : '203'}` : ''}.${mesP}${c === '204' && Math.abs(imp - sum('203', R)) < 0.02 ? ' Es igual al 203, como debe ser.' : ''}`, ok: c === '204' && R.some(r => r.c === '203') ? Math.abs(imp - sum('203', R)) < 0.02 : null, premio: true }); });
   // --- vacaciones (nóminas especiales) ---
   { const V = D.vac;
     if (N.some(r => r.c === '134' || r.c === '205')) { const imp = round2(sum('134') + sum('205')), dd = sd('134') + sd('205');
@@ -4205,6 +4209,36 @@ function revisarRecibo(D, w) {
   const aj = A.filter(r => !['203', '204'].includes(r.c));
   items.forEach(x => { if (x.ded == null) x.ded = +x.c >= 500; });
   return { items, aj: aj.map(r => ({ c: r.c, n: r.n, imp: r.imp })), rep, nDias };
+}
+/* Premio de presencia física y puntualidad (203/204): se paga por mes vencido. La empresa lo captura cuando ya se rayaron todos los días
+   del mes: si la semana que se paga todavía trae un día del mes anterior, el premio entra hasta la nómina de la semana siguiente. */
+async function chatPremio(q) {
+  if (!/(premio|presencia|puntualidad|asistencia perfecta)/.test(q)) return false;
+  if (!/(no me (pagaron|llego|salio|vino|cayo|dieron|han pagado)|cuando (pagan|me pagan|llega|sale|cae|dan|me lo pagan|lo pagan|se paga)|por ?que no|no viene|no aparece|no esta|falta|me toca|cuanto|cuando)/.test(q)) return false;
+  if (/(que dice|articulo|clausula)/.test(q)) return false;
+  const fL = d => `${d.getDate()} de ${MESES_L[d.getMonth()]}`, DSL = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  // último mes ya terminado y la nómina en la que entra su premio
+  const calc = (y, m) => { const fin = new Date(y, m + 1, 0), dom = new Date(fin); dom.setDate(fin.getDate() + ((7 - fin.getDay()) % 7));
+    const ini = new Date(dom); ini.setDate(dom.getDate() + 1); const finS = new Date(dom); finS.setDate(dom.getDate() + 7); const pago = new Date(finS); pago.setDate(finS.getDate() + 4);
+    return { mes: MESES_L[m], fin, dom, ini, finS, pago, trae: fin.getDay() !== 0 }; };
+  let k = calc(hoy.getFullYear(), hoy.getMonth() - 1);
+  const t = escribiendo();
+  // último premio que trae en sus recibos
+  let ult = null; const sem = semanas(session.data).filter(x => !esEsp(x));
+  try { await salariosCat(); for (const w of sem.slice(0, 10)) { const D = await cargarDesglose(w); const R = revisarRecibo(D, w); const x = R.items.find(i => i.c === '203'); if (x) { ult = { w, x, y: R.items.find(i => i.c === '204') }; break; } } } catch (e) {}
+  t.remove();
+  const bx = el('div', 'msg-acc'); const cab = el('div'); cab.append(el('b', null, 'Premio de presencia física y puntualidad')); bx.append(cab);
+  bx.append(el('div', null, 'Se paga por mes vencido: la empresa lo captura hasta que ya se rayaron todos los días de ese mes. Si la semana que se paga todavía trae algún día del mes anterior, el premio entra hasta la nómina de la semana siguiente; por eso llega 2 o 3 semanas después de que termina el mes.'));
+  const p = el('div'); p.style.marginTop = '8px';
+  const trae = k.trae ? `La semana del ${fL(new Date(k.dom.getFullYear(), k.dom.getMonth(), k.dom.getDate() - 6))} al ${fL(k.dom)} todavía trae ${k.fin.getDate() === new Date(k.dom.getFullYear(), k.dom.getMonth(), k.dom.getDate() - 6).getDate() ? 'el' : 'días del'} ${fL(k.fin)}, así que el` : 'El';
+  if (hoy < k.pago) p.append(`El premio de ${k.mes} todavía no se paga. ${trae} premio de ${k.mes} se captura en la nómina de la semana del ${fL(k.ini)} al ${fL(k.finS)}, que se paga el ${DSL[k.pago.getDay()]} ${fL(k.pago)}.`);
+  else p.append(`El premio de ${k.mes} entra en la nómina de la semana del ${fL(k.ini)} al ${fL(k.finS)}, pagada el ${DSL[k.pago.getDay()]} ${fL(k.pago)}. Si no te llegó, puede ser porque tuviste alguna falta o retardo en ${k.mes} (aunque sea justificada; las de riesgo de trabajo no cuentan). Si no tuviste ninguna, acércate a la Secretaría de Relaciones.`);
+  bx.append(p);
+  if (ult) { const e = el('div'); e.style.marginTop = '8px'; e.append(el('b', null, `Tu último premio: ${etqSem(ult.w)}`));
+    e.append(el('div', 'ley-nota', `203 Presencia física ${money(ult.x.imp)}${ult.y ? ` + 204 Puntualidad ${money(ult.y.imp)}` : ''}. ${ult.x.det}`)); bx.append(e); }
+  bx.append(el('div', 'ley-nota', 'Cuánto es: por cada mes sin faltas ni retardos, 1 día de salario de tu plaza el primer mes, 3 el segundo, 5 el tercero y 6 desde el cuarto mes seguido. En el recibo esos días se dividen a la mitad entre el 203 y el 204 (por ejemplo, 6 días = 3 en presencia + 3 en puntualidad). Fundamento: Art. 92 del Contrato Ley.'));
+  bot(bx); chips(['Revisa mi nómina de la última semana', ...baseChips()].slice(0, 4)); return true;
 }
 async function chatNominaRevisa(q) {
   if (!session || !session.data) return false;
@@ -5020,7 +5054,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261212194118';
+const APP_VERSION = '20261212194629';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
