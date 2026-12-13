@@ -2082,6 +2082,34 @@ function ortoDist(a, b) {   // distancia de Damerau (letras cambiadas, de más, 
   }
   return d[m][n];
 }
+/* Abreviaturas comunes del español de México y Latinoamérica (mensajes de texto): «prk» → «porque», «xfa» → «por favor»… */
+const ABREV_MX = {
+  prk: 'porque', pk: 'porque', pq: 'porque', xq: 'porque', xk: 'porque', porq: 'porque', porqe: 'porque', pqe: 'porque', xke: 'porque', xqe: 'porque',
+  q: 'que', k: 'que', ke: 'que', qe: 'que', kiero: 'quiero', qiero: 'quiero', kien: 'quien', qien: 'quien', kuanto: 'cuanto', qanto: 'cuanto', cnto: 'cuanto', cuant: 'cuanto', cuantoo: 'cuanto',
+  kndo: 'cuando', qndo: 'cuando', cndo: 'cuando', cdo: 'cuando', dnd: 'donde', dnde: 'donde',
+  tb: 'tambien', tmb: 'tambien', tmbn: 'tambien', tbn: 'tambien', tamb: 'tambien',
+  xfa: 'por favor', xfavor: 'por favor', porfa: 'por favor', porfis: 'por favor', plis: 'por favor', pls: 'por favor', plz: 'por favor',
+  grax: 'gracias', grs: 'gracias', grcs: 'gracias', gcs: 'gracias', grac: 'gracias', thx: 'gracias',
+  bn: 'bien', bno: 'bueno', bnas: 'buenas', bns: 'buenas', bdias: 'buenos dias', hla: 'hola', ola: 'hola', oie: 'oye',
+  msj: 'mensaje', msje: 'mensaje', info: 'informacion', cel: 'celular', tel: 'telefono',
+  pa: 'para', pal: 'para el', pra: 'para', d: 'de', dl: 'del', x: 'por', xa: 'para', xo: 'pero', pro: 'pero', ps: 'pues', pos: 'pues', pz: 'pues',
+  toy: 'estoy', tas: 'estas', ta: 'esta', tan: 'estan', tons: 'entonces', entons: 'entonces', ntons: 'entonces',
+  nel: 'no', nop: 'no', nopo: 'no', simon: 'si', sip: 'si', sep: 'si', zi: 'si', sii: 'si', siii: 'si',
+  aki: 'aqui', aqi: 'aqui', dsps: 'despues', dps: 'despues', dspues: 'despues', mñn: 'mañana', mñna: 'mañana', mna: 'mañana',
+  nd: 'nada', tdo: 'todo', td: 'todo', tds: 'todos', vdd: 'verdad', sbs: 'sabes', sbes: 'sabes', aver: 'a ver', haver: 'a ver',
+  nmn: 'nomina', nom: 'nomina', nomna: 'nomina', smna: 'semana', sem: 'semana', sdo: 'saldo', prest: 'prestamo', prestmo: 'prestamo', vac: 'vacaciones', vacas: 'vacaciones', agui: 'aguinaldo', aguin: 'aguinaldo',
+  hrs: 'horas', hr: 'hora', min: 'minutos', dlls: 'dolares', mxn: 'pesos', npi: 'no se', ntp: 'no te preocupes', ok: 'ok', oki: 'ok', okey: 'ok', okis: 'ok'
+};
+function expandirAbrev(q) {   // → { texto, cambios }
+  const cambios = [];
+  const t = String(q).replace(/(^|[^a-zñ0-9])([a-zñ]{1,7})(?=$|[^a-zñ0-9])/g, (m, pre, w, off, s) => {
+    const r = ABREV_MX[w]; if (!r || r === w) return m;
+    if (w === 'x' && /\d\s*$/.test(s.slice(0, off + pre.length))) return m;   // «6000 x 2» es multiplicación
+    if (w === 'sem' && /\d/.test(s.slice(off + m.length, off + m.length + 4))) { cambios.push([w, 'semana']); return pre + 'semana'; }
+    cambios.push([w, r]); return pre + r;
+  });
+  return { texto: t, cambios };
+}
 function ortoCorregir(texto, extra) {   // → { texto, cambios: [[mal, bien]] }; las palabras que ya conoce (o nombres) no se tocan
   const voc = new Set([...ORTO_BASE, ...(extra || [])]), lista = [...voc].filter(w => w.length >= 4), cambios = [];
   const corta = ['gana', 'paga', 'bono', 'debe'];   // palabras de 3 letras solo se comparan con estas («gna» → gana)
@@ -3694,8 +3722,13 @@ async function enviarChat(raw, op) {
   }
   let q = text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''), textAug = text;
   if (chatStage !== 'loan' && chatStage !== 'loanConfirm' && chatDestajo(q)) return;   // destajo de Secado y Envase (antes de corregir ortografía: PT, SB, TMI, TL4)
+  let abrevC = [];
+  if (chatStage !== 'loan' && chatStage !== 'loanConfirm') { const ab = expandirAbrev(q); if (ab.cambios.length) { q = ab.texto; abrevC = ab.cambios; } }   // «prk» → «porque»
   if (chatStage !== 'loan' && chatStage !== 'loanConfirm') {   // faltas de ortografía: se corrige y se le dice qué se entendió
-    try { const cz = ortoCorregir(q, await ortoVocApp()); if (cz.cambios.length) { q = cz.texto; const n = el('div', 'ley-nota', `Entendí: «${q}» (corregí ${cz.cambios.map(([a, b]) => `${a} → ${b}`).join(', ')}).`); bot(n); } } catch (e) {}
+    try { const cz = ortoCorregir(q, await ortoVocApp()); const todos = [...abrevC, ...cz.cambios]; if (todos.length) { q = cz.texto; if (!(op && op.parte)) bot(el('div', 'ley-nota', `Entendí: «${q}» (${todos.map(([a, b]) => `${a} → ${b}`).join(', ')}).`)); } } catch (e) {}
+  }
+  if ((chatStage === 'loan' || chatStage === 'loanConfirm') && !/\d/.test(q) && !/(maximo|cancel|si|no|confirm|correcto|acepto|ok)\b/.test(q) && (temaDe(expandirAbrev(q).texto) || /(gracias|hola|que es|cuanto|cuando)/.test(expandirAbrev(q).texto))) {
+    chatStage = 'chat'; q = expandirAbrev(q).texto; try { $('#mensaje').inputMode = 'text'; } catch (e) {} bot('Dejé tu solicitud de préstamo sin terminar; cuando quieras la retomamos con «quiero un préstamo».');
   }
   if (chatStage === 'loan' || chatStage === 'loanConfirm') return pasoPrestamo(text, q);
   if (PEND_PF && session && session.data) { if (await pasoPrestPrevio(q)) return; }
@@ -5371,7 +5404,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261213022635';
+const APP_VERSION = '20261213023154';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
