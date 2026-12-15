@@ -1505,7 +1505,7 @@ html{overscroll-behavior:none}
 </div>
 
 <!-- ============ LOGIN ============ -->
-<main id="s-login" class="scr">
+<main id="s-login" class="scr" hidden>
   <div class="login">
     <img class="login-escudo" id="login-escudo" src="escudo.png" alt="Escudo del sindicato">
     <script>if(document.documentElement.classList.contains('nv')){var _l=document.getElementById('login-escudo');_l.classList.add('nv-g');_l.srcset='nv_guirnalda_esc_md.webp 1100w, nv_guirnalda_esc_hd.webp 2172w';_l.sizes='(min-width:700px) 600px, 100vw';_l.src='nv_guirnalda_esc_md.webp'}</script>
@@ -5533,23 +5533,25 @@ function pedirInstalarAndroid() {
 async function arrancar() {
   ibmIn.value = ultimo();
   $('#olvidar').hidden = !Object.keys(leerRec()).length;
-  if (!(window.crypto && crypto.subtle)) { loginMsg.textContent = 'Este navegador no permite abrir la información protegida. Usa Chrome o Safari actualizados.'; ocultarSplash(); return; }
+  if (!(window.crypto && crypto.subtle)) { loginMsg.textContent = 'Este navegador no permite abrir la información protegida. Usa Chrome o Safari actualizados.'; $('#s-login').hidden = false; ocultarSplash(); return; }
   try { DATA = await cargarDatos(); } catch (e) { DATA = null; }
-  if (!DATA) { loginMsg.textContent = 'No pude cargar la información. La primera vez necesitas internet; después la app también abre sin señal.'; ocultarSplash(); return; }
+  if (!DATA) { loginMsg.textContent = 'No pude cargar la información. La primera vez necesitas internet; después la app también abre sin señal.'; $('#s-login').hidden = false; ocultarSplash(); return; }
   waNumber = (DATA.meta && DATA.meta.whatsapp) || '';
   avisoSinRed(); setTimeout(enviarPendientes, 4000);
   const u = ultimo(), rp = u && recordado(u);
+  // mientras se entra solo (usuario recordado), el formulario queda oculto: así el iPhone no ofrece «Rellenar contraseña» con Face ID
   if (rp) { try { await iniciar(u, rp); ocultarSplash(); show('home'); registrarAcceso(); juegosSync('entrar'); invitacionBillar(); return; } catch (e) { if (e.message === 'red') loginMsg.textContent = 'No pude conectarme. Revisa tu señal de internet y toca Iniciar sesión.'; else olvidar(u); } }
+  $('#s-login').hidden = false;
   ocultarSplash();
   revisarIBM();
 }
 function continuarNavegador(w) {
   try { sessionStorage.setItem('s80_nav', '1'); } catch (e) {}
-  w.remove(); $('#s-login').hidden = false; $('#splash').hidden = false; barra(65);
+  w.remove(); $('#splash').hidden = false; barra(65);
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261215104925';
+const APP_VERSION = '20261215105250';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
