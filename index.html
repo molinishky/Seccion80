@@ -1406,7 +1406,77 @@ html{overscroll-behavior:none}
 .scr.arrastra{position:relative;z-index:3;background:transparent;box-shadow:none;will-change:transform}
 .scr.debajo{position:fixed!important;transform-origin:50% 30%;top:0;left:max(0px,calc(50% - 240px));width:min(100%,480px);height:100dvh;overflow:hidden;z-index:1;pointer-events:none;will-change:transform,opacity,filter;animation:none!important}
 #chat-log{scroll-behavior:smooth;overscroll-behavior:contain}
-.entra-d,.entra-i{will-change:transform}</style>
+.entra-d,.entra-i{will-change:transform}
+/* ================= Pantallas anchas (iPad, tabletas Android, Windows y teléfonos en horizontal) =================
+   La app deja de ser una columna de teléfono: ocupa todo el ancho de la pantalla y botones, tarjetas y barra crecen con la pantalla.
+   En horizontal las 4 tarjetas de Inicio van en una fila. Al achicar la ventana (pantalla dividida del iPad, ventana de Windows)
+   vuelve sola al diseño de teléfono. Si aun así no cabe, ajustarInicio() compacta por pasos (fit1…fit4). */
+@media (min-width:700px){
+  :root{--anch:100vw;--gx:clamp(20px,3.2vw,56px)}
+  .app{max-width:var(--anch)}
+  .deco{max-width:none}
+  #nav{max-width:calc(var(--anch) - 2*var(--gx));width:calc(100% - 2*var(--gx));padding:8px;border-radius:34px}
+  #nav .tab{min-height:64px}
+  #nav .tab{min-height:clamp(60px,6vh,78px)!important}
+  #nav .tab svg{width:clamp(26px,2.2vw,34px);height:clamp(26px,2.2vw,34px)}
+  #nav .tab .tl{font-size:clamp(13px,1.1vw,17px);height:auto}
+  .pad{padding:clamp(16px,2.2vh,30px) var(--gx) 0}
+  .sub-det{margin:0 calc(-1*var(--gx));padding:0 var(--gx)}
+  .top{padding:16px calc(var(--gx) - 8px) 0}
+  .hoja{max-width:680px}
+  body.teclado #s-chat{max-width:var(--anch)}
+  .msg{max-width:min(86%,820px)}
+  .msg.yo{max-width:min(80%,720px)}
+  html:not(.fit1) #s-home .saludo{padding:clamp(16px,2.2vh,28px) clamp(18px,2.4vw,30px)!important;gap:clamp(16px,2vw,26px)!important}
+  html:not(.fit2) #s-home .saludo h2{font-size:clamp(22px,3.3vw,36px)!important}
+  html:not(.fit2) #s-home .saludo small{font-size:clamp(15px,2.1vw,21px)!important}
+  html:not(.fit2) #s-home .saludo p{font-size:clamp(13px,1.9vw,18px)!important}
+  html:not(.fit2) #s-home .avatar,html:not(.fit2) #s-home .avatar img{width:clamp(60px,6.5vw,92px)!important;height:clamp(60px,6.5vw,92px)!important}
+  html:not(.fit1) #s-home .tarjetas{gap:clamp(14px,1.8vw,24px)!important;margin-top:clamp(14px,2vh,24px)!important}
+  html:not(.fit1) #s-home .tarjeta{min-height:clamp(160px,19.5vh,290px)!important;padding:clamp(16px,2vw,26px)!important;border-radius:22px;gap:clamp(10px,1.4vh,16px)!important}
+  html:not(.fit1) #s-home .tarjeta .circ{width:clamp(56px,8vw,88px)!important;height:clamp(56px,8vw,88px)!important}
+  #s-home .tarjeta .circ svg{width:48%!important;height:48%!important}
+  html:not(.fit1) #s-home .tarjeta b{font-size:clamp(18px,2.9vw,30px)!important}
+  html:not(.fit1) #s-home .tarjeta span.sub{font-size:clamp(14px,2.1vw,21px)!important}
+  html:not(.fit1) #s-home .tarjeta.larga{min-height:0!important;padding-top:clamp(12px,1.6vh,20px)!important;padding-bottom:clamp(12px,1.6vh,20px)!important}
+  html:not(.fit1) #s-home .jg-minis img{width:clamp(30px,3.8vw,50px);height:clamp(30px,3.8vw,50px);border-radius:10px}
+  html:not(.fit2) #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card,.re-card,.ba-card,.gu-card,.in-card) b{font-size:clamp(15.5px,2.6vw,26px)!important}
+  html:not(.fit2) #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card,.re-card,.ba-card,.gu-card,.in-card) p{font-size:clamp(12.5px,1.9vw,18px)!important}
+  html:not(.fit2) #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card,.re-card,.ba-card,.gu-card,.in-card){margin-top:clamp(12px,1.8vh,20px)!important;padding-top:clamp(11px,1.6vh,18px)!important;padding-bottom:clamp(11px,1.6vh,18px)!important}
+}
+/* Si hubo que compactar (fit1) en pantalla ancha, las tarjetas siguen siendo legibles */
+@media (min-width:700px){
+  html.fit1 #s-home .tarjeta b{font-size:clamp(16px,1.6vw,22px)!important}
+  html.fit1 #s-home .tarjeta span.sub{font-size:clamp(12.5px,1.15vw,16px)!important}
+  html.fit1 #s-home .tarjeta .circ{width:clamp(46px,4vw,60px)!important;height:clamp(46px,4vw,60px)!important}
+}
+/* En horizontal: las cuatro tarjetas en una fila (iPad, Windows, tableta y teléfono acostado) */
+@media (min-width:700px) and (orientation:landscape){
+  #s-home .tarjetas{grid-template-columns:repeat(4,minmax(0,1fr))}
+  html:not(.fit1) #s-home .tarjeta b{font-size:clamp(17px,2vw,26px)!important}
+  html:not(.fit1) #s-home .tarjeta span.sub{font-size:clamp(13px,1.5vw,18.5px)!important}
+  html:not(.fit2) #s-home .saludo h2{font-size:clamp(22px,2.6vw,34px)!important}
+  html:not(.fit2) #s-home .saludo p{font-size:clamp(13px,1.4vw,17px)!important}
+  html:not(.fit2) #s-home .saludo small{font-size:clamp(15px,1.6vw,20px)!important}
+  html:not(.fit2) #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card,.re-card,.ba-card,.gu-card,.in-card) b{font-size:clamp(15.5px,1.9vw,24px)!important}
+  html:not(.fit2) #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card,.re-card,.ba-card,.gu-card,.in-card) p{font-size:clamp(12.5px,1.45vw,17px)!important}
+  html:not(.fit1) #s-home .tarjeta{min-height:clamp(110px,15vh,260px)!important;padding:clamp(14px,1.8vh,24px) clamp(16px,1.8vw,24px)!important}
+  html:not(.fit1) #s-home .saludo{padding:clamp(12px,1.6vh,24px) clamp(18px,2.4vw,30px)!important}
+  html:not(.fit2) #s-home .avatar,html:not(.fit2) #s-home .avatar img{width:clamp(56px,8vh,92px)!important;height:clamp(56px,8vh,92px)!important}
+  html:not(.fit1) #s-home .tarjeta .circ{width:clamp(48px,7vh,76px)!important;height:clamp(48px,7vh,76px)!important}
+  html:not(.fit1) #s-home .tarjeta.larga{padding-top:clamp(10px,1.2vh,18px)!important;padding-bottom:clamp(10px,1.2vh,18px)!important}
+  html:not(.fit1) #s-home .jg-minis img{width:clamp(30px,5vh,48px);height:clamp(30px,5vh,48px)}
+  html:not(.fit2) #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card,.re-card,.ba-card,.gu-card,.in-card){padding-top:clamp(9px,1.2vh,16px)!important;padding-bottom:clamp(9px,1.2vh,16px)!important}
+  .home-top img:not(.nv-guirnalda){height:clamp(52px,8vh,100px)}
+  .home-top{padding-top:clamp(10px,2vh,28px)!important}
+}
+/* Teléfono acostado (poca altura): barra más baja */
+@media (orientation:landscape) and (max-height:500px){
+  #nav .tab{min-height:50px}
+  #nav .tab svg{width:22px;height:22px}
+  #nav .tab .tl{font-size:11px}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -5432,7 +5502,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261214152317';
+const APP_VERSION = '20261214225252';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
