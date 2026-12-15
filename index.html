@@ -4013,6 +4013,26 @@ const DESTAJO = { factor: 0.0790261, antes: 0.0774386, limite: 8500, kgMin: 2124
 const DIAS_D = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
 function numD(s) { s = String(s).trim(); if (/^\d{1,3}([,.]\d{3})+$/.test(s)) s = s.replace(/[,.]/g, ''); else s = s.replace(/,/g, '.'); return parseFloat(s); }
 // Un turno: «PT 3000 SB 2000 TMI 100», «12065 bultos», «301,625 kg», «150 super sacos», «PT: 4,000 / TL4: 80»…
+/* Cantidades escritas: «14mil», «14 mil», «catorce mil quinientos», «1.5 millones» → cifras */
+const NUM_PAL = { un: 1, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15,
+  dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26,
+  veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100,
+  doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900, mil: 1000, medio: 0.5, media: 0.5 };
+function cifrasDestajo(q) {
+  // «14mil», «14 mil», «12.5 mil», «1 millon» (antes que las palabras, para no leer «mil» solo)
+  q = q.replace(/(\d+(?:[.,]\d+)?)\s*mil\b(?:\s+(?:y\s+)?(\d{1,3})(?![\d.,]))?/g, (s, n, r) => String(Math.round(parseFloat(n.replace(',', '.')) * 1000) + (+r || 0)));
+  q = q.replace(/(\d+(?:[.,]\d+)?)\s*millon(?:es)?\b/g, (s, n) => String(Math.round(parseFloat(n.replace(',', '.')) * 1e6)));
+  const P = Object.keys(NUM_PAL).join('|');
+  q = q.replace(new RegExp('\\b(?:(?:' + P + ')(?:\\s+y\\s+|\\s+)?)+\\b', 'g'), s => {
+    const w = s.trim().split(/\s+/).filter(x => x !== 'y'); if (!w.length || (w.length === 1 && /^(un|una|uno|medio|media)$/.test(w[0]))) return s;
+    let tot = 0, cur = 0; for (const x of w) { const v = NUM_PAL[x]; if (v == null) return s; if (v === 1000) { tot += (cur || 1) * 1000; cur = 0; } else cur += v; }
+    return ' ' + (tot + cur) + ' ';
+  });
+  return q.replace(/\s+/g, ' ');
+}
+/* «sacos» sin decir de qué tamaño: más de 500 son de 25 kg (de tonelada y media salen 500 como máximo por turno); con 500 o menos se pregunta */
+const SACO_MAX_15 = 500;
+let PEND_DESTAJO = null;
 function turnoDestajo(t) {
   const N = '(\\d[\\d.,]*)', g = { b25: 0, b15: 0, kg: 0 }; let hay = false, m;
   const tomar = (re, f) => { re.lastIndex = 0; while ((m = re.exec(t))) { f(numD(m[1])); hay = true; } t = t.replace(re, ' '); };
@@ -4021,6 +4041,7 @@ function turnoDestajo(t) {
   tomar(new RegExp('\\b(?:tmi|tl\\s?4)\\s*[:=]?\\s*' + N, 'g'), v => g.b15 += v);
   tomar(new RegExp(N + '\\s*(?:de\\s+)?(?:tmi|tl\\s?4)\\b', 'g'), v => g.b15 += v);
   tomar(new RegExp(N + '\\s*(?:super\\s?sacos?|supersacos?|sacos?\\s+de\\s+(?:tonelada|1[.,]5|1500)|big\\s?bags?)', 'g'), v => g.b15 += v);
+  tomar(new RegExp(N + '\\s*(?:bultos?|sacos?|costales?)\\s+de\\s+25\\s*(?:kilos?|kgs?|kilogramos?)?\\b', 'g'), v => g.b25 += v);
   tomar(new RegExp(N + '\\s*(?:kilos?|kgs?|kilogramos?)\\b', 'g'), v => g.kg += v);
   tomar(new RegExp(N + '\\s*(?:toneladas?|tons?)\\b', 'g'), v => g.kg += v * 1000);
   tomar(new RegExp(N + '\\s*(?:bultos?|sacos?|costales?)(?:\\s+de\\s+25)?', 'g'), v => g.b25 += v);
@@ -4030,10 +4051,19 @@ function turnoDestajo(t) {
   return { b25: g.b25, b15: g.b15, kgs: g.kg, kg, bultos, exc, pago: kg >= DESTAJO.kgMin && exc > 0 ? exc * DESTAJO.factor : 0 };
 }
 function chatDestajo(q) {
+  // respuesta a «¿son de 25 kg o de tonelada y media?»
+  if (PEND_DESTAJO) { const p = PEND_DESTAJO; PEND_DESTAJO = null;
+    if (/tonelada|1[.,]5|super|grande|big|jumbo/.test(q)) q = p.replace(/\bsacos?\b(?!\s+de)/g, 'super sacos');
+    else if (/25|kilo|kg|chico|bulto|normal/.test(q)) q = p.replace(/\bsacos?\b(?!\s+de)/g, 'bultos'); }
+  q = cifrasDestajo(q);
   const pide = /destajo/.test(q), cifras = /\d/.test(q);
-  const unidades = /\b(pt|sb|tmi|tl\s?4)\b|super\s?saco|supersaco|sacos? de (tonelada|1[.,]5)/.test(q) || (chatStage === 'destajo' && /bulto|saco|kilo|kg|tonelada/.test(q));
+  const unidades = /\b(pt|sb|tmi|tl\s?4)\b|super\s?saco|supersaco|sacos? de (tonelada|1[.,]5)|\d{4,}\s*(sacos?|bultos?|costales?)\b|\d\s*(sacos?|bultos?) de 25\b/.test(q.replace(/(\d),(\d{3})/g, '$1$2')) || (chatStage === 'destajo' && /bulto|saco|kilo|kg|tonelada/.test(q));
   if (chatStage === 'destajo' && /^(cancelar|cancela|ya no|olvidalo)/.test(q)) { chatStage = 'chat'; bot('Listo.'); chips(baseChips()); return true; }
   if (!pide && !(cifras && unidades)) { if (chatStage === 'destajo') chatStage = 'chat'; return false; }
+  // «N sacos» sin tamaño: más de 500 → de 25 kg; 500 o menos → preguntar
+  { let duda = false; q = q.replace(/(\d[\d.,]*)\s*sacos?\b(?!\s+de\s+(?:25|tonelada|1[.,]5|1500))/g, (s, n) => { if (numD(n) > SACO_MAX_15) return n + ' bultos'; duda = true; return s; });
+    if (duda) { PEND_DESTAJO = q; chatStage = 'destajo';
+      bot('¿Los sacos son de 25 kg o de tonelada y media? (De tonelada y media salen como máximo 500 por turno.)'); chips(['De 25 kg', 'De tonelada y media', 'Cancelar']); return true; } }
   // separa los turnos: por renglón, por «;» o por día de la semana
   let partes = q.split(/\n|;/).map(s => s.trim()).filter(Boolean);
   partes = partes.flatMap(p => { const r = p.split(new RegExp('(?=\\b(?:' + DIAS_D.join('|') + '|turno)\\b)')); return r.map(s => s.trim()).filter(Boolean); });
@@ -5508,7 +5538,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261215103751';
+const APP_VERSION = '20261215104344';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
