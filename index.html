@@ -1300,10 +1300,13 @@ html.nv #splash img.sp-esc{height:96px;filter:drop-shadow(0 0 2px #fff) drop-sha
 html.nv #splash .sp-barra{width:1px;height:1px;opacity:0;position:absolute;overflow:hidden} /* la carga se ve como la luz del árbol */
 #splash canvas.nv-luz{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 html.nv #splash .sp-barra i{background:linear-gradient(90deg,#1E7A3C,#E8C25A 55%,#D21F2C);box-shadow:0 0 10px rgba(255,214,120,.5)}
-/* Inicio: guirnalda con el escudo en lugar del moño */
-.home-top img.nv-guirnalda{position:absolute;left:-3.9%;width:104%;max-width:none;top:0;height:auto;filter:none;animation:none;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
-html.nv .home-top{padding-top:22px}
-html.nv .home-top img:not(.nv-guirnalda){position:relative;z-index:1;filter:drop-shadow(0 0 10px rgba(255,215,130,.6)) drop-shadow(0 6px 14px rgba(0,0,0,.25));animation:hwLat 2.4s ease-in-out infinite}
+/* Inicio: guirnalda con el escudo integrado */
+.home-top img.nv-guirnalda{position:relative;z-index:0;width:auto;max-width:none;flex:none;height:min(31vw,170px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.18));animation:none;pointer-events:none}
+@media (min-width:700px){#s-home .home-top img.nv-guirnalda{height:min(26vw,24vh,230px)!important}}
+html.fit2 #s-home .home-top img.nv-guirnalda{height:min(29vw,22vh,140px)!important}
+html.fit4 #s-home .home-top img.nv-guirnalda{height:min(27vw,19vh,115px)!important}
+html.nv .home-top{padding-top:10px;overflow:hidden}
+html.nv .home-top img:not(.nv-guirnalda){position:absolute;z-index:1;width:auto;opacity:0;filter:none;animation:none}
 html.nv .home-top+.franjas{position:relative;z-index:1}
 html.nv .home-top #avisos,html.nv .home-top #salir{z-index:2;background:var(--rv-caja);backdrop-filter:var(--rv-blur);-webkit-backdrop-filter:var(--rv-blur);border-radius:50%}
 /* tarjeta de temporada */
@@ -5502,7 +5505,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261214225252';
+const APP_VERSION = '20261214231919';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -6843,12 +6846,15 @@ if (NV) (() => {
     requestAnimationFrame(pintar);
   };
   requestAnimationFrame(pintar);
-  // Inicio: guirnalda detrás del escudo (el escudo queda donde iba el moño)
-  const top = document.querySelector('.home-top'); const g = el('img', 'nv-guirnalda'); g.src = 'nv_guirnalda.webp'; g.alt = '';
+  // Inicio: la guirnalda ya trae el escudo; el escudo de la app queda invisible encima para seguir respondiendo al toque
+  const top = document.querySelector('.home-top'); const g = el('img', 'nv-guirnalda');
+  g.src = 'nv_guirnalda_esc_md.webp'; g.srcset = 'nv_guirnalda_esc_md.webp 1100w, nv_guirnalda_esc_hd.webp 2172w'; g.sizes = '(min-width:700px) 60vw, 100vw'; g.alt = 'Sección 80';
   top.prepend(g);
-  const ajustarG = () => { const e = top.querySelector('img:not(.nv-guirnalda)'); if (!e || !e.offsetHeight) return;
-    const w = top.clientWidth, gh = w * 336 / 720, cy = e.offsetTop + e.offsetHeight / 2;
-    g.style.top = (cy - gh * (100 / 336)) + 'px'; };
+  const ajustarG = () => { const e = top.querySelector('img:not(.nv-guirnalda)'); if (!e || !g.offsetHeight) return;
+    const gh = g.offsetHeight, gw = g.offsetWidth, h = gh * 0.538;
+    e.style.height = h + 'px'; e.style.top = (g.offsetTop + gh * 0.483 - h / 2) + 'px';
+    e.style.left = (g.offsetLeft + gw * 0.504 - (e.offsetWidth || h * 0.78) / 2) + 'px'; };
+  g.addEventListener('load', ajustarG);
   addEventListener('resize', ajustarG); new ResizeObserver(ajustarG).observe(top);
   // tarjeta de temporada
   NV_CARD = el('section', 'nv-card');
@@ -6948,7 +6954,10 @@ function ajustarInicio() {
   const sr = $('#sinred'), tope = sr && !sr.hidden ? sr : nav;
   const limite = () => tope.getBoundingClientRect().top - 10, fondo = () => ult.getBoundingClientRect().bottom + window.scrollY;
   R.classList.remove('fit1', 'fit2', 'fit3', 'fit4');
+  home.style.paddingBottom = '';
   for (const c of ['fit1', 'fit2', 'fit3', 'fit4']) { if (fondo() <= limite()) break; R.classList.add(c); }
+  // si todo cabe arriba de la barra, sin relleno de más abajo: así la pantalla de Inicio no se recorre (iPad en horizontal)
+  if (fondo() <= limite()) home.style.paddingBottom = '0px';
 }
 addEventListener('resize', () => requestAnimationFrame(ajustarInicio));
 if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(ajustarInicio)).observe($('#home-caja'));
