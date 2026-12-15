@@ -1309,6 +1309,8 @@ html.nv #splash .sp-in{position:absolute;left:50%;top:6%;transform:translateX(-5
 html.nv #splash img.sp-esc{height:96px;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(255,215,120,.85)) drop-shadow(0 10px 22px rgba(0,0,0,.55))}
 html.nv #splash .sp-barra{width:1px;height:1px;opacity:0;position:absolute;overflow:hidden} /* la carga se ve como la luz del árbol */
 html.nv #splash{background:#2a0606 url(nv_poster.jpg) center top/cover no-repeat}
+html.nv #splash img.sp-esc{animation:none}
+html.nv #splash img.nv-esc-pulso{position:absolute;height:auto;max-width:none;filter:none;opacity:0;animation:latido 1.15s ease-in-out infinite;transform-origin:50% 55%;pointer-events:none}html.nv #splash.nv-ok img.nv-esc-pulso{opacity:1}
 html.nv #splash img.sp-esc{opacity:0}html.nv #splash.nv-ok img.sp-esc{opacity:1;transition:opacity .2s}
 #splash canvas.nv-luz{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 html.nv #splash .sp-barra i{background:linear-gradient(90deg,#1E7A3C,#E8C25A 55%,#D21F2C);box-shadow:0 0 10px rgba(255,214,120,.5)}
@@ -5551,7 +5553,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261215105250';
+const APP_VERSION = '20261215110046';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -6854,9 +6856,12 @@ if (NV) (() => {
     const gh = Math.min(w * 1.04 / 3.437, h * 0.32);
     const img = sin.querySelector('img'); img.style.height = gh + 'px'; img.style.width = 'auto'; img.style.maxWidth = 'none';
     sin.style.left = (bx - gh * 3.437 * 0.004) + 'px'; sin.style.top = Math.max(4, by - gh * 0.483) + 'px';
-    sp.classList.add('nv-ok');
+    const pe = sin.querySelector('img.nv-esc-pulso'), gw = gh * 3.437; // solo el escudo (con su moño) late; la guirnalda queda quieta
+    if (pe) { pe.style.left = (gw * 0.4328) + 'px'; pe.style.top = (img.offsetTop + gh * 0.0633) + 'px'; pe.style.width = (gw * 0.1427) + 'px'; }
+    if (img.complete && img.naturalWidth) sp.classList.add('nv-ok');   // la guirnalda y el escudo aparecen juntos, ya cargados
   };
-  { const img = sin.querySelector('img'); img.src = 'nv_guirnalda_esc_md.webp';
+  { const pe = el('img', 'nv-esc-pulso'); pe.src = 'nv_escudo_pulso.webp'; pe.alt = ''; sin.style.position = 'absolute'; sin.append(pe); }
+  { const img = sin.querySelector('img'); img.addEventListener('load', () => colocar()); img.src = 'nv_guirnalda_esc_md.webp';
     img.srcset = 'nv_guirnalda_esc_md.webp 1100w, nv_guirnalda_esc_hd.webp 2172w'; img.sizes = '100vw';
     img.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,.45))'; }
   colocar(); addEventListener('resize', colocar);
