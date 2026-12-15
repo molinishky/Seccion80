@@ -71,6 +71,13 @@ body.en-chat .deco img{opacity:.12}
 .login{display:flex;flex-direction:column;align-items:center;padding:calc(64px + var(--sat)) 28px 0;min-height:100dvh}
 .login-escudo{width:168px;height:auto;display:block}
 .login .franjas{margin-top:28px}
+/* Temas de temporada en el inicio de sesión */
+html.nv .login{padding-top:calc(22px + var(--sat))}
+html.nv .login-escudo.nv-g{width:min(108vw,620px);max-width:none;margin:0 -28px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.3))}
+html.nv .login .franjas{margin-top:14px}
+html:is(.dm,.rv,.gu,.an,.re,.ba) .login-escudo{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(255,205,110,.75)) drop-shadow(0 10px 20px rgba(0,0,0,.25));animation:hwLat 2.4s ease-in-out infinite}
+html.hw .login-escudo{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(255,150,40,.8)) drop-shadow(0 10px 20px rgba(0,0,0,.3));animation:hwLat 2.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.login-escudo{animation:none!important}}
 .form{width:100%;display:flex;flex-direction:column;gap:18px;margin-top:40px}
 .campo label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
 .caja{display:flex;align-items:center;gap:12px;height:56px;padding:0 6px 0 16px;border:1.5px solid var(--ln);border-radius:14px;background:#fff;transition:border-color .15s,box-shadow .15s}
@@ -1301,6 +1308,8 @@ html.nv #splash.fuera{opacity:0}
 html.nv #splash .sp-in{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:3;gap:18px}
 html.nv #splash img.sp-esc{height:96px;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(255,215,120,.85)) drop-shadow(0 10px 22px rgba(0,0,0,.55))}
 html.nv #splash .sp-barra{width:1px;height:1px;opacity:0;position:absolute;overflow:hidden} /* la carga se ve como la luz del árbol */
+html.nv #splash{background:#2a0606 url(nv_poster.jpg) center top/cover no-repeat}
+html.nv #splash img.sp-esc{opacity:0}html.nv #splash.nv-ok img.sp-esc{opacity:1;transition:opacity .2s}
 #splash canvas.nv-luz{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 html.nv #splash .sp-barra i{background:linear-gradient(90deg,#1E7A3C,#E8C25A 55%,#D21F2C);box-shadow:0 0 10px rgba(255,214,120,.5)}
 /* Inicio: guirnalda con el escudo integrado */
@@ -1486,7 +1495,8 @@ html{overscroll-behavior:none}
 </head>
 <body>
 <div class="app">
-<div id="splash"><div class="sp-in"><img class="sp-esc" src="escudo.png" alt="Sección 80"><div class="sp-barra" role="progressbar" aria-label="Cargando la app" aria-valuemin="0" aria-valuemax="100"><i id="sp-fill"></i></div></div></div>
+<div id="splash"><div class="sp-in"><img class="sp-esc" src="escudo.png" id="sp-esc" alt="Sección 80"><div class="sp-barra" role="progressbar" aria-label="Cargando la app" aria-valuemin="0" aria-valuemax="100"><i id="sp-fill"></i></div></div></div>
+<script>if(document.documentElement.classList.contains('nv')){var _e=document.getElementById('sp-esc');_e.srcset='nv_guirnalda_esc_md.webp 1100w, nv_guirnalda_esc_hd.webp 2172w';_e.sizes='100vw';_e.src='nv_guirnalda_esc_md.webp'}</script>
 
 <div class="deco" aria-hidden="true">
   <svg class="c1" width="120" height="230" viewBox="0 0 100 200"><g fill="#1E8A3C"><rect x="44" y="62" width="12" height="140" rx="3"/><path d="M50 72 C 42 44, 28 24, 10 8 C 30 20, 46 40, 55 68 Z"/><path d="M51 70 C 56 40, 66 20, 86 4 C 72 24, 62 44, 56 72 Z"/><path d="M48 96 C 34 78, 18 72, 2 76 C 20 70, 38 74, 52 92 Z"/><path d="M53 112 C 66 88, 80 78, 98 74 C 82 84, 70 96, 57 118 Z"/></g><path d="M44 104h12M44 144h12M44 180h12" stroke="#FFFFFF" stroke-width="2.5"/></svg>
@@ -1497,7 +1507,8 @@ html{overscroll-behavior:none}
 <!-- ============ LOGIN ============ -->
 <main id="s-login" class="scr">
   <div class="login">
-    <img class="login-escudo" src="escudo.png" alt="Escudo del sindicato">
+    <img class="login-escudo" id="login-escudo" src="escudo.png" alt="Escudo del sindicato">
+    <script>if(document.documentElement.classList.contains('nv')){var _l=document.getElementById('login-escudo');_l.classList.add('nv-g');_l.srcset='nv_guirnalda_esc_md.webp 1100w, nv_guirnalda_esc_hd.webp 2172w';_l.sizes='(min-width:700px) 600px, 100vw';_l.src='nv_guirnalda_esc_md.webp'}</script>
     <div class="franjas g" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <form id="login-form" class="form" novalidate>
       <div class="campo">
@@ -5538,7 +5549,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261215104344';
+const APP_VERSION = '20261215104925';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -6841,6 +6852,7 @@ if (NV) (() => {
     const gh = Math.min(w * 1.04 / 3.437, h * 0.32);
     const img = sin.querySelector('img'); img.style.height = gh + 'px'; img.style.width = 'auto'; img.style.maxWidth = 'none';
     sin.style.left = (bx - gh * 3.437 * 0.004) + 'px'; sin.style.top = Math.max(4, by - gh * 0.483) + 'px';
+    sp.classList.add('nv-ok');
   };
   { const img = sin.querySelector('img'); img.src = 'nv_guirnalda_esc_md.webp';
     img.srcset = 'nv_guirnalda_esc_md.webp 1100w, nv_guirnalda_esc_hd.webp 2172w'; img.sizes = '100vw';
