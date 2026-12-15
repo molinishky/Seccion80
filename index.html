@@ -5505,7 +5505,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261214231919';
+const APP_VERSION = '20261214232325';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -6804,10 +6804,14 @@ if (NV) (() => {
     const w = sp.clientWidth || innerWidth, h = sp.clientHeight || innerHeight;
     const k = Math.max(w / 720, h / 1280);           // el video cubre la pantalla, pegado arriba
     const bx = (w - 720 * k) / 2 + 352 * k, by = 100 * k; // alineado con el centro del árbol (estrella), a la altura del moño
-    const eh = Math.max(76, Math.min(130, 150 * k));
-    const img = sin.querySelector('img'); img.style.height = eh + 'px';
-    sin.style.left = bx + 'px'; sin.style.top = (by - eh / 2) + 'px';
+    // la guirnalda nueva (con el escudo integrado) en lugar del escudo solo; el escudo queda a la altura del moño del video
+    const gh = Math.min(w * 1.04 / 3.437, h * 0.32);
+    const img = sin.querySelector('img'); img.style.height = gh + 'px'; img.style.width = 'auto'; img.style.maxWidth = 'none';
+    sin.style.left = (bx - gh * 3.437 * 0.004) + 'px'; sin.style.top = Math.max(4, by - gh * 0.483) + 'px';
   };
+  { const img = sin.querySelector('img'); img.src = 'nv_guirnalda_esc_md.webp';
+    img.srcset = 'nv_guirnalda_esc_md.webp 1100w, nv_guirnalda_esc_hd.webp 2172w'; img.sizes = '100vw';
+    img.style.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,.45))'; }
   colocar(); addEventListener('resize', colocar);
   // barra de carga: una luz que recorre la espiral del árbol (sincronizada con el giro del video)
   const cv = el('canvas', 'nv-luz'); sin.before(cv);
