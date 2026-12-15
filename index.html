@@ -1304,11 +1304,13 @@ html.an #s-home .tarjeta{min-height:146px;gap:10px;padding:14px}
 html.nv #splash{background:#000;overflow:hidden;transition:opacity .45s ease}
 html.nv #splash.fuera{opacity:0}
 #splash video.nv-fondo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+/* la guirnalda vieja que trae el video (arriba, hasta las esferas doradas) se tapa: solo se ve la nueva */
+#splash video.nv-fondo{-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent var(--nvcorte,40%),#000 calc(var(--nvcorte,40%) + var(--nvfade,40px)));mask-image:linear-gradient(180deg,transparent 0,transparent var(--nvcorte,40%),#000 calc(var(--nvcorte,40%) + var(--nvfade,40px)))}
 .nv-velo{position:absolute;inset:0;background:linear-gradient(180deg,#000 0,transparent 5%),linear-gradient(0deg,rgba(0,0,0,.45),transparent 22%)}
 html.nv #splash .sp-in{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:3;gap:18px}
 html.nv #splash img.sp-esc{height:96px;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(255,215,120,.85)) drop-shadow(0 10px 22px rgba(0,0,0,.55))}
 html.nv #splash .sp-barra{width:1px;height:1px;opacity:0;position:absolute;overflow:hidden} /* la carga se ve como la luz del árbol */
-html.nv #splash{background:#2a0606 url(nv_poster.jpg) center top/cover no-repeat}
+html.nv #splash{background:linear-gradient(180deg,#140002 0,#2c0103 30%,#45020a 60%,#5a0610 100%)}
 html.nv #splash img.sp-esc{animation:none}
 html.nv #splash img.nv-esc-pulso{position:absolute;height:auto;max-width:none;filter:none;opacity:0;animation:latido 1.15s ease-in-out infinite;transform-origin:50% 55%;pointer-events:none}html.nv #splash.nv-ok img.nv-esc-pulso{opacity:1}
 html.nv #splash img.sp-esc{opacity:0}html.nv #splash.nv-ok img.sp-esc{opacity:1;transition:opacity .2s}
@@ -5553,7 +5555,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261215110046';
+const APP_VERSION = '20261215113723';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -6851,6 +6853,7 @@ if (NV) (() => {
   const colocar = () => {
     const w = sp.clientWidth || innerWidth, h = sp.clientHeight || innerHeight;
     const k = Math.max(w / 720, h / 1280);           // el video cubre la pantalla, pegado arriba
+    sp.style.setProperty('--nvcorte', Math.round(262 * k) + 'px'); sp.style.setProperty('--nvfade', Math.round(70 * k) + 'px'); // tapa la guirnalda del video
     const bx = (w - 720 * k) / 2 + 352 * k, by = 100 * k; // alineado con el centro del árbol (estrella), a la altura del moño
     // la guirnalda nueva (con el escudo integrado) en lugar del escudo solo; el escudo queda a la altura del moño del video
     const gh = Math.min(w * 1.04 / 3.437, h * 0.32);
