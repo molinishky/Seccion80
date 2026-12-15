@@ -1221,7 +1221,10 @@ html.fit3 #s-home .tarjeta .circ svg{width:21px;height:21px}
 html.fit3 #s-home .tarjeta b{font-size:15px}
 html.fit3 #s-home .tarjetas .tarjeta{padding:11px;gap:6px}
 html.fit3 #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card) p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-html.fit4 #s-home .tarjeta span.sub{display:none}
+html.fit4 #s-home .tarjeta span.sub{font-size:12px;line-height:1.3}
+html.fit4 #s-home .tarjeta b{font-size:14.5px}
+html.fit4 #s-home .tarjetas .tarjeta{padding:10px 12px;gap:4px}html.fit4 #s-home .tarjetas{gap:9px;margin-top:10px}html.fit4 #s-home .tarjeta .circ{width:36px;height:36px}html.fit4 #s-home .tarjeta .circ svg{width:19px;height:19px}
+html.fit4 #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card) p{-webkit-line-clamp:1}html.fit4 #s-home .saludo{padding:9px 14px}html.fit4 #s-home .saludo p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.fit4 #s-home .home-top img:not(.nv-guirnalda){height:50px}
 html.fit4 #s-home .home-top{padding-top:8px}
 /* ================= Cumpleaños: escena solo para la persona (víspera y mero día) ================= */
@@ -1304,7 +1307,7 @@ html.nv #splash .sp-barra i{background:linear-gradient(90deg,#1E7A3C,#E8C25A 55%
 .home-top img.nv-guirnalda{position:relative;z-index:0;width:auto;max-width:none;flex:none;height:min(31vw,170px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.18));animation:none;pointer-events:none}
 @media (min-width:700px){#s-home .home-top img.nv-guirnalda{height:min(26vw,24vh,230px)!important}}
 html.fit2 #s-home .home-top img.nv-guirnalda{height:min(29vw,22vh,140px)!important}
-html.fit4 #s-home .home-top img.nv-guirnalda{height:min(27vw,19vh,115px)!important}
+html.fit4 #s-home .home-top img.nv-guirnalda{height:min(24vw,16vh,100px)!important}
 html.nv .home-top{padding-top:10px;overflow:hidden}
 html.nv .home-top img:not(.nv-guirnalda){position:absolute;z-index:1;width:auto;opacity:0;filter:none;animation:none}
 html.nv .home-top+.franjas{position:relative;z-index:1}
@@ -5505,7 +5508,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261214232325';
+const APP_VERSION = '20261215103751';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -6959,7 +6962,13 @@ function ajustarInicio() {
   const limite = () => tope.getBoundingClientRect().top - 10, fondo = () => ult.getBoundingClientRect().bottom + window.scrollY;
   R.classList.remove('fit1', 'fit2', 'fit3', 'fit4');
   home.style.paddingBottom = '';
+  const cuadros = [...home.querySelectorAll('.tarjetas .tarjeta:not(.larga)')]; cuadros.forEach(t => t.style.minHeight = '');
   for (const c of ['fit1', 'fit2', 'fit3', 'fit4']) { if (fondo() <= limite()) break; R.classList.add(c); }
+  // el espacio que sobra arriba de la barra se reparte en los cuadros, para que no quede un hueco abajo y se vean proporcionados
+  const sobra = limite() - fondo(), filas = Math.ceil(cuadros.length / 2);
+  if (sobra > 4 && filas && innerWidth < 700) { const extra = Math.min(70, (sobra - 4) / filas);
+    let alto = Math.max(...cuadros.map(t => t.offsetHeight)) + extra; const pon = () => cuadros.forEach(t => t.style.setProperty('min-height', alto + 'px', 'important'));
+    pon(); const pasa = fondo() - limite(); if (pasa > 0) { alto -= pasa / filas; pon(); } }
   // si todo cabe arriba de la barra, sin relleno de más abajo: así la pantalla de Inicio no se recorre (iPad en horizontal)
   if (fondo() <= limite()) home.style.paddingBottom = '0px';
 }
