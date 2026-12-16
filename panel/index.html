@@ -314,7 +314,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
     <form id="f-vac" autocomplete="off"><div class="campo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--azul)" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="vac-ibm" inputmode="numeric" placeholder="IBM del trabajador" enterkeyhint="search"></div></form>
     <section class="vidrio" id="vac-res" style="padding:16px" hidden></section>
     <button class="btn sec" id="vac-excel" type="button" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg><span>Descargar Excel de todos</span></button>
-    <p class="nota">Cálculo bruto, sin ISR ni descuentos. En zafra el destajo en envase se integra como dice el convenio de envases de 2025: todo el destajo del ciclo entre los días trabajados. Los permisos con goce por defunción, nacimiento o alumbramiento y matrimonio, y las incapacidades, cuentan como días del ciclo y no como faltas, según el Art. 42. Art. 40 del Contrato Ley: zafra 15 días y reparación 11, proporcionales a los días del ciclo; +1 día a los 29 años de antigüedad y +1 cada 5 años más; prima vacacional 65 %.</p>
+    <p class="nota">Cálculo bruto, con el ISR aproximado y sin otros descuentos. En zafra el destajo en envase se integra como dice el convenio de envases de 2025: todo el destajo del ciclo entre los días trabajados. Los permisos con goce por defunción, nacimiento o alumbramiento y matrimonio, y las incapacidades, cuentan como días del ciclo y no como faltas, según el Art. 42. Art. 40 del Contrato Ley: zafra 15 días y reparación 11, proporcionales a los días del ciclo; +1 día a los 29 años de antigüedad y +1 cada 5 años más; prima vacacional 65 %.</p>
     </div>
   </div>
 </main>
@@ -1194,6 +1194,51 @@ function guardarPDF(bytes, nom) {
   const a = document.createElement('a'); a.href = url; a.download = nom; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
+/* ===== ISR aproximado de las prestaciones (Ley del ISR 2026; tarifa semanal del Anexo 8, UMA $117.31) =====
+   Aguinaldo: exentos 30 UMA (Art. 93 fr. XIV); el resto con la tasa del Art. 174 del Reglamento sobre su sueldo mensual.
+   Vacaciones: el pago de vacaciones es gravado; la prima vacacional está exenta hasta 15 UMA (Art. 93 fr. XIV); lo gravado
+   se reparte en las semanas que cubren las vacaciones y a cada una se le aplica la tarifa semanal (Art. 96).
+   Recreación, útiles, gratificación y bono: gravados, con la tasa del Art. 174 del Reglamento. */
+const ISR_UMA = 117.31;
+const ISR_TAR = [[0.01, 0, 1.92], [194.47, 3.71, 6.40], [1650.68, 96.95, 10.88], [2900.88, 232.96, 16.00], [3372.12, 308.35, 17.92], [4037.33, 427.56, 21.36], [8142.76, 1304.45, 23.52], [12834.09, 2407.86, 30.00], [24502.46, 5908.35, 32.00], [32669.92, 8521.94, 34.00], [98009.67, 30737.49, 35.00]];
+function isrTar(b, k = 1) {   // k = semanas (1 = tarifa semanal; 30.4/7 = mensual)
+  if (!(b > 0)) return 0;
+  const r = ISR_TAR.filter(t => b >= t[0] * k).pop(); return r[1] * k + (b - r[0] * k) * r[2] / 100;
+}
+function isr174(grav, diario) {   // Art. 174 RLISR: tasa = ISR(sueldo mensual + parte mensual) − ISR(sueldo mensual), entre la parte mensual
+  if (!(grav > 0)) return { isr: 0, tasa: 0 };
+  const M = 30.4 / 7, SM = (diario || 0) * 30.4, R = grav / 365 * 30.4, tasa = (isrTar(SM + R, M) - isrTar(SM, M)) / R;
+  return { isr: Math.round(tasa * grav * 100) / 100, tasa };
+}
+function isrPrest(tipo, x) {
+  const r2 = v => Math.round(v * 100) / 100, pct = t => (t * 100).toFixed(2) + ' %', pe = v => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (tipo === 'aguinaldo') {
+    const tot = x.total || 0, ex = Math.min(tot, 30 * ISR_UMA), grav = r2(tot - ex);
+    const diario = (x.reparacion && x.reparacion.sueldo_prom) || (x.zafra && x.zafra.sueldo_prom) || 0, c = isr174(grav, diario);
+    return { isr: c.isr, exento: r2(ex), gravado: grav, nota: grav ? `Exento ${pe(ex)} (30 UMA, Art. 93 fr. XIV LISR); gravado ${pe(grav)} a la tasa de ${pct(c.tasa)} (Art. 174 RLISR, sueldo de ${pe(diario)} diarios).` : 'No pasa de 30 UMA: exento de ISR (Art. 93 fr. XIV LISR).' };
+  }
+  if (tipo === 'generico') {
+    const tot = x.total || 0; if (!(tot > 0)) return { isr: 0, exento: 0, gravado: 0, nota: '' };
+    let diario = 0;
+    for (const s of x.secciones || []) {
+      const v = n => { const f = s.filas.find(f => f[0] === n); return f ? +f[1][0] || 0 : 0; };
+      diario = v('Sueldo promedio') || v('Salario tabulado') || (v('Percepciones') && v('Días acumulados') ? v('Percepciones') / v('Días acumulados') : 0) || diario;
+    }
+    const c = isr174(tot, diario);
+    return { isr: c.isr, exento: 0, gravado: r2(tot), nota: `Gravado ${pe(tot)} a la tasa de ${pct(c.tasa)} (Art. 174 RLISR, sueldo de ${pe(diario)} diarios).` };
+  }
+  // vacaciones
+  const prima = (x.prima || 0), exP = Math.min(prima, 15 * ISR_UMA), tot = x.comision ? x.total_con_comision : x.total;
+  const grav = r2((tot || 0) - exP), sem = Math.max(1, (x.total_dias || 7) / 7), isr = r2(isrTar(grav / sem) * sem);
+  return { isr, exento: r2(exP), gravado: grav, nota: `Prima vacacional exenta hasta 15 UMA (${pe(exP)}, Art. 93 fr. XIV LISR); gravado ${pe(grav)} repartido en ${(sem).toFixed(2)} semanas con la tarifa semanal (Art. 96 LISR).` };
+}
+function filasIsr(tipo, x, fila) {   // ISR y neto debajo del total
+  const i = isrPrest(tipo, x), tot = tipo === 'vac' && x.comision ? x.total_con_comision : x.total;
+  const h = el('div', 'hallazgo'); h.style.marginTop = '10px';
+  h.append(el('div', 'pin-ibm', 'ISR aproximado'), ...(i.exento ? [fila('Exento', pesos(i.exento))] : []), fila('Gravado', pesos(i.gravado)), fila('ISR aproximado', '− ' + pesos(i.isr)), fila('Neto aproximado', pesos(Math.round((tot - i.isr) * 100) / 100), 'ok'));
+  if (i.nota) h.append(el('p', 'nota', i.nota));
+  return h;
+}
 async function pdfCalculo(btn) {
   const box = $('#vac-res'); if (!VAC || box.hidden) return;
   const txt = btn.querySelector('span'), antes = txt.textContent; txt.textContent = 'Preparando PDF…'; btn.disabled = true;
@@ -1201,7 +1246,7 @@ async function pdfCalculo(btn) {
     await cargarPdfLib();
     const info = vacDatos(VAC.ciclo), nombre = (box.querySelector('.pin-nom') || {}).textContent || '', ibm = (box.querySelector('.pin-ibm') || {}).textContent || '';
     const P = await pdfSeccion({ encabezado: (VAC.info && VAC.info.titulo) || ($('#vac-info b') || {}).textContent || info.titulo, titulo: info.titulo, sub: info.sub,
-      nombre, ibm, pie: 'cálculo bruto, sin ISR', escudo: '../escudo.png', docTitulo: `${info.titulo} - ${nombre}` });
+      nombre, ibm, pie: 'cálculo bruto e ISR aproximado', escudo: '../escudo.png', docTitulo: `${info.titulo} - ${nombre}` });
     P.cabecera();
     // Formato del desglose de nómina: total arriba, «Datos» de cada ciclo, tabla de percepciones (concepto, cálculo, días, importe) y resumen
     const soc = normSocio($('#vac-ibm').value.trim()), x = VAC.trabajadores.find(t => t.socio === soc) || {};
@@ -1249,7 +1294,13 @@ async function pdfCalculo(btn) {
       if (x.comision) f.push(['Diferencia por comisión sindical', `${d(x.total_dias * 1.65)} (factor) × ${m(fcom)} de comisión diaria`, '', m(x.diferencia_comision)]);
       P.tabla('Percepciones · ' + (VAC.nombre || ''), COLS, f, { normal: true, total: ['Total', '', '', m(x.comision ? x.total_con_comision : x.total)] });
     }
-    if (resumen.length) P.filas('Resumen', resumen);
+    { // ISR aproximado y neto
+      const tp = VAC.tipo === 'aguinaldo' ? 'aguinaldo' : VAC.tipo === 'generico' ? 'generico' : 'vac', i = isrPrest(tp, x), tb = tp === 'vac' && x.comision ? x.total_con_comision : x.total;
+      if (!resumen.length) resumen.push(['Total bruto', m(tb)]);
+      if (i.exento) resumen.push(['Exento de ISR', m(i.exento)]);
+      resumen.push(['Gravado', m(i.gravado)], ['ISR aproximado', '− ' + m(i.isr)], ['Neto aproximado', m(Math.round((tb - i.isr) * 100) / 100), { color: 'ok', negrita: true }]);
+      P.filas('Resumen', resumen); if (i.nota) P.parrafo('ISR: ' + i.nota, 'nota');
+    }
     for (const e of box.querySelectorAll(':scope > .err')) P.parrafo('Revisar: ' + e.textContent, 'rev');
     const nota = ($('#s-vac .nota') || {}).textContent || '';
     if (nota) P.parrafo(nota, 'nota');
@@ -1313,12 +1364,12 @@ async function elegirVac(id) {
     const r = v.reparacion;
     info.querySelector('b').textContent = `${v.nombre}: ${v.zafra.nombre} y ${r.nombre}` + (v.parcial ? ', a la fecha' : '');
     info.querySelector('p').textContent = `${v.zafra.nombre}: ${v.zafra.ordinarios} días ordinarios · ${r.nombre}: semanas ${r.semana_desde} a ${r.semana_hasta}, ${r.ordinarios} días ordinarios · ${v.trabajadores.length} trabajadores` + (v.parcial ? ` · falta la nómina ${r.semana_fin}: el cálculo crece con cada nómina` : '');
-    nota.textContent = 'Cálculo bruto, sin ISR. Art. 94 del Contrato Ley: 17 días por zafra y 15 por reparación, proporcionales a los días del ciclo; las incapacidades y los permisos cuentan como días trabajados (Art. 102). El destajo y la comisión sindical se pagan como diferencia. ' + PREST_APROX;
+    nota.textContent = 'Cálculo bruto, con el ISR aproximado. Art. 94 del Contrato Ley: 17 días por zafra y 15 por reparación, proporcionales a los días del ciclo; las incapacidades y los permisos cuentan como días trabajados (Art. 102). El destajo y la comisión sindical se pagan como diferencia. ' + PREST_APROX;
     $('#vac-excel').hidden = false; buscarVac(); return;
   }
   nota.textContent = v.tipo === 'reparacion'
-    ? 'Cálculo bruto, sin ISR ni descuentos. Art. 40 del Contrato Ley: reparación 11 días, proporcionales a los días del ciclo; +1 día a los 29 años de antigüedad y +1 cada 5 años más; prima vacacional 65 %. Sueldo promedio = percepciones entre días trabajados; extras = media hora de turno y de alimentos con su integración al séptimo. En reparación no hay destajo: solo se suma la comisión sindical, que se paga como diferencia. Las incapacidades del IMSS y los permisos (defunción, nacimiento o alumbramiento y matrimonio) cuentan como días del ciclo y no como faltas, según el Art. 42.'
-    : 'Cálculo bruto, sin ISR ni descuentos. Art. 40 del Contrato Ley: zafra 15 días, proporcionales a los días del ciclo; +1 día a los 29 años de antigüedad y +1 cada 5 años más; prima vacacional 65 %. El destajo en envase se integra como dice el convenio de envases de 2025: todo el destajo del ciclo entre los días trabajados; la comisión sindical se paga como diferencia. Las incapacidades y los permisos (defunción, nacimiento o alumbramiento y matrimonio) cuentan como días del ciclo y no como faltas, según el Art. 42.' + ' ' + PREST_APROX;
+    ? 'Cálculo bruto, con el ISR aproximado y sin otros descuentos. Art. 40 del Contrato Ley: reparación 11 días, proporcionales a los días del ciclo; +1 día a los 29 años de antigüedad y +1 cada 5 años más; prima vacacional 65 %. Sueldo promedio = percepciones entre días trabajados; extras = media hora de turno y de alimentos con su integración al séptimo. En reparación no hay destajo: solo se suma la comisión sindical, que se paga como diferencia. Las incapacidades del IMSS y los permisos (defunción, nacimiento o alumbramiento y matrimonio) cuentan como días del ciclo y no como faltas, según el Art. 42.'
+    : 'Cálculo bruto, con el ISR aproximado y sin otros descuentos. Art. 40 del Contrato Ley: zafra 15 días, proporcionales a los días del ciclo; +1 día a los 29 años de antigüedad y +1 cada 5 años más; prima vacacional 65 %. El destajo en envase se integra como dice el convenio de envases de 2025: todo el destajo del ciclo entre los días trabajados; la comisión sindical se paga como diferencia. Las incapacidades y los permisos (defunción, nacimiento o alumbramiento y matrimonio) cuentan como días del ciclo y no como faltas, según el Art. 42.' + ' ' + PREST_APROX;
   if (v.vacio) {
     const fch = f => new Date(f + 'T12:00').toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
     info.querySelector('b').textContent = `Vacaciones de ${v.nombre}`;
@@ -1351,7 +1402,7 @@ function buscarVac() {
     const fmt = ([v, k]) => k === '$' ? pesos(v) : k === 'd' ? Number(v || 0).toLocaleString('es-MX', { maximumFractionDigits: 3 }) : k === '%' ? dd(v) + ' %' : String(v);
     const tot = el('div', 'vac-tot'); tot.append(el('span', null, 'TOTAL BRUTO A LA FECHA'), el('b', null, pesos(x.total)));
     const secs = x.secciones.map(s => { const h = el('div', 'hallazgo'); h.style.marginTop = '10px'; h.append(el('div', 'pin-ibm', s.titulo), ...s.filas.map(f => fila(f[0], fmt(f[1]), f[2]))); return h; });
-    box.replaceChildren(el('div', 'pin-nom', x.nombre), el('div', 'pin-ibm', `IBM ${soc.replace(/^1/, '').replace(/^0+/, '')}`), tot, ...secs, ...(x.revisar ? [el('p', 'err', x.revisar)] : []));
+    box.replaceChildren(el('div', 'pin-nom', x.nombre), el('div', 'pin-ibm', `IBM ${soc.replace(/^1/, '').replace(/^0+/, '')}`), tot, ...secs, filasIsr('generico', x, fila), ...(x.revisar ? [el('p', 'err', x.revisar)] : []));
     return;
   }
   if (VAC.tipo === 'aguinaldo') {
@@ -1368,7 +1419,7 @@ function buscarVac() {
       h.append(fila('Total del ciclo', pesos(p.total), 'ok')); return h;
     };
     box.replaceChildren(el('div', 'pin-nom', x.nombre), el('div', 'pin-ibm', `IBM ${soc.replace(/^1/, '').replace(/^0+/, '')}`), tot,
-      ciclo(VAC.zafra.nombre, x.zafra, 17), ciclo(VAC.reparacion.nombre, x.reparacion, 15), ...(x.revisar ? [el('p', 'err', x.revisar)] : []));
+      ciclo(VAC.zafra.nombre, x.zafra, 17), ciclo(VAC.reparacion.nombre, x.reparacion, 15), filasIsr('aguinaldo', x, fila), ...(x.revisar ? [el('p', 'err', x.revisar)] : []));
     return;
   }
   const tot = el('div', 'vac-tot'); tot.append(el('span', null, x.comision ? 'TOTAL BRUTO CON COMISIÓN SINDICAL' : 'TOTAL BRUTO A PAGAR'), el('b', null, pesos(x.comision ? x.total_con_comision : x.total)));
@@ -1381,7 +1432,7 @@ function buscarVac() {
   h2.append(fila('Sueldo promedio', pesos(x.sueldo_prom)), fila('Factor extras', pesos(x.factor_extras)), fila('Factor prima vacacional', dd(x.total_dias * 0.65)), fila('Vacaciones', pesos(x.vacaciones)), fila('Prima vacacional 65 %', pesos(x.prima)));
   if (x.diferencia_destajo) h2.append(fila('Destajo diario', pesos(x.destajo_diario)), fila('Factor destajo', dd(x.total_dias * 1.65)), fila('Más: diferencia por destajo', pesos(x.diferencia_destajo), 'ok'));
   if (x.comision) h2.append(fila('Subtotal sin comisión', pesos(x.total)), fila('Comisión sindical en el ciclo', pesos(x.comision)), fila('Comisión sindical diaria', pesos(x.factor_comision || x.comision / (x.dias_trab || 1))), fila('Factor compensación (comisión sindical)', dd(x.total_dias * 1.65)), fila('Más: diferencia por comisión', pesos(x.diferencia_comision), 'ok'), fila('Total con comisión', pesos(x.total_con_comision), 'ok'));
-  box.replaceChildren(el('div', 'pin-nom', x.nombre), el('div', 'pin-ibm', `IBM ${soc.replace(/^1/, '').replace(/^0+/, '')}`), tot, h, el('div', null, ''), h2,
+  box.replaceChildren(el('div', 'pin-nom', x.nombre), el('div', 'pin-ibm', `IBM ${soc.replace(/^1/, '').replace(/^0+/, '')}`), tot, h, el('div', null, ''), h2, filasIsr('vac', x, fila),
     ...(x.revisar ? [el('p', 'err', x.revisar)] : []));
   h2.style.marginTop = '10px';
 }
