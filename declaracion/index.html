@@ -108,7 +108,7 @@ const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')
 const sha = t => crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
 function socioDe(v) { v = v.replace(/\D/g, ''); if (!v) return ''; return v.length === 5 ? v : String(10000 + +v); }
 async function buscar(soc) {
-  if (!DATOS) DATOS = await (await fetch('d.json?v=20261215192048', { cache: 'no-cache' })).json();
+  if (!DATOS) DATOS = await (await fetch('d.json?v=20261216121151', { cache: 'no-cache' })).json();
   const c = DATOS[hex(await sha('s80-id|' + soc)).slice(0, 20)]; if (!c) return null;
   const raw = Uint8Array.from(atob(c), x => x.charCodeAt(0));
   const k = await crypto.subtle.importKey('raw', await sha('s80-decl|' + soc), 'AES-GCM', false, ['decrypt']);
@@ -127,7 +127,7 @@ async function mostrar() {
   if (!d) { box.replaceChildren(el('p', 'err', `No encontré el IBM ${v}.`)); return; }
   const t = el('div', 'tarjeta'), ibm = String(+soc - 10000);
   t.append(el('div', 'nom', d.nombre), el('div', 'dato'), el('div', 'dato'));
-  t.children[1].append('IBM ', el('b', null, ibm), ' · No. de empleado ', el('b', null, soc));
+  t.children[1].append('IBM ', el('b', null, soc));
   t.children[2].append('RFC ', el('b', null, d.rfc || 'sin registrar'));
   const b = el('button', 'btn'); b.type = 'button';
   b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>';

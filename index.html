@@ -1726,7 +1726,8 @@ const fdate = (s, o = { day: 'numeric', month: 'short', year: 'numeric' }) => s 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 // Número corto (el que usan los trabajadores) ↔ número de nómina: 8 ↔ 10008, 1003 ↔ 11003, 5001 ↔ 15001
 const normSocio = s => { const v = String(s || '').trim().replace(/\s+/g, '').toUpperCase(); return /^\d{1,4}$/.test(v) ? '1' + v.padStart(4, '0') : v; };
-const corto = s => /^1\d{4}$/.test(String(s)) ? (String(s).slice(1).replace(/^0+/, '') || '0') : String(s);
+// En todo lo que se muestra o se descarga va el IBM LARGO (10001, 15059). El corto (1, 5059) solo sirve para reconocer lo que escribe la gente.
+const corto = s => /^\d{1,4}$/.test(String(s).trim()) ? String(10000 + +String(s).trim()) : String(s);
 const round2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const num = v => { const n = parseFloat(String(v || '').replace(/[$,\s]/g, '')); return isFinite(n) ? n : 0; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -5052,7 +5053,7 @@ async function chatEscalafon(q) {
     if (k === 'antig') { const a = E.antig[0]; if (a) { const yo = a.trab.find(x => x.ibm === E.ibm); lin.push(`Antigüedades: estás en el año de clasificación ${a.anio}, con el número ${yo.prog} del escalafón general (${a.trab.length} compañeros en ese año).`); } else lin.push('Antigüedades: no apareces en ese escalafón.'); }
     else lin.push(E[k].length ? `${k === 'zafra' ? 'Zafra' : 'Reparación'}: ${lugarDep(E, k)}.` : `${k === 'zafra' ? 'Zafra' : 'Reparación'}: no apareces en ese escalafón.`);
   }
-  if (pide.length > 1) bx.append(el('div', null, `Esto es lo que dicen los escalafones sobre ti (IBM ${E.ibm}):`));
+  if (pide.length > 1) bx.append(el('div', null, `Esto es lo que dicen los escalafones sobre ti (IBM ${corto(E.ibm)}):`));
   lin.forEach(l => { const d = el('div', null, l); d.style.marginTop = '8px'; bx.append(d); });
   const hay = pide.filter(k => k === 'antig' ? E.antig.length : E[k].length);
   if (hay.length) {
@@ -5060,7 +5061,7 @@ async function chatEscalafon(q) {
     hay.forEach(k => {
       const b = el('button', 'btn-pri sm'); b.type = 'button'; b.dataset.pdf = '1'; b.innerHTML = ICON.dl + `<span>${k === 'antig' ? 'PDF antigüedad ' + E.antig[0].anio : k === 'zafra' ? 'PDF zafra' : 'PDF reparación'}</span>`;
       b.style.marginTop = '8px';
-      b.onclick = async () => { b.disabled = true; try { const pdf = await buildEscalafon(k, E); await guardarPDF(pdf, `Escalafon_${k === 'antig' ? 'antiguedades_' + E.antig[0].anio : k}_IBM${E.ibm}.pdf`); } catch (e) { toast('No pude generar el PDF. Inténtalo de nuevo.'); } b.disabled = false; };
+      b.onclick = async () => { b.disabled = true; try { const pdf = await buildEscalafon(k, E); await guardarPDF(pdf, `Escalafon_${k === 'antig' ? 'antiguedades_' + E.antig[0].anio : k}_IBM${corto(E.ibm)}.pdf`); } catch (e) { toast('No pude generar el PDF. Inténtalo de nuevo.'); } b.disabled = false; };
       bx.append(b);
     });
   }
@@ -5110,8 +5111,8 @@ async function buildEscalafon(k, E) {
   const lugar = k === 'antig' ? (() => { const a = E.antig[0], yo = a && a.trab.find(x => x.ibm === E.ibm); return yo ? `Año de clasificación ${a.anio} · número ${yo.prog} de ${a.trab.length}` : ''; })() : lugarDep(E, k);
   const P = await pdfSeccion({
     encabezado: tit + (k === 'antig' && E.antig[0] ? ' ' + E.antig[0].anio : ''), titulo: tit,
-    sub: mio ? (lugar ? 'Tu lugar: ' + lugar.replace(/^departamento/, 'Departamento') : '') : depto, nombre, ibm: mio ? 'IBM ' + E.ibm : '',
-    pie: tit.toLowerCase(), docTitulo: mio ? `${tit} - IBM ${E.ibm}` : `${tit} - ${depto}`
+    sub: mio ? (lugar ? 'Tu lugar: ' + lugar.replace(/^departamento/, 'Departamento') : '') : depto, nombre, ibm: mio ? 'IBM ' + corto(E.ibm) : '',
+    pie: tit.toLowerCase(), docTitulo: mio ? `${tit} - IBM ${corto(E.ibm)}` : `${tit} - ${depto}`
   });
   const { C, R, B, W, M } = P, ANCHO = W - 2 * M;
   const base = k === 'antig'
@@ -5142,7 +5143,7 @@ async function buildEscalafon(k, E) {
     P.tx(P.recorta(p.nombre + (cat ? `  ·  Cat. ${cat}` : ''), B, zs, CW - P.an(sal, R, FS) - 12), x0 + 3, y - zs, B, zs, C.AZUL);
     P.tx(sal, x0 + CW - 3 - P.an(sal, R, FS), y - zs, R, FS, C.GRIS); y -= FS + 7;
     y = cabTabla(x0, y);
-    p.trab.forEach(t => { y = fila(x0, y, [t.prog, t.gral, t.clas, t.anio, t.ibm, t.n, t.nombre], t.ibm === E.ibm); });
+    p.trab.forEach(t => { y = fila(x0, y, [t.prog, t.gral, t.clas, t.anio, corto(t.ibm), t.n, t.nombre], t.ibm === E.ibm); });
     return y - 7;
   };
   P.cabecera();
@@ -5155,7 +5156,7 @@ async function buildEscalafon(k, E) {
     E.antig.forEach(a => {
       P.barra(`Año de clasificación ${a.anio} · ${a.trab.length} trabajadores`);
       let y = cabTabla(M, P.y);
-      a.trab.forEach(t => { y = fila(M, y, [t.prog, t.ibm, t.nombre, t.clas === 'P' ? 'P (Permanente)' : t.clas === 'T' ? 'T (Temporal)' : t.clas], t.ibm === E.ibm); });
+      a.trab.forEach(t => { y = fila(M, y, [t.prog, corto(t.ibm), t.nombre, t.clas === 'P' ? 'P (Permanente)' : t.clas === 'T' ? 'T (Temporal)' : t.clas], t.ibm === E.ibm); });
       P.y = y - 12;
     });
   } else {
@@ -5571,7 +5572,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261215192048';
+const APP_VERSION = '20261216121151';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
