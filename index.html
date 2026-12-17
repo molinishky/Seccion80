@@ -298,7 +298,9 @@ html.hw .login-escudo{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:8px 2px 6px;border:0;background:none;border-radius:14px;min-height:58px;min-width:0;width:100%;cursor:pointer;color:var(--mu)}
 .tab:hover{background:rgba(243,247,252,.8)}
 .tab svg{width:24px;height:24px;flex:none}
-.tab .tl{display:flex;align-items:flex-start;justify-content:center;height:24px;width:100%;font-size:10.5px;font-weight:500;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.tab .tl{display:flex;align-items:flex-start;justify-content:center;height:24px;width:100%;font-size:min(10.5px,2.95vw);font-weight:500;line-height:1.15;text-align:center;overflow-wrap:normal;word-break:keep-all;hyphens:none;letter-spacing:-.1px}
+/* Android: que no agrande las letras por su cuenta (font boosting) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .tab .bar{display:block;width:36px;height:3px;border-radius:2px;background:transparent}
 .tab.on{color:var(--azul)}
 .tab.on .tl{font-weight:700}
@@ -1247,6 +1249,13 @@ html.fit3 #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card) p
 html.fit4 #s-home .tarjeta span.sub{font-size:12px;line-height:1.3}
 html.fit4 #s-home .tarjeta b{font-size:14.5px}
 html.fit4 #s-home .tarjetas .tarjeta{padding:10px 12px;gap:4px}html.fit4 #s-home .tarjetas{gap:9px;margin-top:10px}html.fit4 #s-home .tarjeta .circ{width:36px;height:36px}html.fit4 #s-home .tarjeta .circ svg{width:19px;height:19px}
+/* fit5: pantallas cortas (p. ej. Android con sus barras, 360×730): todo un poco más compacto, sin quitar texto */
+html.fit5 #s-home .tarjetas .tarjeta{padding:8px 11px;gap:2px}html.fit5 #s-home .tarjetas{gap:7px;margin-top:7px}
+html.fit5 #s-home .tarjeta .circ{width:30px;height:30px}html.fit5 #s-home .tarjeta .circ svg{width:16px;height:16px}
+html.fit5 #s-home .tarjeta b{font-size:14px}html.fit5 #s-home .tarjeta span.sub{font-size:11.5px;line-height:1.25}
+html.fit5 #s-home .avatar,html.fit5 #s-home .avatar img{width:44px;height:44px}html.fit5 #s-home .saludo{padding:7px 12px}
+html.fit5 #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card){padding-top:7px;padding-bottom:7px;margin-top:7px}
+html.fit5 #s-home .home-top img.nv-guirnalda{height:min(21vw,12vh,90px)!important}
 html.fit4 #s-home :is(.hw-card,.dm-card,.rv-card,.nv-card,.an-card,.aniv-card) p{-webkit-line-clamp:1}html.fit4 #s-home .saludo{padding:9px 14px}html.fit4 #s-home .saludo p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.fit4 #s-home .home-top img:not(.nv-guirnalda){height:50px}
 html.fit4 #s-home .home-top{padding-top:8px}
@@ -1336,7 +1345,7 @@ html.nv #splash .sp-barra i{background:linear-gradient(90deg,#1E7A3C,#E8C25A 55%
 .home-top img.nv-guirnalda{position:relative;z-index:0;width:auto;max-width:none;flex:none;height:min(31vw,170px);filter:drop-shadow(0 6px 12px rgba(0,0,0,.18));animation:none;pointer-events:none}
 @media (min-width:700px){#s-home .home-top img.nv-guirnalda{height:min(26vw,24vh,230px)!important}}
 html.fit2 #s-home .home-top img.nv-guirnalda{height:min(29vw,22vh,140px)!important}
-html.fit4 #s-home .home-top img.nv-guirnalda{height:min(24vw,16vh,100px)!important}
+html.fit4 #s-home .home-top img.nv-guirnalda{height:min(23vw,13.5vh,100px)!important}
 html.nv .home-top{padding-top:10px;overflow:hidden}
 html.nv .home-top img:not(.nv-guirnalda){position:absolute;z-index:1;width:auto;opacity:0;filter:none;animation:none}
 html.nv .home-top+.franjas{position:relative;z-index:1}
@@ -5572,7 +5581,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261216121151';
+const APP_VERSION = '20261217135517';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -6983,7 +6992,7 @@ if (NV) (() => {
     let ult = '';
     // nombre y apellido en un renglón; si no cabe, el apellido se abrevia con su inicial y punto («Julian L.»)
     const pinta = () => { const t = (h2.textContent || '').trim().replace(/\s+/g, ' '); if (!t) return; const w = caja.clientWidth || 200, clave = t + '|' + w + '|' + devicePixelRatio; if (clave === ult) return; ult = clave;
-      const alto = Math.min(innerWidth >= 700 ? Math.min(84, innerHeight * 0.09) : 60, Math.max(46, sal.clientWidth * 0.15)), cabe = cv => parseFloat(cv.style.width) <= w;
+      const alto = innerWidth >= 700 ? Math.min(84, innerHeight * 0.09, Math.max(46, sal.clientWidth * 0.15)) : Math.min(60, Math.max(40, innerHeight * 0.064)), cabe = cv => parseFloat(cv.style.width) <= w;
       const pal = t.split(' '), corto = pal.length > 1 ? pal[0] + ' ' + pal.slice(1).map(p => p[0].toUpperCase() + '.').join(' ') : t;
       let cv = nombrePeluche(t, alto); if (!cabe(cv)) cv = nombrePeluche(corto, alto);
       if (!cabe(cv) && w > 40) cv = nombrePeluche(corto, alto * w / parseFloat(cv.style.width));
@@ -7087,11 +7096,15 @@ function ajustarInicio() {
   const home = $('#s-home'), nav = $('#nav'); if (!home || home.hidden || !nav || nav.hidden) return;
   const R = document.documentElement, ult = home.querySelector('.tarjetas .tarjeta:last-child'); if (!ult) return;
   const sr = $('#sinred'), tope = sr && !sr.hidden ? sr : nav;
-  const limite = () => tope.getBoundingClientRect().top - 10, fondo = () => ult.getBoundingClientRect().bottom + window.scrollY;
-  R.classList.remove('fit1', 'fit2', 'fit3', 'fit4');
+  // el fondo se mide con offsetTop (sin las transformaciones de la animación de entrada): si se mide a media animación,
+  // los cuadros parecen más arriba, «sobra» espacio y se estiran de más (pasaba en Android, p. ej. ZTE Axon 60)
+  const abajo = e => { let y = e.offsetHeight; for (let x = e; x; x = x.offsetParent) y += x.offsetTop; return y; };
+  // la barra entra deslizándose desde abajo: su lugar real es offsetTop (sin la transformación), no getBoundingClientRect
+  const limite = () => (getComputedStyle(tope).position === 'fixed' ? tope.offsetTop : tope.getBoundingClientRect().top) + window.scrollY - 10, fondo = () => abajo(ult);
+  R.classList.remove('fit1', 'fit2', 'fit3', 'fit4', 'fit5');
   home.style.paddingBottom = '';
   const cuadros = [...home.querySelectorAll('.tarjetas .tarjeta:not(.larga)')]; cuadros.forEach(t => t.style.minHeight = '');
-  for (const c of ['fit1', 'fit2', 'fit3', 'fit4']) { if (fondo() <= limite()) break; R.classList.add(c); }
+  for (const c of ['fit1', 'fit2', 'fit3', 'fit4', 'fit5']) { if (fondo() <= limite()) break; R.classList.add(c); }
   // el espacio que sobra arriba de la barra se reparte en los cuadros, para que no quede un hueco abajo y se vean proporcionados
   const sobra = limite() - fondo(), filas = Math.ceil(cuadros.length / 2);
   if (sobra > 4 && filas && innerWidth < 700) { const extra = Math.min(70, (sobra - 4) / filas);
