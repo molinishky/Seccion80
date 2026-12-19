@@ -220,6 +220,23 @@ html,body{overflow-x:hidden}
 .entra{animation:entra .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (min-width:900px){.app{max-width:720px}.rejilla{grid-template-columns:repeat(4,minmax(0,1fr))}nav{max-width:560px}}
+/* ===== Inicio a la medida de cada pantalla (como la app): las tarjetas llenan el alto disponible, sin scroll ===== */
+@media (min-width:700px){.rejilla{grid-template-columns:repeat(4,minmax(0,1fr))}.app{max-width:min(1240px,92vw)}nav{max-width:600px}}
+@media (orientation:portrait) and (max-width:1099px){.rejilla{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (orientation:portrait) and (min-width:700px) and (max-width:1099px){.app{max-width:min(780px,92vw)}}
+@media (min-width:1400px) and (min-height:860px){.app{max-width:min(1400px,86vw)}}
+#s-inicio .rejilla{grid-auto-rows:var(--alto-t,auto)}
+#s-inicio.app{padding-bottom:calc(84px + var(--sab))}
+#s-inicio .tarjeta{min-height:0;overflow:hidden}
+#s-inicio.gr .tarjeta{padding:20px;gap:12px}#s-inicio.gr .tarjeta .circ{width:64px;height:64px}#s-inicio.gr .tarjeta .circ svg{width:32px;height:32px}
+#s-inicio.gr .tarjeta b{font-size:20px}#s-inicio.gr .tarjeta span.sub{font-size:14.5px}#s-inicio.gr .saludo b{font-size:24px}#s-inicio.gr .saludo .circ{width:58px;height:58px}
+#s-inicio.c1 .tarjeta span.sub{display:none}
+#s-inicio.c2 .top-c img{height:52px}#s-inicio.c2 .top-c{padding-top:12px}#s-inicio.c2 .pila{gap:9px;margin-top:10px}
+#s-inicio.c2 .saludo{padding:9px 12px}#s-inicio.c2 .saludo .circ{width:38px;height:38px}#s-inicio.c2 .saludo b{font-size:17px}#s-inicio.c2 .saludo p{display:none}
+#s-inicio.c2 .tarjeta{flex-direction:row;align-items:center;padding:8px 10px;gap:9px}#s-inicio.c2 .tarjeta .f1>svg{display:none}
+#s-inicio.c2 .tarjeta .circ{width:36px;height:36px}#s-inicio.c2 .tarjeta .circ svg{width:20px;height:20px}#s-inicio.c2 .tarjeta b{font-size:14px;line-height:1.2}
+#s-inicio.c3 .saludo{display:none}#s-inicio.c3 .top-c img{height:40px}#s-inicio.c3 .top-c{padding-top:6px}#s-inicio.c3 .tarjeta b{font-size:13px}#s-inicio.c3 .tarjeta .circ{width:30px;height:30px}#s-inicio.c3 .tarjeta .circ svg{width:17px;height:17px}
+
 nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:translate(-50%,calc(100% + 30px));opacity:0;pointer-events:none}   /* teclado abierto: sin barra */
 </style>
 </head>
@@ -455,7 +472,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261219012342';
+const PANEL_V = '20261219080426';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -474,7 +491,7 @@ function ir(p, dir) {
   TABS.forEach(b => b.classList.toggle('on', b.dataset.ir === p || (p === 'proceso' && b.dataset.ir === 'historial')));
   marcarBurbuja(p);
   window.scrollTo(0, 0);
-  if (p === 'inicio') cargarInicio();
+  if (p === 'inicio') { cargarInicio(); requestAnimationFrame(ajustarInicio); setTimeout(ajustarInicio, 400); }
   if (p === 'historial') cargarHistorial();
   if (p === 'buzon') cargarBuzon();
   if (p === 'pin') setTimeout(() => $('#buscar-ibm').focus(), 300);
@@ -664,7 +681,7 @@ async function retomarSesion() {
 }
 
 /* ======================= Inicio ======================= */
-function pintarAviso(nodo, clase, t, p) { nodo.className = 'vidrio aviso ' + clase; nodo.querySelector('b').textContent = t; nodo.querySelector('p').textContent = p; nodo.hidden = false; }
+function pintarAviso(nodo, clase, t, p) { nodo.className = 'vidrio aviso ' + clase; nodo.querySelector('b').textContent = t; nodo.querySelector('p').textContent = p; nodo.hidden = false; requestAnimationFrame(ajustarInicio); }
 async function cargarInicio() {
   contarBuzon();
   const av = $('#aviso');
@@ -920,6 +937,30 @@ async function cargarBuzon() {
   contarBuzon();
 }
 $('#buzon-b').addEventListener('click', () => ir('buzon'));
+
+
+/* Inicio a la medida: el espacio libre entre los avisos y la barra se reparte entre las tarjetas; si no cabe, se compacta */
+function ajustarInicio() {
+  const S = $('#s-inicio'); if (!S || S.hidden) return;
+  const R = S.querySelector('.rejilla'), ts = [...R.children].filter(x => !x.hidden); if (!ts.length) return;
+  const cols = getComputedStyle(R).gridTemplateColumns.split(' ').length, filas = Math.ceil(ts.length / cols), gap = parseFloat(getComputedStyle(R).rowGap) || 12;
+  const MIN = { '': 128, c1: 112, c2: 60, c3: 46 }, ORD = ['', 'c1', 'c2', 'c3'];
+  const medir = nv => {
+    S.classList.remove('gr', 'c1', 'c2', 'c3'); ORD.slice(1, ORD.indexOf(nv) + 1).forEach(c => S.classList.add(c));
+    R.style.setProperty('--alto-t', 'auto'); void R.offsetHeight;
+    const tope = NAV.hidden ? innerHeight : NAV.getBoundingClientRect().top;
+    return Math.floor((tope - R.getBoundingClientRect().top - 12 - gap * (filas - 1)) / filas);
+  };
+  for (const nv of ORD) {
+    let h = medir(nv);
+    if (h >= MIN[nv] || nv === 'c3') {
+      if (!nv && h >= 230 && ts[0].offsetWidth >= 210) { S.classList.add('gr'); h = medir('') ; S.classList.add('gr'); }   // pantallas grandes: todo más grande
+      R.style.setProperty('--alto-t', Math.max(MIN[nv], Math.min(h, 360)) + 'px'); return;
+    }
+  }
+}
+addEventListener('resize', () => requestAnimationFrame(ajustarInicio));
+addEventListener('orientationchange', () => setTimeout(ajustarInicio, 300));
 
 /* ======================= Historial ======================= */
 async function cargarHistorial() {
