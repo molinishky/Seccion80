@@ -108,6 +108,18 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .ico{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--azul);cursor:pointer;flex:none}
 .ico.gris{color:var(--mu)}
 .esq{position:absolute;right:-8px;top:22px}
+.esq-i{position:absolute;left:-8px;top:22px}
+.buzon-b .bz-num{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#D1192A;color:#fff;font:700 11px/18px system-ui,-apple-system,sans-serif}
+.bz-it{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid var(--borde)}
+.bz-it:last-child{border-bottom:0}
+.bz-it .pt{width:10px;height:10px;border-radius:5px;margin-top:6px;flex:none}
+.bz-it b{display:block}.bz-it .mt{font-size:13px;color:var(--mu)}.bz-it p{margin:4px 0 0;font-size:14px;line-height:1.4}
+.bz-it.nuevo{background:rgba(46,158,75,.08);border-radius:12px}
+.bz-chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:1px}
+.bz-chip.ok{background:#E3F4E8;color:#1B7A35}.bz-chip.par{background:#FFF4CC;color:#8A6D00}.bz-chip.pen{background:#EEF2F7;color:#4A5568}
+.bz-h{font-size:15px;font-weight:700;margin:4px 0 6px}
+.bz-res{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--borde)}
+.bz-res:last-child{border-bottom:0}
 .vidrio{background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--borde);box-shadow:var(--sombra);border-radius:18px}
 .pila{display:flex;flex-direction:column;gap:12px;margin-top:16px}
 .saludo{display:flex;align-items:center;gap:14px;padding:14px}
@@ -248,7 +260,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
 
 <!-- ============ INICIO ============ -->
 <main id="s-inicio" class="app" hidden>
-  <div class="top-c"><img src="../escudo.png" alt="Escudo del sindicato"><button class="ico gris esq" id="salir" aria-label="Cerrar sesión"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg></button><div class="franjas"><i></i><i></i><i></i><i></i></div></div>
+  <div class="top-c"><img src="../escudo.png" alt="Escudo del sindicato"><button class="ico esq-i buzon-b" id="buzon-b" aria-label="Buzón"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg><span class="bz-num" hidden>0</span></button><button class="ico gris esq" id="salir" aria-label="Cerrar sesión"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg></button><div class="franjas"><i></i><i></i><i></i><i></i></div></div>
   <div class="pila">
     <section class="vidrio saludo"><span class="circ g"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><small>Hola,</small><b id="quien">Administrador</b><p>Administrador · Panel de la Sección 80</p></div></section>
     <section class="vidrio aviso" id="aviso"><span class="pt"></span><div><b id="aviso-t">Cargando…</b><p id="aviso-p"></p></div></section>
@@ -295,6 +307,14 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
 </main>
 
 <!-- ============ HISTORIAL ============ -->
+<main id="s-buzon" class="app" hidden>
+  <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Buzón</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
+  <div class="franjas"><i></i><i></i><i></i><i></i></div>
+  <div class="pila">
+    <section class="vidrio" style="padding:14px 16px"><div class="bz-h">Pagos de lo reclamado</div><div id="bz-lista"></div></section>
+    <section class="vidrio" style="padding:14px 16px"><div class="bz-h">Reclamos</div><div id="bz-rec"></div></section>
+  </div>
+</main>
 <main id="s-historial" class="app" hidden>
   <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Historial</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
   <div class="franjas"><i></i><i></i><i></i><i></i></div>
@@ -423,8 +443,8 @@ async function subirArchivo(ruta, buf, msg) {
 async function corridas() { const r = await gh(`/repos/${REPO}/actions/workflows/actualizar.yml/runs?per_page=5&t=${Date.now()}`); return (await r.json()).workflow_runs || []; }
 
 /* ======================= Pantallas ======================= */
-const PANT = ['entrar', 'llave', 'inicio', 'subir', 'proceso', 'historial', 'pin', 'vac', 'faltas', 'pfondo', 'saldos'];
-const ORDEN = { entrar: 0, llave: 0, inicio: 0, subir: 1, historial: 2, proceso: 2, pin: 4, vac: 1, faltas: 1, pfondo: 1, saldos: 1 };
+const PANT = ['entrar', 'llave', 'inicio', 'subir', 'proceso', 'historial', 'pin', 'vac', 'faltas', 'pfondo', 'saldos', 'buzon'];
+const ORDEN = { entrar: 0, llave: 0, inicio: 0, subir: 1, historial: 2, proceso: 2, pin: 4, vac: 1, faltas: 1, pfondo: 1, saldos: 1, buzon: 1 };
 const NAV = $('#nav'), BURB = el('span', 'burbuja'); NAV.prepend(BURB);
 const TABS = [...NAV.querySelectorAll('button')];
 let actual = null;
@@ -434,7 +454,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261210111253';
+const PANEL_V = '20261219004657';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -455,6 +475,7 @@ function ir(p, dir) {
   window.scrollTo(0, 0);
   if (p === 'inicio') cargarInicio();
   if (p === 'historial') cargarHistorial();
+  if (p === 'buzon') cargarBuzon();
   if (p === 'pin') setTimeout(() => $('#buscar-ibm').focus(), 300);
   if (p === 'vac') { cerrarVacDet(); cargarVac(); }
   if (p === 'faltas') { limpiarFaltas(); cargarFaltas(); }
@@ -644,6 +665,7 @@ async function retomarSesion() {
 /* ======================= Inicio ======================= */
 function pintarAviso(nodo, clase, t, p) { nodo.className = 'vidrio aviso ' + clase; nodo.querySelector('b').textContent = t; nodo.querySelector('p').textContent = p; nodo.hidden = false; }
 async function cargarInicio() {
+  contarBuzon();
   const av = $('#aviso');
   try {
     const [ult, runs] = await Promise.all([leerJSON('estado/ultimo.json'), corridas().catch(() => [])]);
@@ -848,6 +870,43 @@ function renglon(m) {
   (m.detalle || []).forEach(x => { const p = el('p', null, x); if (m.resultado === 'publicado') p.style.color = 'var(--mu)'; d.append(p); });
   it.append(pt, d); return it;
 }
+
+/* ======================= Buzón: pagos de lo que se reclamó (reclamos/*.json, los arma reclamos.py con cada nómina) ======================= */
+const BZ_VISTO = 'panel_buzon_vistos';
+const bzVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(BZ_VISTO) || '[]')); } catch (e) { return new Set(); } };
+const bzPesos = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const BZ_TIPO = { aguinaldo: 'Aguinaldo 2026', fondo_rt: 'Fondo de ahorro · riesgo de trabajo', premio: 'Premio de presencia' };
+async function contarBuzon() {
+  const b = $('#buzon-b'); if (!b) return;
+  try { const B = (await leerJSON('reclamos/buzon.json')) || [], v = bzVistos(), n = B.filter(x => !v.has(x.id)).length, num = b.querySelector('.bz-num');
+    num.hidden = !n; num.textContent = n; b.setAttribute('aria-label', n ? `Buzón: ${n} ${n === 1 ? 'pago nuevo' : 'pagos nuevos'}` : 'Buzón'); } catch (e) {}
+}
+async function cargarBuzon() {
+  const l = $('#bz-lista'), rc = $('#bz-rec'); l.replaceChildren(el('p', 'nota', 'Cargando…')); rc.replaceChildren();
+  try {
+    const [B, R] = await Promise.all([leerJSON('reclamos/buzon.json').catch(() => []), leerJSON('reclamos/reclamos.json').catch(() => [])]);
+    const v = bzVistos();
+    l.replaceChildren(...((B || []).length ? B.map(m => {
+      const it = el('div', 'bz-it' + (v.has(m.id) ? '' : ' nuevo')), pt = el('span', 'pt'); pt.style.background = m.estado === 'pagado' ? '#2E9E4B' : '#E0B800';
+      const d = el('div'), t = el('b', null, `${m.ibm} · ${m.nombre}`), ch = el('span', 'bz-chip ' + (m.estado === 'pagado' ? 'ok' : 'par'), m.estado === 'pagado' ? 'Pagado' : 'Pago parcial');
+      t.append(ch); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), el('span', 'mt', 'Ya se le avisó al trabajador en su app.'));
+      it.append(pt, d); return it; }) : [el('p', 'nota', 'Todavía no hay pagos de lo reclamado. Cuando una nómina traiga alguno, aparecerá aquí.')]));
+    try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(B || []).map(x => x.id)])])); } catch (e) {}
+    const grupos = {}; (R || []).forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));
+    Object.entries(grupos).forEach(([tipo, xs]) => {
+      const tot = xs.reduce((s, x) => s + x.monto, 0), pag = xs.reduce((s, x) => s + x.pagado, 0), npag = xs.filter(x => x.estado === 'pagado').length;
+      const box = el('div', 'bz-it'), d = el('div'); d.style.flex = '1';
+      const t = el('b', null, BZ_TIPO[tipo] || xs[0].titulo); t.append(el('span', 'bz-chip ' + (npag === xs.length ? 'ok' : pag ? 'par' : 'pen'), `${npag} de ${xs.length} pagados`));
+      d.append(t, el('span', 'mt', `Reclamado ${bzPesos(tot)} · pagado ${bzPesos(pag)} · falta ${bzPesos(Math.max(0, tot - pag))}`));
+      const det = el('details'); det.append(el('summary', 'mt', 'Ver trabajadores'));
+      xs.forEach(x => { const r = el('div', 'bz-res'); r.append(el('span', null, `${x.ibm} · ${x.nombre}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.monto)}`)); det.append(r); });
+      d.append(det); box.append(d); rc.append(box);
+    });
+    if (!rc.children.length) rc.append(el('p', 'nota', 'No hay reclamos registrados.'));
+  } catch (e) { l.replaceChildren(el('p', 'err', e.message)); }
+  contarBuzon();
+}
+$('#buzon-b').addEventListener('click', () => ir('buzon'));
 
 /* ======================= Historial ======================= */
 async function cargarHistorial() {

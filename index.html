@@ -123,6 +123,9 @@ html.hw .login-escudo{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba
 .hoja .av-item{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px;border-radius:14px;background:var(--azul-cl);margin:6px 0 12px}
 .hoja .av-item b{display:block;margin-bottom:2px}
 .hoja .av-item small{color:var(--mu);line-height:1.35;display:block}
+.hoja .av-item.nuevo{background:#E8F5E9;box-shadow:inset 3px 0 0 #2E9E4B}
+.hoja .av-item small.av-f{margin-top:4px;font-size:12px;opacity:.8}
+.hoja{max-height:86vh;overflow:auto}
 .home-top+.franjas{justify-content:center;margin-top:12px}
 .saludo{display:flex;align-items:center;gap:16px;padding:18px;border-radius:18px;background:var(--azul-cl);box-shadow:var(--flota)}
 .avatar{position:relative;flex:none;width:60px;height:60px;border-radius:50%;background:var(--azul);display:grid;place-items:center;border:0;padding:0;cursor:pointer}
@@ -3030,19 +3033,35 @@ function pintarFoto() {
 }
 /* ================= Avisos (campana junto a «Salir») · Declaración anual del ISR ================= */
 const DECL = { anio: 2026, fecha: '01 de Diciembre de 2026', hasta: '2026-12-31', clave: 's80_aviso_decl2026_pdf', solo: [] };   // solo: limitar a estos IBM; vacío = todos (abierto a todos el 08-12-2026)
-function avisosActivos() { const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }); const ok = !DECL.solo.length || DECL.solo.includes(String(session && session.data && session.data.socio)); return ok && hoy <= DECL.hasta ? ['decl'] : []; }
+function declActiva() { const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' }); const ok = !DECL.solo.length || DECL.solo.includes(String(session && session.data && session.data.socio)); return ok && hoy <= DECL.hasta; }
+const AVKEY = id => 's80_av_' + id + '_' + (session && session.socio);
+function avisosPago() { return (session && session.data && session.data.avisos) || []; }   // pagos de lo que la Sección reclamó (vienen cifrados en tus datos)
+function avisoVisto(id) { try { return localStorage.getItem(AVKEY(id)) === '1'; } catch (e) { return false; } }
+function avisosActivos() { return [...(declActiva() ? ['decl'] : []), ...avisosPago().map(a => a.id)]; }
 function pintarAvisos() {
   const b = $('#avisos'); if (!b || !session) return; const act = avisosActivos(); b.hidden = !act.length;
   let visto = false; try { visto = localStorage.getItem(DECL.clave + '_' + session.socio) === '1'; } catch (e) {}
-  const n = visto ? 0 : act.length, num = b.querySelector('.av-num'); num.hidden = !n; num.textContent = n;
+  const n = (declActiva() && !visto ? 1 : 0) + avisosPago().filter(a => !avisoVisto(a.id)).length, num = b.querySelector('.av-num'); num.hidden = !n; num.textContent = n;
   b.setAttribute('aria-label', n ? `Avisos: tienes ${n} ${n === 1 ? 'nuevo' : 'nuevos'}` : 'Avisos');
 }
 function abrirAvisos() {
-  // el número del sobre no se quita al abrir: solo cuando ya descargó su PDF
-  const h = hoja('Avisos', null, [['Descargar formato en PDF', 'btn-pri sm', () => descargarDeclaracion()], ['Cerrar', 'link', null]]);
-  const it = el('div', 'av-item'), tx = el('div');
-  tx.append(el('b', null, `Declaración anual ${DECL.anio}`), el('small', null, `Descarga este formato, imprímelo, fírmalo y entrégalo en la Tomaduría de tiempo con el inspector de labores a más tardar el 31 de diciembre de ${DECL.anio}. ${session.data.rfc ? 'Ya va lleno con tu nombre, tu RFC y tu número de empleado.' : 'Ya va lleno con tu nombre y tu número de empleado; escribe tu RFC a mano en la raya.'}`));
-  it.append(el('span', null, '📄'), tx); h.insertBefore(it, h.querySelector('.btns'));
+  // el aviso de la declaración se quita al descargar su PDF; los de pagos, al abrir la campana
+  const pagos = avisosPago(), decl = declActiva();
+  const h = hoja('Avisos', null, decl ? [['Descargar formato en PDF', 'btn-pri sm', () => descargarDeclaracion()], ['Cerrar', 'link', null]] : [['Cerrar', 'link', null]]);
+  const antes = h.querySelector('.btns');
+  pagos.forEach(a => {
+    const it = el('div', 'av-item' + (avisoVisto(a.id) ? '' : ' nuevo')), tx = el('div');
+    const f = a.f ? new Date(a.f + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) : '';
+    tx.append(el('b', null, a.t), el('small', null, a.x), ...(f ? [el('small', 'av-f', f)] : []));
+    it.append(el('span', null, a.e === 'parcial' ? '⏳' : '✅'), tx); h.insertBefore(it, antes);
+    try { localStorage.setItem(AVKEY(a.id), '1'); } catch (e) {}
+  });
+  if (decl) {
+    const it = el('div', 'av-item'), tx = el('div');
+    tx.append(el('b', null, `Declaración anual ${DECL.anio}`), el('small', null, `Descarga este formato, imprímelo, fírmalo y entrégalo en la Tomaduría de tiempo con el inspector de labores a más tardar el 31 de diciembre de ${DECL.anio}. ${session.data.rfc ? 'Ya va lleno con tu nombre, tu RFC y tu número de empleado.' : 'Ya va lleno con tu nombre y tu número de empleado; escribe tu RFC a mano en la raya.'}`));
+    it.append(el('span', null, '📄'), tx); h.insertBefore(it, antes);
+  }
+  pintarAvisos();
 }
 function nombresPrimero(d) {   // siempre nombre(s) y después apellidos; en la nómina vienen al revés (APELLIDO APELLIDO NOMBRES)
   if (d.orden !== 'nomina' && d.nombre) return String(d.nombre).toUpperCase().trim();
@@ -5581,7 +5600,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261218215107';
+const APP_VERSION = '20261219004722';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
