@@ -124,6 +124,7 @@ html.hw .login-escudo{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba
 .hoja .av-item b{display:block;margin-bottom:2px}
 .hoja .av-item small{color:var(--mu);line-height:1.35;display:block}
 .hoja .av-item.nuevo{background:#E8F5E9;box-shadow:inset 3px 0 0 #2E9E4B}
+.hoja .av-item.nuevo.falta{background:#FFF6E0;box-shadow:inset 3px 0 0 #E0A100}
 .hoja .av-item small.av-f{margin-top:4px;font-size:12px;opacity:.8}
 .hoja{max-height:86vh;overflow:auto}
 .home-top+.franjas{justify-content:center;margin-top:12px}
@@ -3050,10 +3051,10 @@ function abrirAvisos() {
   const h = hoja('Avisos', null, decl ? [['Descargar formato en PDF', 'btn-pri sm', () => descargarDeclaracion()], ['Cerrar', 'link', null]] : [['Cerrar', 'link', null]]);
   const antes = h.querySelector('.btns');
   pagos.forEach(a => {
-    const it = el('div', 'av-item' + (avisoVisto(a.id) ? '' : ' nuevo')), tx = el('div');
+    const it = el('div', 'av-item' + (avisoVisto(a.id) ? '' : a.e === 'falta' ? ' nuevo falta' : ' nuevo')), tx = el('div');
     const f = a.f ? new Date(a.f + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) : '';
     tx.append(el('b', null, a.t), el('small', null, a.x), ...(f ? [el('small', 'av-f', f)] : []));
-    it.append(el('span', null, a.e === 'parcial' ? '⏳' : a.e === 'extra' ? '💵' : '✅'), tx); h.insertBefore(it, antes);
+    it.append(el('span', null, a.e === 'parcial' ? '⏳' : a.e === 'extra' ? '💵' : a.e === 'falta' ? '⚠️' : '✅'), tx); h.insertBefore(it, antes);
     try { localStorage.setItem(AVKEY(a.id), '1'); } catch (e) {}
   });
   if (decl) {
@@ -5600,7 +5601,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261219010519';
+const APP_VERSION = '20261219014401';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {

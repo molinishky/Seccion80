@@ -118,6 +118,7 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .bz-chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:1px}
 .bz-chip.ok{background:#E3F4E8;color:#1B7A35}.bz-chip.ver{background:#FDECEC;color:#B3261E}.bz-chip.par{background:#FFF4CC;color:#8A6D00}.bz-chip.pen{background:#EEF2F7;color:#4A5568}
 .bz-h{font-size:15px;font-weight:700;margin:4px 0 6px}
+.bz-xl{display:block;margin:8px 0 4px;padding:8px 14px;border:0;border-radius:10px;background:#037730;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
 .bz-res{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--borde)}
 .bz-res:last-child{border-bottom:0}
 .vidrio{background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--borde);box-shadow:var(--sombra);border-radius:18px}
@@ -311,7 +312,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
   <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Buzón</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
   <div class="franjas"><i></i><i></i><i></i><i></i></div>
   <div class="pila">
-    <section class="vidrio" style="padding:14px 16px"><div class="bz-h">Pagos de lo reclamado</div><div id="bz-lista"></div></section>
+    <section class="vidrio" style="padding:14px 16px"><div class="bz-h">Pagos y avisos</div><div id="bz-lista"></div></section>
     <section class="vidrio" style="padding:14px 16px"><div class="bz-h">Reclamos</div><div id="bz-rec"></div></section>
   </div>
 </main>
@@ -454,7 +455,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261219010307';
+const PANEL_V = '20261219012342';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -876,6 +877,18 @@ const BZ_VISTO = 'panel_buzon_vistos';
 const bzVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(BZ_VISTO) || '[]')); } catch (e) { return new Set(); } };
 const bzPesos = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const BZ_TIPO = { aguinaldo: 'Aguinaldo 2026', fondo_rt: 'Fondo de ahorro · riesgo de trabajo', premio: 'Premio de presencia' };
+function bzBoton(ruta) {   // descarga el Excel que dejó reclamos.py en el repositorio
+  const b = el('button', 'bz-xl', 'Descargar Excel');
+  b.addEventListener('click', async () => {
+    b.disabled = true; b.textContent = 'Descargando…';
+    try { const r = await gh(`/repos/${REPO}/contents/${encodeURI(ruta)}?t=${Date.now()}`, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
+      const blob = new Blob([await r.arrayBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ruta.split('/').pop(); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    catch (e) { alert('No pude descargar el Excel: ' + e.message); }
+    b.disabled = false; b.textContent = 'Descargar Excel';
+  });
+  return b;
+}
 async function contarBuzon() {
   const b = $('#buzon-b'); if (!b) return;
   try { const B = (await leerJSON('reclamos/buzon.json')) || [], v = bzVistos(), n = B.filter(x => !v.has(x.id)).length, num = b.querySelector('.bz-num');
@@ -887,9 +900,9 @@ async function cargarBuzon() {
     const [B, R] = await Promise.all([leerJSON('reclamos/buzon.json').catch(() => []), leerJSON('reclamos/reclamos.json').catch(() => [])]);
     const v = bzVistos();
     l.replaceChildren(...((B || []).length ? B.map(m => {
-      const it = el('div', 'bz-it' + (v.has(m.id) ? '' : ' nuevo')), pt = el('span', 'pt'); pt.style.background = m.estado === 'pagado' ? '#2E9E4B' : m.estado === 'revisar' ? '#94A3B8' : '#E0B800';
-      const d = el('div'), t = el('b', null, `${m.ibm} · ${m.nombre}`), ch = el('span', 'bz-chip ' + (m.estado === 'pagado' ? 'ok' : m.estado === 'revisar' ? 'pen' : 'par'), m.estado === 'pagado' ? 'Pagado' : m.estado === 'revisar' ? 'No es del reclamo' : 'Pago parcial');
-      t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), el('span', 'mt', m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
+      const it = el('div', 'bz-it' + (v.has(m.id) ? '' : ' nuevo')), pt = el('span', 'pt'); pt.style.background = m.tipo === 'secuencia' ? '#D1192A' : m.estado === 'pagado' ? '#2E9E4B' : m.estado === 'revisar' ? '#94A3B8' : '#E0B800';
+      const d = el('div'), t = el('b', null, m.tipo === 'secuencia' ? m.nombre : `${m.ibm} · ${m.nombre}`), ch = el('span', 'bz-chip ' + (m.tipo === 'secuencia' ? 'ver' : m.estado === 'pagado' ? 'ok' : m.estado === 'revisar' ? 'pen' : 'par'), m.tipo === 'secuencia' ? 'Revisar' : m.tipo === 'premio_tarde' ? 'Premio atrasado' : m.estado === 'pagado' ? 'Pagado' : m.estado === 'revisar' ? 'No es del reclamo' : 'Pago parcial');
+      t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), ...(m.archivo ? [bzBoton(m.archivo)] : []), el('span', 'mt', m.tipo === 'secuencia' ? 'A los trabajadores no se les avisa de esto.' : m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
       it.append(pt, d); return it; }) : [el('p', 'nota', 'Todavía no hay pagos de lo reclamado. Cuando una nómina traiga alguno, aparecerá aquí.')]));
     try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(B || []).map(x => x.id)])])); } catch (e) {}
     const grupos = {}; (R || []).forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));
