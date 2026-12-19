@@ -86,10 +86,10 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const destino = new URL('./' + (e.notification.data && e.notification.data.abrir || ''), self.registration.scope).href;
+  const abrir = (e.notification.data && e.notification.data.abrir) || '', destino = new URL('./' + abrir, self.registration.scope).href;
   e.waitUntil((async () => {
     const ws = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const w of ws) { if ('focus' in w) { try { await w.navigate(destino); } catch (err) {} return w.focus(); } }
+    for (const w of ws) { if ('focus' in w) { if (abrir) try { w.postMessage({ s80: 'abrir', abrir }); } catch (err) {} return w.focus(); } }   // la app ya abierta: solo se enfoca
     return self.clients.openWindow(destino);
   })());
 });
