@@ -3045,7 +3045,7 @@ function renderHome() {
    El trabajador las activa con un botón (iPhone y Android lo exigen). Su teléfono da una dirección de envío que se guarda
    en la hoja del registro (pestaña «Avisos push (app)») con su número de empleado. GitHub manda el aviso al publicar.
    El texto nunca lleva cantidades ni detalles: solo «Ya está tu nómina…» o «Tienes un aviso nuevo en tu sobre». */
-const PUSH_LISTO = false;   // se prende cuando el registro de Google ya tiene la pestaña «Avisos push (app)»
+const PUSH_LISTO = true;    // se prende cuando el registro de Google ya tiene la pestaña «Avisos push (app)»
 const PUSH_PUB = 'BKRFfrhSIvpZyxP7pfuyNxxLIak-6XljMYRyoNv-eGcvM1EISh1y2GN7k63VP3LuJZHCPuraKaa4m-KoqTMU20I';
 const PUSHK = k => 's80_push_' + k + '_' + (session && session.socio);
 function esIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
@@ -3224,7 +3224,8 @@ async function descargarDeclaracion() {
   catch (e) { toast('No pude generar el PDF. Revisa tu conexión e inténtalo de nuevo.'); }
 }
 $('#avisos').addEventListener('click', abrirAvisos);
-$('#ajustes').addEventListener('click', abrirAjustes); $('#ajustes').hidden = !PUSH_LISTO;
+$('#ajustes').addEventListener('click', abrirAjustes);
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.s80 === 'abrir' && e.data.abrir === '#avisos' && session) abrirAvisos(); });   // tocó un aviso del sobre con la app abierta $('#ajustes').hidden = !PUSH_LISTO;
 function hoja(titulo, texto, botones) {
   const f = el('div', 'hoja-fondo'); const h = el('div', 'hoja'); h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', titulo);
   h.append(el('div', 'agarre'), el('h3', null, titulo)); if (texto) h.append(el('p', null, texto));
@@ -5705,7 +5706,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261219023415';
+const APP_VERSION = '20261219094324';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
