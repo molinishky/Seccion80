@@ -116,7 +116,7 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .bz-it b{display:block}.bz-it .mt{font-size:13px;color:var(--mu)}.bz-it p{margin:4px 0 0;font-size:14px;line-height:1.4}
 .bz-it.nuevo{background:rgba(46,158,75,.08);border-radius:12px}
 .bz-chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:1px}
-.bz-chip.ok{background:#E3F4E8;color:#1B7A35}.bz-chip.par{background:#FFF4CC;color:#8A6D00}.bz-chip.pen{background:#EEF2F7;color:#4A5568}
+.bz-chip.ok{background:#E3F4E8;color:#1B7A35}.bz-chip.ver{background:#FDECEC;color:#B3261E}.bz-chip.par{background:#FFF4CC;color:#8A6D00}.bz-chip.pen{background:#EEF2F7;color:#4A5568}
 .bz-h{font-size:15px;font-weight:700;margin:4px 0 6px}
 .bz-res{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--borde)}
 .bz-res:last-child{border-bottom:0}
@@ -454,7 +454,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261219004657';
+const PANEL_V = '20261219010307';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -887,9 +887,9 @@ async function cargarBuzon() {
     const [B, R] = await Promise.all([leerJSON('reclamos/buzon.json').catch(() => []), leerJSON('reclamos/reclamos.json').catch(() => [])]);
     const v = bzVistos();
     l.replaceChildren(...((B || []).length ? B.map(m => {
-      const it = el('div', 'bz-it' + (v.has(m.id) ? '' : ' nuevo')), pt = el('span', 'pt'); pt.style.background = m.estado === 'pagado' ? '#2E9E4B' : '#E0B800';
-      const d = el('div'), t = el('b', null, `${m.ibm} · ${m.nombre}`), ch = el('span', 'bz-chip ' + (m.estado === 'pagado' ? 'ok' : 'par'), m.estado === 'pagado' ? 'Pagado' : 'Pago parcial');
-      t.append(ch); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), el('span', 'mt', 'Ya se le avisó al trabajador en su app.'));
+      const it = el('div', 'bz-it' + (v.has(m.id) ? '' : ' nuevo')), pt = el('span', 'pt'); pt.style.background = m.estado === 'pagado' ? '#2E9E4B' : m.estado === 'revisar' ? '#94A3B8' : '#E0B800';
+      const d = el('div'), t = el('b', null, `${m.ibm} · ${m.nombre}`), ch = el('span', 'bz-chip ' + (m.estado === 'pagado' ? 'ok' : m.estado === 'revisar' ? 'pen' : 'par'), m.estado === 'pagado' ? 'Pagado' : m.estado === 'revisar' ? 'No es del reclamo' : 'Pago parcial');
+      t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), el('span', 'mt', m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
       it.append(pt, d); return it; }) : [el('p', 'nota', 'Todavía no hay pagos de lo reclamado. Cuando una nómina traiga alguno, aparecerá aquí.')]));
     try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(B || []).map(x => x.id)])])); } catch (e) {}
     const grupos = {}; (R || []).forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));

@@ -3053,7 +3053,7 @@ function abrirAvisos() {
     const it = el('div', 'av-item' + (avisoVisto(a.id) ? '' : ' nuevo')), tx = el('div');
     const f = a.f ? new Date(a.f + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long' }) : '';
     tx.append(el('b', null, a.t), el('small', null, a.x), ...(f ? [el('small', 'av-f', f)] : []));
-    it.append(el('span', null, a.e === 'parcial' ? '⏳' : '✅'), tx); h.insertBefore(it, antes);
+    it.append(el('span', null, a.e === 'parcial' ? '⏳' : a.e === 'extra' ? '💵' : '✅'), tx); h.insertBefore(it, antes);
     try { localStorage.setItem(AVKEY(a.id), '1'); } catch (e) {}
   });
   if (decl) {
@@ -5600,7 +5600,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261219004753';
+const APP_VERSION = '20261219010519';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
