@@ -77,3 +77,19 @@ self.addEventListener('fetch', e => {
     })());
   }
 });
+
+// Avisos en el teléfono: GitHub los manda al publicar (nómina nueva, fondo, préstamos o aviso del sobre). Nunca llevan cantidades.
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (err) { d = { texto: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.titulo || 'Sección 80', {
+    body: d.texto || 'Hay algo nuevo en tu app.', icon: 'icono-192.png', badge: 'icono-192.png', tag: d.tag || 's80', renotify: true, data: { abrir: d.abrir || '' } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const destino = new URL('./' + (e.notification.data && e.notification.data.abrir || ''), self.registration.scope).href;
+  e.waitUntil((async () => {
+    const ws = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of ws) { if ('focus' in w) { try { await w.navigate(destino); } catch (err) {} return w.focus(); } }
+    return self.clients.openWindow(destino);
+  })());
+});

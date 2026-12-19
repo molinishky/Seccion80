@@ -117,6 +117,18 @@ html.hw .login-escudo{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba
 .home-top{position:relative;display:flex;align-items:center;justify-content:center;padding:28px 20px 0}
 .home-top img{height:76px;width:auto;display:block}
 .home-top #salir{position:absolute;right:12px;top:22px;color:var(--mu)}
+.home-top #ajustes{position:absolute;left:12px;top:22px;color:var(--mu)}
+.push-modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:rgba(10,25,45,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:pmF .25s ease}
+.push-caja{width:100%;max-width:360px;background:#fff;color:#152033;border-radius:26px;padding:26px 22px 20px;text-align:center;box-shadow:0 24px 60px rgba(0,30,70,.35);animation:pmS .3s cubic-bezier(.2,.9,.25,1.15)}
+.push-ic{width:72px;height:72px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#0071CE,#0B3D6E);box-shadow:0 10px 24px rgba(0,113,206,.35);animation:pmB 2.2s ease-in-out infinite}
+.push-caja h3{margin:0 0 8px;font-size:21px}.push-caja p{margin:0 0 20px;font-size:15px;line-height:1.45;color:#4a5568}.push-caja .btn-pri{width:100%}
+@keyframes pmF{from{opacity:0}}@keyframes pmS{from{opacity:0;transform:scale(.9)}}@keyframes pmB{0%,100%{transform:rotate(0)}8%{transform:rotate(14deg)}16%{transform:rotate(-12deg)}24%{transform:rotate(6deg)}32%{transform:rotate(0)}}
+@media (prefers-color-scheme:dark){.push-caja{background:#1c2230;color:#eef2f7}.push-caja p{color:#b5c0cf}}
+.hoja .aj-fila{display:flex;align-items:center;gap:14px;text-align:left;padding:14px;border-radius:14px;background:var(--azul-cl);margin:6px 0 12px;cursor:pointer}
+.aj-fila>div{flex:1;display:flex;flex-direction:column;gap:3px}.aj-fila b{font-size:16px}.aj-fila small{font-size:13px;opacity:.75}
+.sw{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:31px;background:#d6dbe2;position:relative;cursor:pointer;transition:background .25s;margin:0}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.22);transition:transform .25s cubic-bezier(.3,.7,.3,1.2)}
+.sw:checked{background:#34C759}.sw:checked::after{transform:translateX(20px)}.sw:disabled{opacity:.5}
 .home-top #avisos{position:absolute;right:62px;top:22px;color:var(--azul)}
 .home-top #avisos .av-num{position:absolute;top:0;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#E53935;color:#fff;font:800 12px/20px system-ui,-apple-system,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fff;animation:avLatido 1.6s ease-in-out infinite}
 @keyframes avLatido{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
@@ -1580,6 +1592,7 @@ html{overscroll-behavior:none}
 <main id="s-home" class="scr" hidden>
   <header class="home-top">
     <img src="escudo.png" alt="Escudo del sindicato">
+    <button class="ico-btn" id="ajustes" aria-label="Ajustes"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button class="ico-btn" id="avisos" aria-label="Avisos" hidden><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg><i class="av-num" hidden></i></button>
     <button class="ico-btn" id="salir" aria-label="Cerrar sesión"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg></button>
   </header>
@@ -3010,6 +3023,8 @@ function chipCiclo(c) { const s = el('span', 'ciclo ' + c.tipo); s.innerHTML = I
 function renderHome() {
   const d = session.data, pn = primerNombre(d);
   setTimeout(avisoApk, 900);
+  setTimeout(exigirPush, 1800);
+  if (!window.__pushVisto) { window.__pushVisto = 1; renovarPush(); if (location.hash === '#avisos') { history.replaceState(null, '', location.pathname + location.search); setTimeout(abrirAvisos, 600); } }
   pintarFoto(); pintarAvisos();
   $('#home-nombre').textContent = nombreCorto(d.nombre, d.orden) || pn || 'Compañero';
   tarjetaCumple(d, pn);
@@ -3026,6 +3041,92 @@ function renderHome() {
   $('#card-fondo-sub').textContent = d.fondo === false ? 'Sin saldo registrado' : `${pn ? pn + ', tu' : 'Tu'} saldo: ${money(d.saldo)}`;
 }
 
+/* ================= Avisos en el teléfono (notificaciones push) =================
+   El trabajador las activa con un botón (iPhone y Android lo exigen). Su teléfono da una dirección de envío que se guarda
+   en la hoja del registro (pestaña «Avisos push (app)») con su número de empleado. GitHub manda el aviso al publicar.
+   El texto nunca lleva cantidades ni detalles: solo «Ya está tu nómina…» o «Tienes un aviso nuevo en tu sobre». */
+const PUSH_LISTO = false;   // se prende cuando el registro de Google ya tiene la pestaña «Avisos push (app)»
+const PUSH_PUB = 'BKRFfrhSIvpZyxP7pfuyNxxLIak-6XljMYRyoNv-eGcvM1EISh1y2GN7k63VP3LuJZHCPuraKaa4m-KoqTMU20I';
+const PUSHK = k => 's80_push_' + k + '_' + (session && session.socio);
+function esIOS() { return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function appInstalada() { return !!navigator.standalone || matchMedia('(display-mode: standalone)').matches; }
+function pushSoportado() { return !window.AndroidApp && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function pushActivo() { try { return pushSoportado() && Notification.permission === 'granted' && !!localStorage.getItem(PUSHK('ok')); } catch (e) { return false; } }
+function b64u(s) { const b = atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); }
+async function suscribirPush() {
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(PUSH_PUB) });
+  const url = DATA && DATA.meta && DATA.meta.registro, d = session.data;
+  if (url) mandarRegistro(url, JSON.stringify({ tipo: 'push_alta', socio: d.socio, ibm: corto(d.socio), disp: dispositivo()[0], sub: sub.toJSON() }));
+  try { localStorage.setItem(PUSHK('ok'), sub.endpoint.slice(-40)); } catch (e) {}
+}
+async function activarPush() {   // regresa true si quedaron activos
+  if (esIOS() && !appInstalada()) { pushInstrucciones(); return false; }
+  if (!pushSoportado()) { toast('Este teléfono no puede recibir avisos de la app'); return false; }
+  let p = Notification.permission;
+  if (p === 'default') { try { p = await Notification.requestPermission(); } catch (e) { p = 'denied'; } }
+  if (p !== 'granted') { if (p === 'denied') pushBloqueados(); return false; }
+  try { await suscribirPush(); toast('¡Listo! Te avisaremos cuando haya algo nuevo'); return true; }
+  catch (e) { toast('No se pudieron activar los avisos; revisa tu internet e inténtalo otra vez'); return false; }
+}
+async function desactivarPush() {
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { const url = DATA && DATA.meta && DATA.meta.registro; if (url) mandarRegistro(url, JSON.stringify({ tipo: 'push_baja', socio: session.data.socio, fin: sub.endpoint.slice(-40) })); await sub.unsubscribe(); }
+  } catch (e) {}
+  try { localStorage.removeItem(PUSHK('ok')); } catch (e) {}
+}
+function pushInstrucciones() {
+  hoja('Avisos en tu iPhone', 'Para recibir avisos, primero agrega la app a tu pantalla de inicio: en Safari toca el botón Compartir (el cuadro con la flecha hacia arriba) y elige «Agregar a pantalla de inicio». Después abre la app desde ese ícono y activa los avisos.', [['Entendido', 'btn-pri', null]]);
+}
+function pushBloqueados() {
+  hoja('Los avisos están bloqueados', esIOS() ? 'Para activarlos abre Ajustes del iPhone → Notificaciones → Sección 80 y activa «Permitir notificaciones». Después regresa a la app.' : 'Para activarlos mantén presionado el ícono de la app → Información de la app → Notificaciones, y actívalas. Después regresa a la app.', [['Entendido', 'btn-pri', null]]);
+}
+/* Ventana al centro de la pantalla: sale cada vez que se abre la app hasta que active los avisos.
+   Si el teléfono ya los bloqueó o falta instalar la app (iPhone), explica cómo y deja seguir; vuelve a salir la próxima vez. */
+function exigirPush() {
+  if (!PUSH_LISTO || !session || pushActivo() || $('#push-modal')) return;
+  const ios = esIOS() && !appInstalada();
+  if (!ios && !pushSoportado()) return;            // APK de Android o teléfono viejo: no se puede
+  const bloq = !ios && Notification.permission === 'denied';
+  if ((ios || bloq) && window.__pushEntendido) return;   // esos solo se explican una vez cada que se abre la app
+  const f = el('div', 'push-modal'); f.id = 'push-modal'; f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true');
+  const c = el('div', 'push-caja');
+  const ic = el('div', 'push-ic'); ic.innerHTML = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+  c.append(ic, el('h3', null, 'Activa los avisos'),
+    el('p', null, ios ? 'Para recibir avisos en tu iPhone, primero agrega la app a tu pantalla de inicio: en Safari toca Compartir (el cuadro con la flecha) y elige «Agregar a pantalla de inicio». Luego ábrela desde ese ícono.'
+      : bloq ? 'Tu teléfono tiene bloqueados los avisos de la app. ' + (esIOS() ? 'Ábrelos en Ajustes → Notificaciones → Sección 80 → «Permitir notificaciones».' : 'Actívalos en Información de la app → Notificaciones.')
+      : 'Así te llega un aviso cuando salga tu nómina, se actualice tu fondo de ahorro o tengas algo nuevo en tu sobre. El aviso no muestra cantidades: para verlas abres la app.'));
+  const b = el('button', 'btn-pri', ios || bloq ? 'Entendido' : 'Activar avisos'); b.type = 'button';
+  b.onclick = async () => {
+    if (ios || bloq) { window.__pushEntendido = 1; f.remove(); return; }
+    b.disabled = true; b.textContent = 'Activando…';
+    const ok = await activarPush(); if (ok) { f.remove(); return; }
+    if (Notification.permission === 'denied') { window.__pushEntendido = 1; f.remove(); return; }   // ya explicó cómo; vuelve a salir la próxima vez
+    b.disabled = false; b.textContent = 'Activar avisos';
+  };
+  c.append(b); f.append(c); document.body.append(f); b.focus();
+}
+/* Engrane de arriba: ajustes con el switch de avisos */
+function abrirAjustes() {
+  const h = hoja('Ajustes', null, [['Cerrar', 'link', null]]), antes = h.querySelector('.btns');
+  const fila = el('label', 'aj-fila'), tx = el('div'), sw = el('input', 'sw'); sw.type = 'checkbox'; sw.setAttribute('role', 'switch');
+  const ios = esIOS() && !appInstalada(), puede = ios || pushSoportado();
+  tx.append(el('b', null, 'Avisos en este teléfono'), el('small', null, !puede ? 'Este teléfono no puede recibir avisos de la app.' : ios ? 'Primero agrega la app a tu pantalla de inicio.' : 'Nómina nueva, fondo de ahorro, préstamos y avisos de tu sobre.'));
+  sw.checked = pushActivo(); sw.disabled = !puede;
+  sw.onchange = async () => {
+    if (sw.checked) { sw.disabled = true; const ok = await activarPush(); sw.checked = ok; sw.disabled = false; }
+    else { await desactivarPush(); h.closest('.hoja-fondo').remove(); toast('Avisos desactivados'); setTimeout(exigirPush, 350); }
+  };
+  fila.append(tx, sw); h.insertBefore(fila, antes);
+}
+async function renovarPush() {
+  if (!PUSH_LISTO) return;   // si ya los activó, se vuelve a mandar su dirección (el teléfono la cambia de vez en cuando)
+  if (!pushSoportado() || Notification.permission !== 'granted') return;
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) { localStorage.removeItem(PUSHK('ok')); return; }
+    if (localStorage.getItem(PUSHK('ok')) !== sub.endpoint.slice(-40)) await suscribirPush(); } catch (e) {}
+}
 /* ================= Foto del usuario (se guarda solo en este teléfono) ================= */
 const FKEY = s => 's80_foto_' + s;
 function leerFoto() { try { return localStorage.getItem(FKEY(session.socio)); } catch (e) { return null; } }
@@ -3123,6 +3224,7 @@ async function descargarDeclaracion() {
   catch (e) { toast('No pude generar el PDF. Revisa tu conexión e inténtalo de nuevo.'); }
 }
 $('#avisos').addEventListener('click', abrirAvisos);
+$('#ajustes').addEventListener('click', abrirAjustes); $('#ajustes').hidden = !PUSH_LISTO;
 function hoja(titulo, texto, botones) {
   const f = el('div', 'hoja-fondo'); const h = el('div', 'hoja'); h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', titulo);
   h.append(el('div', 'agarre'), el('h3', null, titulo)); if (texto) h.append(el('p', null, texto));
@@ -5603,7 +5705,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261219021632';
+const APP_VERSION = '20261219023415';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
