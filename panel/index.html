@@ -478,7 +478,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261223001703';
+const PANEL_V = '20261223050652';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -935,20 +935,20 @@ async function cargarBuzon() {
       const t = el('b', null, BZ_TIPO[tipo] || xs[0].titulo); t.append(el('span', 'bz-chip ' + (npag === xs.length ? 'ok' : pag ? 'par' : 'pen'), `${npag} de ${xs.length} pagados`));
       d.append(t, el('span', 'mt', `Reclamado ${bzPesos(tot)} · pagado ${bzPesos(pag)} · falta ${bzPesos(Math.max(0, tot - pag))}`));
       const det = el('details'); det.append(el('summary', 'mt', 'Ver trabajadores'));
-      xs.forEach(x => { const r = el('div', 'bz-res'); r.append(el('span', null, `${x.ibm} · ${x.nombre}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.monto)}`)); det.append(r); });
+      [...xs].sort((a, b) => a.ibm - b.ibm).forEach(x => { const r = el('div', 'bz-res'); r.append(el('span', null, `${x.ibm} · ${x.nombre}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.monto)}`)); det.append(r); });
       d.append(det); box.append(d); rc.append(box);
     });
     // Relaciones mensuales de incapacitados por riesgo de trabajo que entrega la empresa: ¿se depositó completo?
     const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const pm = {}; (T || []).forEach(x => (pm[x.mes] = pm[x.mes] || []).push(x));
-    Object.keys(pm).sort().reverse().forEach(mes => {
+    Object.keys(pm).sort().forEach(mes => {   // de la relación más vieja a la más nueva
       const xs = pm[mes], tot = xs.reduce((a, x) => a + x.total, 0), pag = xs.reduce((a, x) => a + x.pagado, 0), npag = xs.filter(x => x.estado === 'pagado').length;
       const box = el('div', 'bz-it'), d = el('div'); d.style.flex = '1';
       const t = el('b', null, `Fondo por riesgo de trabajo · ${MESES[+mes.slice(5) - 1]} ${mes.slice(0, 4)}`);
       t.append(el('span', 'bz-chip ' + (npag === xs.length ? 'ok' : pag ? 'par' : 'pen'), `${npag} de ${xs.length} depositados`));
       d.append(t, el('span', 'mt', `Relación de la empresa ${bzPesos(tot)} · depositado ${bzPesos(pag)} · falta ${bzPesos(Math.max(0, tot - pag))}`));
       const det = el('details'); det.append(el('summary', 'mt', 'Ver trabajadores'));
-      xs.forEach(x => { const r = el('div', 'bz-res'); r.append(el('span', null, `${x.ibm} · ${x.nombre}${x.cubre === 'reclamo' ? ' (en reclamo)' : ''}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.total)}`)); det.append(r); });
+      [...xs].sort((a, b) => a.ibm - b.ibm).forEach(x => { const r = el('div', 'bz-res'); r.append(el('span', null, `${x.ibm} · ${x.nombre}${x.cubre === 'reclamo' ? ' (en reclamo)' : ''}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.total)}`)); det.append(r); });
       d.append(det); box.append(d); rc.append(box);
     });
     if (!rc.children.length) rc.append(el('p', 'nota', 'No hay reclamos registrados.'));
