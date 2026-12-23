@@ -478,7 +478,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261223050652';
+const PANEL_V = '20261223054322';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -899,7 +899,7 @@ function renglon(m) {
 const BZ_VISTO = 'panel_buzon_vistos';
 const bzVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(BZ_VISTO) || '[]')); } catch (e) { return new Set(); } };
 const bzPesos = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const BZ_TIPO = { aguinaldo: 'Aguinaldo 2026', fondo_rt: 'Fondo de ahorro · riesgo de trabajo', premio: 'Premio de presencia' };
+const BZ_TIPO = { aguinaldo: 'Aguinaldo 2026 · zafra 25-26 y reparación 2026', fondo_rt: 'Fondo de ahorro · riesgo de trabajo', premio: 'Premio de presencia' };
 function bzBoton(ruta) {   // descarga el Excel que dejó reclamos.py en el repositorio
   const b = el('button', 'bz-xl', 'Descargar Excel');
   b.addEventListener('click', async () => {
@@ -925,17 +925,21 @@ async function cargarBuzon() {
     l.replaceChildren(...((B || []).length ? B.map(m => {
       const it = el('div', 'bz-it' + (v.has(m.id) ? '' : ' nuevo')), pt = el('span', 'pt'); pt.style.background = m.tipo === 'secuencia' ? '#D1192A' : m.estado === 'pagado' ? '#2E9E4B' : m.estado === 'revisar' ? '#94A3B8' : '#E0B800';
       const d = el('div'), t = el('b', null, m.tipo === 'secuencia' ? m.nombre : `${m.ibm} · ${m.nombre}`), ch = el('span', 'bz-chip ' + (m.tipo === 'secuencia' ? 'ver' : m.estado === 'pagado' ? 'ok' : m.estado === 'revisar' ? 'pen' : 'par'), m.tipo === 'secuencia' ? 'Revisar' : m.tipo === 'premio_tarde' ? 'Premio atrasado' : m.estado === 'pagado' ? 'Pagado' : m.estado === 'revisar' ? (m.tipo === 'rt_rel' ? 'Depósito de más' : 'No es del reclamo') : 'Pago parcial');
-      t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), ...(m.archivo ? [bzBoton(m.archivo)] : []), el('span', 'mt', m.tipo === 'secuencia' || m.tipo === 'rt_rel' ? 'A los trabajadores no se les avisa de esto.' : m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
+      t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), ...(m.archivo ? [bzBoton(m.archivo)] : []), el('span', 'mt', m.tipo === 'rt_rel' && /nuestro reclamo/.test(m.texto) ? 'Es de nuestro reclamo: ya se le avisó al trabajador en su app.' : m.tipo === 'secuencia' || m.tipo === 'rt_rel' ? 'A los trabajadores no se les avisa de esto.' : m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
       it.append(pt, d); return it; }) : [el('p', 'nota', 'Todavía no hay pagos de lo reclamado. Cuando una nómina traiga alguno, aparecerá aquí.')]));
     try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(B || []).map(x => x.id)])])); } catch (e) {}
-    const grupos = {}; (R || []).forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));
+    const grupos = {}; (R || []).filter(x => x.tipo !== 'fondo_rt').forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));   // el fondo por riesgo de trabajo se ve mes por mes en las relaciones (abajo)
     Object.entries(grupos).forEach(([tipo, xs]) => {
       const tot = xs.reduce((s, x) => s + x.monto, 0), pag = xs.reduce((s, x) => s + x.pagado, 0), npag = xs.filter(x => x.estado === 'pagado').length;
       const box = el('div', 'bz-it'), d = el('div'); d.style.flex = '1';
-      const t = el('b', null, BZ_TIPO[tipo] || xs[0].titulo); t.append(el('span', 'bz-chip ' + (npag === xs.length ? 'ok' : pag ? 'par' : 'pen'), `${npag} de ${xs.length} pagados`));
+      const MS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const mesesDe = ys => { const n = [...new Set(ys.flatMap(x => (x.detalle || []).map(d => MS.indexOf(d.split(':')[0].trim().toLowerCase())).filter(i => i >= 0)))].sort((a, b) => a - b);
+        return !n.length ? '' : n.length === 1 ? MS[n[0]] : `${MS[n[0]]} a ${MS[n[n.length - 1]]}`; };   // meses que abarca el reclamo
+      const rango = mesesDe(xs);
+      const t = el('b', null, (BZ_TIPO[tipo] || xs[0].titulo) + (rango ? ` · ${rango} 2026` : '')); t.append(el('span', 'bz-chip ' + (npag === xs.length ? 'ok' : pag ? 'par' : 'pen'), `${npag} de ${xs.length} pagados`));
       d.append(t, el('span', 'mt', `Reclamado ${bzPesos(tot)} · pagado ${bzPesos(pag)} · falta ${bzPesos(Math.max(0, tot - pag))}`));
       const det = el('details'); det.append(el('summary', 'mt', 'Ver trabajadores'));
-      [...xs].sort((a, b) => a.ibm - b.ibm).forEach(x => { const r = el('div', 'bz-res'); r.append(el('span', null, `${x.ibm} · ${x.nombre}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.monto)}`)); det.append(r); });
+      [...xs].sort((a, b) => a.ibm - b.ibm).forEach(x => { const r = el('div', 'bz-res'), mx = mesesDe([x]); r.append(el('span', null, `${x.ibm} · ${x.nombre}${mx && rango.includes(' a ') ? ` (${mx})` : ''}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.monto)}`)); det.append(r); });
       d.append(det); box.append(d); rc.append(box);
     });
     // Relaciones mensuales de incapacitados por riesgo de trabajo que entrega la empresa: ¿se depositó completo?
