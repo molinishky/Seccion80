@@ -41,7 +41,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
-  if (url.pathname.includes('/panel/')) return;                       // el panel de administración no se guarda aquí
+  if (/\/(panel|esquelas|declaracion)\//.test(url.pathname)) return;                       // el panel de administración no se guarda aquí
   const esPagina = req.mode === 'navigate' || url.pathname.endsWith('/index.html');
   const esDato = /\/(version|datos|meta)\.json$/.test(url.pathname) || /\/d\/[^/]+\/[0-9a-f]+\.(bin|json)$/.test(url.pathname) || /\/(billar|three\.min)\.js$/.test(url.pathname);   // juego de billar: lo más nuevo y, sin señal, la copia
   const esImagen = /\.(webp|png|jpe?g|svg|woff2?|ico|pdf|webmanifest)$/i.test(url.pathname) || /\/(libros|tabulador)\.json$/.test(url.pathname);

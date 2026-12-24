@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<title>Videos de esquela · Sección 80</title>
+<link rel="icon" href="../icono-192.png">
+<link rel="apple-touch-icon" href="../icono-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --azul:#0068B8;--azul-cl:rgba(0,104,184,.12);--verde:#1E8A3C;--verde-ok:#1B7A35;--rojo:#C62828;--ambar:#9A5B00;
+  --tx:#1F2430;--mu:#5B6575;--mu2:#8A94A3;--fondo:#FFFFFF;--velo:255,255,255;
+  --caja:rgba(255,255,255,.55);--borde:rgba(255,255,255,.8);--sombra:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.35),0 0 0 .5px rgba(0,58,110,.10),0 10px 30px rgba(0,58,110,.12);--blur:blur(22px) saturate(180%);--interior:rgba(255,255,255,.5);
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){:root{
+  --azul:#3B9BEA;--azul-cl:rgba(59,155,234,.18);--verde:#2EA559;--verde-ok:#5BCB7C;--rojo:#FF7A7A;--ambar:#FFB547;
+  --tx:#F2F5FA;--mu:#A3AEC0;--mu2:#7D889A;--fondo:#000000;--velo:0,0,0;
+  --caja:rgba(12,12,14,.42);--borde:rgba(255,255,255,.12);--sombra:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 1px rgba(255,255,255,.04),0 0 0 .5px rgba(0,0,0,.5),0 12px 34px rgba(0,0,0,.45);--interior:rgba(255,255,255,.06)
+}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--fondo);color:var(--tx);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;background:transparent}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--azul)}
+/* chat de saldos */
+.ch-lista{display:flex;flex-direction:column;gap:10px;margin-top:16px;padding-bottom:70px}
+.ch-b{max-width:92%;padding:11px 14px;border-radius:18px;font-size:14.5px;line-height:1.42;animation:chEntra .25s ease}
+@keyframes chEntra{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ch-yo{align-self:flex-end;background:var(--azul);color:#fff;border-bottom-right-radius:6px}
+.ch-el{align-self:flex-start;background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--sombra);border:1px solid var(--borde);border-bottom-left-radius:6px;width:92%}
+.ch-el h3{font-size:16px;margin-bottom:2px}.ch-el .ibm{font-size:12.5px;color:var(--mu)}
+.ch-el p+p{margin-top:6px}.ch-el .mu{color:var(--mu);font-size:12.5px}
+.ch-sec{margin-top:10px;padding-top:8px;border-top:1px solid var(--borde)}
+.ch-sec>b{display:block;font-size:13px;margin-bottom:4px;color:var(--azul)}
+.ch-f{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:2px 0}.ch-f span:first-child{color:var(--mu)}.ch-f span:last-child{font-weight:700;text-align:right;min-width:0;overflow-wrap:anywhere}.ch-f span:first-child{flex:none}
+.ch-grande{font-size:22px;font-weight:800;color:var(--verde)}.ch-deuda{color:var(--rojo)}
+.ch-tabla{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}.ch-tabla th{text-align:left;font-weight:700;color:var(--mu);font-size:11.5px;padding:3px 4px;border-bottom:1px solid var(--borde)}
+.ch-tabla td{padding:4px;border-bottom:1px solid var(--borde);white-space:nowrap}.ch-tabla td.n,.ch-tabla th.n{text-align:right}.ch-tabla tr.tot td{font-weight:800;border-bottom:0}
+.ch-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ch-chips button{border:1px solid var(--azul);color:var(--azul);background:var(--azul-cl);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
+.ch-barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--sab));width:calc(100% - 24px);max-width:496px;display:flex;gap:8px;z-index:40;transition:bottom .25s ease}
+body.kb .ch-barra{bottom:calc(10px + var(--sab))}
+.ch-barra input{flex:1;min-width:0;height:50px;border-radius:25px;border:1px solid var(--borde);background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--sombra);padding:0 18px;font-size:16px;color:var(--tx);outline:none}
+.ch-barra button{flex:none;width:50px;height:50px;border-radius:50%;border:0;background:var(--azul);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 18px rgba(0,104,184,.28)}
+#s-saldos{padding-bottom:calc(170px + var(--sab))}
+/* asistente del chat (el mismo personaje 3D de la app) */
+.ch-fila{display:flex;align-items:flex-end;gap:4px;align-self:stretch}
+.ch-fila .ch-el{width:auto;flex:1;min-width:0;max-width:none}
+.ch-fila .pj-av{width:auto;height:132px;border-radius:0!important;background:none!important;box-shadow:none!important;display:flex;align-items:flex-end;justify-content:center;min-width:52px;margin-bottom:-4px;animation:pjEntra .5s cubic-bezier(.3,1.45,.5,1) both}
+.pj-av.sigue{animation:none}
+.pj-av.vieja{display:none}
+.pj{position:relative;height:132px;width:auto;max-width:100px;transform-origin:50% 100%;filter:drop-shadow(0 6px 8px rgba(0,30,70,.25));animation:pjRespira 3.6s ease-in-out infinite;-webkit-user-select:none;user-select:none;pointer-events:none}
+.pj img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pj-ca,.pj-ca2{position:absolute;inset:0}
+.pj-ca{animation:pjCabeza 7s ease-in-out infinite}
+.pj-pa{position:absolute;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;background:var(--c);background:radial-gradient(ellipse at 50% 30%,var(--c),color-mix(in srgb,var(--c) 82%,#5a2d14));border-bottom:1.4px solid rgba(70,35,18,.8);transform:scaleY(0);transform-origin:50% 0;animation:pjParpadea 4.8s linear infinite}
+.pj.habla .pj-ca2{animation:pjHabla .36s ease-in-out 4}
+.pj-saluda{animation:pjSaluda 1.1s ease-in-out 3,pjRespira 3.6s ease-in-out 3.3s infinite}
+.pj-saluda .pj-ca{animation:pjCabezaSaluda 1.1s ease-in-out 3,pjCabeza 7s ease-in-out 3.3s infinite}
+.pj-senala{animation:pjInclina 3.4s ease-in-out infinite}
+.pj-ok .pj-ca{animation:pjAsiente 1.6s ease-in-out 2,pjCabeza 7s ease-in-out 3.2s infinite}
+.pj-piensa .pj-ca{animation:pjPiensa 5s ease-in-out infinite}
+.pj-lamenta .pj-ca{animation:pjNiega 1.4s ease-in-out 1,pjCabeza 7s ease-in-out 1.4s infinite}
+.pj-lamenta{animation:pjHombros 2.8s ease-in-out infinite}
+.pj-dinero{animation:pjBrinca 1.8s ease-in-out 2,pjRespira 3.6s ease-in-out 3.6s infinite}
+@keyframes pjEntra{from{opacity:0;transform:translateY(12px) scale(.86)}to{opacity:1;transform:none}}
+@keyframes pjRespira{0%,100%{transform:scale(1,1)}50%{transform:scale(1.006,1.014)}}
+@keyframes pjCabeza{0%,100%{transform:rotate(0)}18%{transform:rotate(-2.4deg)}38%{transform:rotate(-1.2deg)}55%{transform:rotate(1.6deg)}75%{transform:rotate(.4deg)}}
+@keyframes pjHabla{0%,100%{transform:rotate(0) translateY(0)}50%{transform:rotate(-1.4deg) translateY(.8px)}}
+@keyframes pjParpadea{0%,90%,100%{transform:scaleY(0)}92.5%{transform:scaleY(1)}95%{transform:scaleY(0)}}
+@keyframes pjSaluda{0%,100%{transform:rotate(0)}50%{transform:rotate(2.2deg) translateY(-1px)}}
+@keyframes pjCabezaSaluda{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+@keyframes pjInclina{0%,100%{transform:rotate(0)}50%{transform:rotate(1.6deg)}}
+@keyframes pjAsiente{0%,100%{transform:rotate(0) translateY(0)}30%{transform:rotate(-1deg) translateY(1.8px)}60%{transform:rotate(.6deg) translateY(-.6px)}}
+@keyframes pjPiensa{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(-4deg) translateY(-.6px)}}
+@keyframes pjNiega{0%,100%{transform:rotate(0)}20%{transform:rotate(-3.5deg)}45%{transform:rotate(3deg)}70%{transform:rotate(-2deg)}}
+@keyframes pjHombros{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4px) scale(1.004,1.01)}}
+@keyframes pjBrinca{0%,100%{transform:translateY(0)}35%{transform:translateY(-3px)}55%{transform:translateY(0)}70%{transform:translateY(-1.2px)}}
+@media (prefers-reduced-motion:reduce){.pj,.pj *{animation:none!important}}
+/* fondo: retrato con degradado, como la app */
+.deco{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:var(--fondo)}
+.deco img{position:absolute;left:50%;transform:translateX(-50%);bottom:-14%;height:80%;max-width:none;width:auto}
+.deco img.oscuro{display:none}
+.deco img:not(.amb){transition:filter .35s ease,opacity .35s ease}
+/* pantallas anchas (iPad, Windows): el mismo retrato difuminado llena los lados y la foto se funde con él, sin bordes negros */
+.deco img.amb{top:-8%;bottom:auto;left:-8%;transform:none;width:116%;height:116%;object-fit:cover;object-position:50% 45%;filter:blur(70px) saturate(1.15);opacity:.8}
+.deco img:not(.amb){-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(180deg,transparent,#000 22%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(180deg,transparent,#000 22%);mask-composite:intersect}   /* teléfono: bordes suaves, sin el cuadro de la foto */
+@media (min-aspect-ratio:1/2){.deco img:not(.amb){-webkit-mask-image:linear-gradient(90deg,transparent,#000 34%,#000 66%,transparent),linear-gradient(180deg,transparent,#000 18%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 34%,#000 66%,transparent),linear-gradient(180deg,transparent,#000 18%);mask-composite:intersect}}
+@media (prefers-color-scheme:dark){.deco img.claro{display:none}.deco img.oscuro{display:block}}
+.deco::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--velo),1) 0%,rgba(var(--velo),1) 24%,rgba(var(--velo),.80) 40%,rgba(var(--velo),.62) 62%,rgba(var(--velo),.74) 100%)}
+@media (prefers-color-scheme:dark){.deco::after{background:linear-gradient(180deg,rgba(var(--velo),1) 0%,rgba(var(--velo),1) 24%,rgba(var(--velo),.70) 40%,rgba(var(--velo),.44) 62%,rgba(var(--velo),.62) 100%)}}
+.app{max-width:520px;margin:0 auto;padding:calc(var(--sat) + 0px) 20px calc(110px + var(--sab))}
+.franjas{display:flex;gap:5px}.franjas i{width:22px;height:4px;border-radius:2px}
+.franjas i:nth-child(1){background:#E53935}.franjas i:nth-child(2){background:#FDD835}.franjas i:nth-child(3){background:#0068B8}.franjas i:nth-child(4){background:#2E9E4B}
+.top-c{position:relative;display:flex;flex-direction:column;align-items:center;padding-top:22px}
+.top-c img{height:72px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.18))}
+.top-c .franjas{margin-top:10px}
+.top-s{display:flex;align-items:center;gap:6px;padding:18px 0 0}
+.top-s h1{font-size:20px;font-weight:700;flex:1}
+.top-s img{height:40px}
+.top-s+.franjas{margin-top:10px}
+.ico{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;color:var(--azul);cursor:pointer;flex:none}
+.ico.gris{color:var(--mu)}
+.esq{position:absolute;right:-8px;top:22px}
+.esq-i{position:absolute;left:-8px;top:22px}
+.buzon-b .bz-num{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#D1192A;color:#fff;font:700 11px/18px system-ui,-apple-system,sans-serif}
+.bz-it{display:flex;gap:12px;padding:12px 4px;border-bottom:1px solid var(--borde)}
+.bz-it:last-child{border-bottom:0}
+.bz-it .pt{width:10px;height:10px;border-radius:5px;margin-top:6px;flex:none}
+.bz-it b{display:block}.bz-it .mt{font-size:13px;color:var(--mu)}.bz-it p{margin:4px 0 0;font-size:14px;line-height:1.4}
+.bz-it.nuevo{background:rgba(46,158,75,.08);border-radius:12px}
+.bz-chip{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:1px}
+.bz-chip.ok{background:#E3F4E8;color:#1B7A35}.bz-chip.ver{background:#FDECEC;color:#B3261E}.bz-chip.par{background:#FFF4CC;color:#8A6D00}.bz-chip.pen{background:#EEF2F7;color:#4A5568}
+.bz-h{font-size:15px;font-weight:700;margin:4px 0 6px}
+.bz-xl{display:block;margin:8px 0 4px;padding:8px 14px;border:0;border-radius:10px;background:#037730;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.bz-res{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--borde)}
+.bz-res:last-child{border-bottom:0}
+.vidrio{background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--borde);box-shadow:var(--sombra);border-radius:18px}
+.pila{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.saludo{display:flex;align-items:center;gap:14px;padding:14px}
+.circ{width:50px;height:50px;border-radius:50%;background:var(--azul);display:grid;place-items:center;flex:none;color:#fff}
+.circ.v{background:var(--verde)}.circ.g{width:56px;height:56px}
+.saludo small{font-size:14px}.saludo b{display:block;font-size:21px;line-height:1.2}.saludo p{font-size:12.5px;color:var(--mu)}
+.aviso{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px}
+.aviso .pt{width:10px;height:10px;border-radius:50%;flex:none}
+.aviso b{display:block;font-size:15px}.aviso p{font-size:12.5px;color:var(--mu)}
+.aviso.ok{background:linear-gradient(110deg,rgba(46,158,75,.14),var(--caja));border-color:rgba(46,158,75,.35)}.aviso.ok b{color:var(--verde-ok)}.aviso.ok .pt{background:#2E9E4B;box-shadow:0 0 0 4px rgba(46,158,75,.18)}
+.aviso.rev{background:linear-gradient(110deg,rgba(217,119,6,.16),var(--caja));border-color:rgba(217,119,6,.4)}.aviso.rev b{color:var(--ambar)}.aviso.rev .pt{background:#D97706;box-shadow:0 0 0 4px rgba(217,119,6,.18)}
+.aviso.pro{background:var(--caja);border-color:var(--borde)}.aviso.pro b{color:var(--azul)}.aviso.pro .pt{background:var(--azul);animation:lat 1.2s ease-in-out infinite}
+@keyframes lat{50%{box-shadow:0 0 0 7px rgba(0,104,184,.0),0 0 0 3px rgba(0,104,184,.35)}}
+.rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tarjeta{display:flex;flex-direction:column;gap:9px;padding:14px;min-height:140px;text-align:left;cursor:pointer;border-radius:18px;transition:transform .15s}
+.tarjeta:active{transform:scale(.98)}
+.tarjeta .f1{display:flex;justify-content:space-between;align-items:flex-start;color:var(--mu2)}
+.tarjeta b{font-size:16px;line-height:1.25}.tarjeta span.sub{font-size:12.5px;color:var(--mu);line-height:1.35}
+.tarjeta span.sub.rev{color:var(--ambar);font-weight:600}
+.chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--borde);background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);font-size:13px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.soltar{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:18px 16px;border-radius:18px;border:2px dashed rgba(0,104,184,.45);cursor:pointer}
+.soltar.sobre{border-color:var(--azul);background:var(--azul-cl)}
+.soltar b{font-size:16px}.soltar span{font-size:12.5px;color:var(--mu)}
+.soltar input{position:absolute;width:1px;height:1px;opacity:0}
+.archivo{display:flex;align-items:center;gap:12px}
+.archivo .tipo{width:40px;height:48px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}
+.archivo .tipo.pdf{background:#FDECEC;color:#C62828}.archivo .tipo.xls{background:#E6F4EA;color:#1B7A35}.archivo .tipo.js{background:#EEF2F7;color:#455A64}
+.archivo .nm{display:flex;flex-direction:column;min-width:0;flex:1}.archivo .nm b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.archivo .nm span{font-size:12px;color:var(--mu)}
+.hallazgo{background:var(--interior);border:1px solid var(--borde);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.hallazgo h4{font-size:12px;color:var(--mu);letter-spacing:.3px}
+.fila{display:flex;justify-content:space-between;gap:10px;font-size:14px}.fila span:first-child{color:var(--mu)}.fila span:last-child{font-weight:700;text-align:right}
+.fila .ok{color:var(--verde-ok)}.fila .rev{color:var(--ambar)}
+.btn{height:52px;border-radius:14px;border:0;background:var(--azul);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 8px 18px rgba(0,104,184,.28);width:100%}
+.btn:disabled{opacity:.45;box-shadow:none;cursor:default}
+.btn.sec{background:var(--caja);color:var(--azul);border:1px solid var(--borde);box-shadow:none;backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+.nota{font-size:12.5px;color:var(--mu);text-align:center;line-height:1.45}
+.pasos{padding:18px 16px}
+.paso{display:flex;gap:14px}.paso .col{display:flex;flex-direction:column;align-items:center}
+.paso .bol{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(138,148,163,.25);color:#fff;flex:none}
+.paso .lin{width:2px;height:30px;background:rgba(138,148,163,.3)}
+.paso.hecho .bol,.paso.hecho .lin{background:#2E9E4B}
+.paso.ahora .bol{background:var(--azul);animation:lat 1.2s infinite}
+.paso.mal .bol{background:#D97706}
+.paso .tx{padding-top:3px;display:flex;flex-direction:column;gap:2px}.paso .tx b{font-size:15px}.paso .tx span{font-size:12px;color:var(--mu)}
+.lista{display:flex;flex-direction:column}
+.lista .it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid rgba(138,148,163,.18)}
+.lista .it:last-child{border-bottom:0}
+.lista .it .pt{width:10px;height:10px;border-radius:50%;flex:none}
+.lista .it div{display:flex;flex-direction:column;min-width:0;flex:1}.lista .it b{font-size:14px}.lista .it span{font-size:12px;color:var(--mu)}
+.lista .it p{font-size:12.5px;color:var(--ambar);margin-top:3px}
+.titulo-sec{font-size:13px;font-weight:700;color:var(--mu);letter-spacing:.4px;margin-top:6px}
+.campo{display:flex;align-items:center;gap:10px;background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--sombra);border:1px solid var(--borde);border-radius:14px;padding:0 14px;height:54px}
+.campo input{border:0;outline:0;flex:1;background:transparent;font-size:16px;min-width:0}
+/* videos de esquela */
+.eq-form{padding:16px;display:flex;flex-direction:column;gap:9px}.eq-form label,.eq-l{font-size:13px;font-weight:700}
+.eq-form>*:not(:first-child):is(label,.eq-l){margin-top:5px}
+.eq-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eq-2 .campo{margin-top:6px}
+.eq-form .campo select{border:0;outline:0;flex:1;background:transparent;min-width:0;height:100%}.eq-form .campo select option{color:#1F2430}
+.eq-col{display:flex;flex-direction:column;gap:8px;min-width:0}#eq-part{display:flex;flex-direction:column;gap:10px}.eq-fila{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
+@media (max-width:480px){.eq-fila{grid-template-columns:minmax(0,1fr)}}
+.eq-mas{align-self:flex-start;border:0;background:none;color:var(--azul);font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
+.eq-chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.eq-chk input{width:20px;height:20px;accent-color:var(--azul)}
+.eq-foto{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px;border-radius:14px;border:2px dashed rgba(0,104,184,.45);cursor:pointer}
+.eq-foto input{position:absolute;width:1px;height:1px;opacity:0}.eq-foto img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+.eq-lienzo{position:relative;margin:8px auto 0;width:fit-content;max-width:100%;cursor:crosshair;touch-action:manipulation}.eq-lienzo img{display:block;max-width:100%;max-height:60vh;border-radius:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#eq-marca{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 3px var(--azul),0 0 12px rgba(0,0,0,.6);pointer-events:none}.eq-acc{display:flex;gap:18px;flex-wrap:wrap}#eq-quien .campo{margin-top:6px}
+.eq-foto:focus-within{border-color:var(--azul)}
+.eq-v{padding:14px;display:flex;flex-direction:column;gap:10px}.eq-v b{font-size:16px}.eq-v .mt{font-size:13px;color:var(--mu)}
+.eq-hora{font-size:18px;font-weight:800;color:var(--azul)}
+.eq-v>img{width:100%;max-width:480px;border-radius:12px;display:block}
+.eq-bar{height:8px;border-radius:4px;background:rgba(138,148,163,.25);overflow:hidden}.eq-bar i{display:block;height:100%;width:0;background:var(--azul);transition:width .3s}
+/* el autollenado de iPhone/Chrome pinta el campo de amarillo: se deja el vidrio */
+.campo input:-webkit-autofill,.campo input:-webkit-autofill:hover,.campo input:-webkit-autofill:focus,.campo input:-webkit-autofill:active{-webkit-text-fill-color:var(--tx);caret-color:var(--tx);-webkit-box-shadow:0 0 0 1000px transparent inset;box-shadow:0 0 0 1000px transparent inset;background-color:transparent!important;background-clip:text;-webkit-background-clip:text;transition:background-color 99999s ease-out 0s,color 99999s ease-out 0s}
+.campo input:autofill{background-color:transparent!important;background-clip:text;-webkit-background-clip:text;box-shadow:0 0 0 1000px transparent inset;-webkit-text-fill-color:var(--tx);transition:background-color 99999s ease-out 0s}
+/* iOS hace zoom si un campo tiene letra menor a 16px */
+input,select,textarea{font-size:16px}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.pin-num{font-size:44px;font-weight:800;letter-spacing:10px;color:var(--azul);font-variant-numeric:tabular-nums;margin:4px 0 2px;padding-left:10px}
+.pin-nom{font-size:17px;font-weight:700}.pin-ibm{font-size:13px;color:var(--mu)}
+.vac-tarj{grid-column:1/-1;min-height:0;margin-top:0;width:100%}
+.vac-ciclos{display:flex;gap:8px;flex-wrap:wrap}
+.pf-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.pf-monto{display:flex;gap:8px;align-items:center;margin-top:4px}.pf-monto .campo{flex:1;min-width:0}.pf-monto .btn{flex:none}.pf-reg{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--borde);font-size:13.5px}.pf-reg b{font-size:14.5px}.pf-reg .acc{display:flex;gap:6px;grid-column:1/-1;margin-top:4px}.pf-reg .acc button.pf-del{color:#D32F2F;border-color:rgba(211,47,47,.45)}.pf-reg .acc button{height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--borde);background:var(--caja);font-size:12.5px;font-weight:700;cursor:pointer;color:inherit}.pf-liq{opacity:.55}.pf-reg .pf-entregado{grid-column:1/-1;color:#2E7D32;font-weight:600}
+.fal-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.fal-kpi{border:1px solid var(--borde);border-radius:12px;padding:8px 10px;border-left:4px solid var(--c)}
+.fal-kpi small{display:block;font-size:11.5px;opacity:.75}.fal-kpi b{font-size:22px;color:var(--c)}
+.fal-sem{display:grid;grid-template-columns:42px 1fr auto 34px;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--borde);font-size:13px}
+.fal-sem b{text-align:center}
+.fal-dg{width:30px;height:28px;border-radius:8px;border:1px solid var(--borde);background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;padding:0}
+.fal-dg:hover:not(:disabled){background:rgba(59,130,246,.18);border-color:#3B82F6}.fal-dg:disabled{opacity:.25;cursor:default}
+.fal-dg.cargando{animation:dgp 1s infinite ease-in-out}@keyframes dgp{50%{opacity:.35}}.fal-dgc{font-size:11px;opacity:.7}.fal-dias{display:flex;gap:4px}.fal-dias i{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:10.5px;font-weight:800;color:#fff}
+.fal-ley{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;margin-top:10px;opacity:.85}.fal-ley span{display:flex;align-items:center;gap:4px}.fal-ley i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.vac-ciclos button{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--borde);background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);font-size:14px;font-weight:700;cursor:pointer}
+.vac-ciclos button.on{background:var(--azul);border-color:var(--azul);color:#fff}
+.vac-tot{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 10px}
+.vac-tot span{font-size:12px;color:var(--mu);font-weight:700;letter-spacing:.3px}
+.vac-tot b{font-size:34px;font-weight:800;color:var(--verde-ok)}
+.err{color:var(--rojo);font-size:13px;min-height:18px;text-align:center}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--sab));width:calc(100% - 24px);max-width:496px;height:70px;border-radius:30px;background:var(--caja);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border:1px solid var(--borde);box-shadow:var(--sombra);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:0 6px;z-index:5}
+nav button{height:58px;border:0;background:transparent;border-radius:24px;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;cursor:pointer}
+nav button{position:relative;z-index:1;transition:color .2s}
+nav button.on{color:var(--azul);font-weight:700}
+nav .burbuja{position:absolute;left:0;top:6px;height:58px;width:0;border-radius:24px;background:var(--azul-cl);z-index:0;transition:transform .42s cubic-bezier(.3,1.35,.5,1),width .3s;pointer-events:none}
+nav .burbuja.sin{transition:none}
+nav .burbuja.arrastre{transition:none;background:rgba(0,104,184,.20);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 14px rgba(0,58,110,.15)}
+nav button.cerca{color:var(--azul)}
+nav{touch-action:none;user-select:none;-webkit-user-select:none}
+.app{will-change:transform}
+@keyframes entraD{from{transform:translateX(28%);opacity:.3}to{transform:none;opacity:1}}
+@keyframes entraI{from{transform:translateX(-28%);opacity:.3}to{transform:none;opacity:1}}
+.entra-d{animation:entraD .28s cubic-bezier(.2,.8,.2,1)}
+.entra-i{animation:entraI .28s cubic-bezier(.2,.8,.2,1)}
+html,body{overflow-x:hidden}
+[hidden]{display:none!important}
+.entra{animation:entra .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (min-width:900px){.app{max-width:720px}.rejilla{grid-template-columns:repeat(4,minmax(0,1fr))}nav{max-width:560px}}
+/* ===== Inicio a la medida de cada pantalla (como la app): las tarjetas llenan el alto disponible, sin scroll ===== */
+@media (min-width:700px){.rejilla{grid-template-columns:repeat(4,minmax(0,1fr))}.app{max-width:min(1240px,92vw)}nav{max-width:600px}}
+@media (orientation:portrait) and (max-width:1099px){.rejilla{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (orientation:portrait) and (min-width:700px) and (max-width:1099px){.app{max-width:min(780px,92vw)}}
+@media (min-width:1400px) and (min-height:860px){.app{max-width:min(1400px,86vw)}}
+#s-inicio .rejilla{grid-auto-rows:var(--alto-t,auto)}
+#s-inicio.app{padding-bottom:calc(84px + var(--sab))}
+#s-inicio .tarjeta{min-height:0;overflow:hidden}
+#s-inicio.gr .tarjeta{padding:20px;gap:12px}#s-inicio.gr .tarjeta .circ{width:64px;height:64px}#s-inicio.gr .tarjeta .circ svg{width:32px;height:32px}
+#s-inicio.gr .tarjeta b{font-size:20px}#s-inicio.gr .tarjeta span.sub{font-size:14.5px}#s-inicio.gr .saludo b{font-size:24px}#s-inicio.gr .saludo .circ{width:58px;height:58px}
+#s-inicio.c1 .tarjeta span.sub{display:none}
+#s-inicio.c2 .top-c img{height:52px}#s-inicio.c2 .top-c{padding-top:12px}#s-inicio.c2 .pila{gap:9px;margin-top:10px}
+#s-inicio.c2 .saludo{padding:9px 12px}#s-inicio.c2 .saludo .circ{width:38px;height:38px}#s-inicio.c2 .saludo b{font-size:17px}#s-inicio.c2 .saludo p{display:none}
+#s-inicio.c2 .tarjeta{flex-direction:row;align-items:center;padding:8px 10px;gap:9px}#s-inicio.c2 .tarjeta .f1>svg{display:none}
+#s-inicio.c2 .tarjeta .circ{width:36px;height:36px}#s-inicio.c2 .tarjeta .circ svg{width:20px;height:20px}#s-inicio.c2 .tarjeta b{font-size:14px;line-height:1.2}
+#s-inicio.c3 .saludo{display:none}#s-inicio.c3 .top-c img{height:40px}#s-inicio.c3 .top-c{padding-top:6px}#s-inicio.c3 .tarjeta b{font-size:13px}#s-inicio.c3 .tarjeta .circ{width:30px;height:30px}#s-inicio.c3 .tarjeta .circ svg{width:17px;height:17px}
+
+nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:translate(-50%,calc(100% + 30px));opacity:0;pointer-events:none}   /* teclado abierto: sin barra */
+
+body{padding-bottom:calc(24px + var(--sab))}</style>
+</head>
+<body>
+<main id="s-esquela" class="app">
+  <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Videos de esquela</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
+  <div class="franjas"><i></i><i></i><i></i><i></i></div>
+  <div class="pila">
+    <form id="f-esq" class="vidrio eq-form" autocomplete="off">
+      <label for="eq-nombre">Nombre de la persona fallecida</label>
+      <div class="campo"><input id="eq-nombre" maxlength="80" placeholder="Nombre completo, con acentos" required></div>
+      <span class="eq-l" id="eq-cer-l">Misa y/o celebración</span>
+      <div class="vac-ciclos" id="eq-cer" role="group" aria-labelledby="eq-cer-l"><button type="button" data-v="misa" class="on" aria-pressed="true">Misa</button><button type="button" data-v="celebracion" aria-pressed="false">Celebración</button><button type="button" data-v="ambas" aria-pressed="false">Misa y celebración</button></div>
+      <label class="eq-chk"><input type="checkbox" id="eq-conf">Por confirmar</label>
+      <p class="nota" id="eq-conf-n" style="text-align:left;margin:0" hidden>Deja vacío lo que todavía no se sepa: el video dirá «Por confirmar».</p>
+      <div class="eq-2"><div><label for="eq-fecha">Día</label><div class="campo"><input id="eq-fecha" type="date" required></div></div>
+      <div><label for="eq-hora">Hora</label><div class="campo"><input id="eq-hora" type="time" required></div></div></div>
+      <label for="eq-lugar">Lugar</label>
+      <div class="campo"><input id="eq-lugar" maxlength="120" placeholder="Ej. Santuario de la Virgen del Sagrario" required></div>
+      <span class="eq-l">Quién lo participa</span>
+      <div id="eq-part"></div>
+      <button type="button" class="eq-mas" id="eq-mas">+ Agregar a alguien más</button>
+      <label class="eq-chk"><input type="checkbox" id="eq-fam" checked>Poner «y demás familiares»</label>
+      <div class="eq-2"><div><label for="eq-edad">Edad (opcional)</label><div class="campo"><input id="eq-edad" inputmode="numeric" maxlength="3" placeholder="Ej. 76"></div></div>
+      <div><label for="eq-gen">Se escribe</label><div class="campo"><select id="eq-gen"><option value="el">acaecido</option><option value="ella">acaecida</option></select></div></div></div>
+      <label class="eq-foto" for="eq-foto"><img id="eq-foto-v" alt="" hidden><span id="eq-foto-t">Foto (opcional): toca para elegirla. El fondo se quita solo.</span><input type="file" id="eq-foto" accept="image/*"></label>
+      <div id="eq-quien" hidden>
+        <p class="eq-l" id="eq-quien-t">Toca la cara de la persona fallecida</p>
+        <div class="eq-lienzo" id="eq-lienzo"><img id="eq-lienzo-i" alt="Foto elegida: toca la cara de la persona fallecida"><i id="eq-marca" hidden></i></div>
+        <div class="eq-acc"><button type="button" class="eq-mas" id="eq-girar">Girar la foto</button><button type="button" class="eq-mas" id="eq-foto-x">Quitar la foto</button></div>
+        <label for="eq-silla">Silla dorada</label>
+        <div class="campo"><select id="eq-silla"><option value="auto">Solo si sale sentada (automático)</option><option value="si">Sí, sale sentada</option><option value="no">No poner silla</option></select></div>
+      </div>
+      <p class="err" id="eq-err" role="alert"></p>
+      <button class="btn" type="submit" id="eq-btn">Crear video en 4K</button>
+      <button class="btn sec" type="button" id="eq-nuevo" hidden>Dejar de corregir y hacer otro</button>
+    </form>
+    <div class="titulo-sec">Videos</div>
+    <div id="eq-lista" class="pila" style="margin-top:0" aria-live="polite"></div>
+    <p class="nota">Se guardan los 5 videos más nuevos. El 4K es la versión de mayor calidad: descárgalo con Wi-Fi.</p>
+    
+  </div>
+</main>
+<script>
+/* Lo mismo que en el panel, pero sin llave: todo se le pide al registro de Google, que solo atiende a la persona autorizada. */
+const $ = s => document.querySelector(s);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const fecha = s => { try { return new Date(s).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return s; } };
+function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+const REPO = 'x', actual = 'esquela', EQ_ERR = { 'sin permiso': 'Tu cuenta no tiene permiso para los videos de esquela.', inactivo: 'Los videos de esquela todavía no están activados en tu cuenta.', espera: 'Demasiados intentos. Prueba otra vez en una hora.', llave: 'La llave de la Sección 80 venció: avisa para que la renueven en el panel.', 'tamaño': 'La foto pesa demasiado. Prueba con una más ligera.' };
+window.EQ_ENLACE = true; window.EQ_CADA = 25000;
+let LISTO = false, ACC = null; try { ACC = JSON.parse(sessionStorage.getItem('s80_esq')); } catch (e) {}
+async function pide(d) {
+  if (!ACC) throw new Error('Entra desde el recuadro «Videos de esquela» de tu app.');
+  try { LISTO = LISTO || /esquelas/.test(await (await fetch(ACC.u)).text()); } catch (e) { throw new Error('No hay conexión. Revisa tu internet.'); }
+  if (!LISTO) throw new Error('Los videos de esquela todavía no están activados.');
+  let r; try { r = await fetch(ACC.u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...d, socio: ACC.s, prueba: ACC.p }) }); } catch (e) { throw new Error('No hay conexión. Revisa tu internet.'); }
+  const t = await r.text(); let j; try { j = JSON.parse(t); } catch (e) { throw new Error('Los videos de esquela todavía no están activados.'); }
+  if (j.error) throw new Error(EQ_ERR[j.error] || 'No se pudo (' + j.error + '). Inténtalo otra vez.'); return j;
+}
+async function gh(ruta) {
+  const u = decodeURIComponent(ruta.replace('/repos/' + REPO, '').replace(/([?&])t=\d+/, '').replace(/\?$/, '')), j = await pide({ tipo: 'esquela_ver', ruta: u });
+  if (j.s !== 200) throw new Error(j.s === 404 ? 'No encontré eso.' : 'GitHub respondió ' + j.s);
+  const b = Uint8Array.from(atob(j.b), c => c.charCodeAt(0)); return new Response(b);
+}
+async function leerJSON(ruta) { return (await gh(`/repos/${REPO}/contents/${ruta}`)).json(); }
+async function subirArchivo(ruta, buf) { await pide({ tipo: 'esquela_guardar', ruta, datos: new TextDecoder().decode(buf) }); }
+/*ESQUELA-INI: de aquí a ESQUELA-FIN también lo usa la app (esquelas/app_plantilla.html); armar.py lo copia. No usar aquí nada del panel fuera de $, el, fecha, b64, gh, leerJSON, subirArchivo, REPO y actual. */
+/* ======================= Videos de esquela =======================
+   El pedido se guarda en esquelas/pedidos/<id>.json; GitHub (esquela.yml) hace el video y lo deja en la rama esquela/<id>:
+   4k.json y wa.json son las recetas y 4k.00, 4k.01… las partes. El video repite el mismo ciclo, así que se baja una sola vez
+   lo repetido y aquí se arma el MP4 completo, idéntico al original. */
+const EQ_URL_APK = 'https://github.com/molinishky/Seccion80/releases/tag/panel-apk-latest';
+let eqId = null, eqFoto = null, eqT = null, eqVuelta = 0, eqListo = {}, eqBajando = false;
+const EQ_PAR = ['Su esposa', 'Su esposo', 'Sus hijos', 'Su hijo', 'Su hija', 'Sus hijas', 'Sus padres', 'Su madre', 'Su padre', 'Sus hermanos', 'Su hermano', 'Su hermana', 'Sus hermanas', 'Sus sobrinos', 'Sus tíos', 'Sus nietos', 'Su nieto', 'Su nieta', 'Sus bisnietos', 'Sus primos', 'Sus abuelos', 'Sus suegros', 'Sus nueras', 'Su nuera', 'Sus yernos', 'Su yerno', 'Sus yernos y nueras', 'Sus cuñados', 'Su familia', 'Sus amigos', 'Sus compañeros de trabajo'], EQ_MAX = 12;
+function eqFila(t = '', n = '') {
+  const f = el('div', 'eq-fila'), col = el('div', 'eq-col'), caja = x => { const c = el('div', 'campo'); c.append(x); return c; };
+  const s = el('select', 'eq-t'), o = el('input', 'eq-o'), x = el('input', 'eq-n'), op = (v, txt) => { const q = el('option', null, txt); q.value = v; s.append(q); };
+  op('', 'Parentesco'); EQ_PAR.forEach(v => op(v, v)); op('otro', 'Otro (escribirlo)');
+  o.placeholder = 'Ej. Sus ahijados'; o.maxLength = 40; x.placeholder = 'Nombres (opcional)'; x.maxLength = 300; x.value = n;
+  s.setAttribute('aria-label', 'Parentesco'); o.setAttribute('aria-label', 'Escribe el parentesco'); x.setAttribute('aria-label', 'Nombre o nombres (opcional)');
+  s.value = !t ? '' : EQ_PAR.includes(t) ? t : 'otro'; if (s.value === 'otro') o.value = t;
+  const co = caja(o); co.hidden = s.value !== 'otro'; s.addEventListener('change', () => { co.hidden = s.value !== 'otro'; if (!co.hidden) o.focus(); });
+  col.append(caja(s), co); f.append(col, caja(x)); return f;
+}
+const eqLeeFila = f => { const q = c => f.querySelector(c).value.replace(/\s+/g, ' ').trim(), t = q('.eq-t'); return { titulo: t === 'otro' ? q('.eq-o') : t, nombres: [q('.eq-n')].filter(Boolean) }; };
+function eqConf(v) { $('#eq-conf').checked = v; $('#eq-conf-n').hidden = !v; ['#eq-fecha', '#eq-hora', '#eq-lugar'].forEach(i => { $(i).required = !v; }); }
+$('#eq-conf').addEventListener('change', e => eqConf(e.target.checked));
+function eqCer(v) { document.querySelectorAll('#eq-cer button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+$('#eq-cer').addEventListener('click', e => { const b = e.target.closest('button'); if (b) eqCer(b.dataset.v); });
+$('#eq-mas').addEventListener('click', () => { if (document.querySelectorAll('.eq-fila').length < EQ_MAX) $('#eq-part').append(eqFila()); $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= EQ_MAX; });
+function eqForma() { if (!$('#eq-part').children.length) $('#eq-part').append(eqFila(), eqFila()); }
+let eqPunto = null, eqFalta = false;   // dónde está la cara (0 a 1) y si falta tocarla
+function eqMarca(p) {
+  eqPunto = p; const m = $('#eq-marca'); m.hidden = !p; if (p) { m.style.left = p[0] * 100 + '%'; m.style.top = p[1] * 100 + '%'; eqFalta = false; }
+  $('#eq-quien-t').textContent = p ? 'Listo: solo quedará la persona marcada. Toca otra cara si no es.' : 'Toca la cara de la persona fallecida. Lo demás se quita solo.';
+}
+function eqVerFoto(f, punto = null, silla = 'auto', nueva = false) {
+  eqFoto = f; $('#eq-foto-v').hidden = !f; $('#eq-quien').hidden = !f; $('#eq-foto').value = ''; eqFalta = !!f && nueva; eqMarca(f ? punto : null); $('#eq-silla').value = silla;
+  if (f) $('#eq-lienzo-i').src = $('#eq-foto-v').src = 'data:' + (f.startsWith('iVBOR') ? 'image/png' : f.startsWith('UklG') ? 'image/webp' : 'image/jpeg') + ';base64,' + f;
+  $('#eq-foto-t').textContent = f ? 'Foto lista. Toca para cambiarla.' : 'Foto (opcional): toca para elegirla. El fondo se quita solo.';
+}
+$('#eq-foto-x').addEventListener('click', () => eqVerFoto(null));
+$('#eq-lienzo').addEventListener('click', e => { const r = $('#eq-lienzo-i').getBoundingClientRect(), c = v => Math.round(Math.min(1, Math.max(0, v)) * 1e4) / 1e4; if (r.width) { eqMarca([c((e.clientX - r.left) / r.width), c((e.clientY - r.top) / r.height)]); $('#eq-err').textContent = ''; } });
+$('#eq-girar').addEventListener('click', async () => {
+  const im = $('#eq-lienzo-i'), png = eqFoto.startsWith('iVBOR'); try { await im.decode(); } catch (x) { return; }
+  const k = Math.min(1, 3000 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = h; c.height = w;
+  g.translate(h, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0, w, h);
+  eqVerFoto(c.toDataURL(png ? 'image/png' : 'image/jpeg', .95).split(',')[1], eqPunto && [1 - eqPunto[1], eqPunto[0]], $('#eq-silla').value, eqFalta);
+});
+$('#eq-foto').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; $('#eq-err').textContent = '';
+  try {
+    if (/^image\/(png|jpeg|webp)$/.test(f.type) && f.size < 9e6) return eqVerFoto(b64(await f.arrayBuffer()), null, 'auto', true);   // tal cual, sin perder calidad
+    const u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode();
+    const k = Math.min(1, 3000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    eqVerFoto(c.toDataURL('image/jpeg', .95).split(',')[1], null, 'auto', true);
+  } catch (x) { $('#eq-err').textContent = 'No pude abrir esa foto. Prueba con otra en JPG o PNG.'; }
+});
+function eqLlenar(p) {
+  $('#eq-nombre').value = p.nombre || ''; eqCer(p.ceremonia || 'misa'); $('#eq-fecha').value = p.fecha || ''; $('#eq-hora').value = p.hora || ''; $('#eq-lugar').value = p.lugar || '';
+  $('#eq-part').replaceChildren(); (p.participan || []).forEach(g => $('#eq-part').append(eqFila(g.titulo, (g.nombres || []).join(', ')))); eqForma(); eqConf(!!p.confirmar);
+  $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= EQ_MAX;
+  $('#eq-fam').checked = p.familiares !== false; $('#eq-edad').value = p.edad || ''; $('#eq-gen').value = p.genero || 'el'; eqVerFoto(p.foto || null, p.punto || null, p.silla || 'auto');
+}
+function eqModo(id) { eqId = id; $('#eq-btn').textContent = id ? 'Volver a crear el video' : 'Crear video en 4K'; $('#eq-nuevo').hidden = !id; $('#eq-err').textContent = ''; }
+$('#eq-nuevo').addEventListener('click', () => { eqModo(null); eqLlenar({}); });
+$('#f-esq').addEventListener('submit', async e => {
+  e.preventDefault(); const er = $('#eq-err'), b = $('#eq-btn'), v = s => $(s).value.replace(/\s+/g, ' ').trim(); er.textContent = '';
+  const participan = [...document.querySelectorAll('.eq-fila')].map(eqLeeFila).filter(g => g.titulo || g.nombres.length), conf = $('#eq-conf').checked;
+  if (!v('#eq-nombre')) { er.textContent = 'Falta el nombre de la persona fallecida.'; return; }
+  if (!conf && !(v('#eq-fecha') && v('#eq-hora') && v('#eq-lugar'))) { er.textContent = 'Falta el día, la hora o el lugar. Si todavía no se saben, marca «Por confirmar».'; return; }
+  if (!participan.length) { er.textContent = 'Elige al menos un parentesco o escribe un nombre en «Quién lo participa».'; return; }
+  if (eqFalta) { er.textContent = 'Toca en la foto la cara de la persona fallecida.'; $('#eq-quien').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const edad = v('#eq-edad'); if (edad && !/^\d{1,3}$/.test(edad)) { er.textContent = 'La edad va solo con números.'; return; }
+  const p = { nombre: v('#eq-nombre'), ceremonia: $('#eq-cer .on').dataset.v, fecha: v('#eq-fecha'), hora: v('#eq-hora'), lugar: v('#eq-lugar'), confirmar: conf, participan, familiares: $('#eq-fam').checked, edad, genero: v('#eq-gen'), foto: eqFoto, punto: eqPunto, silla: $('#eq-silla').value, enviado: new Date().toISOString() };
+  const id = eqId || ((p.fecha || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)).replace(/-/g, '') + '-' + p.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) + '-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0'));
+  b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    await subirArchivo(`esquelas/pedidos/${id}.json`, new TextEncoder().encode(JSON.stringify(p)), `Esquela: ${p.nombre} [${id}]`);
+    eqModo(null); eqLlenar({}); eqListo[id] = { nombre: p.nombre, desde: Date.now() }; delete eqListo[id].url; await eqCargar(); $('#eq-lista').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (x) { er.textContent = 'No se pudo enviar: ' + x.message; eqModo(eqId); }
+  b.disabled = false; if (/Enviando/.test(b.textContent)) eqModo(eqId);
+});
+const eqRaw = (id, f) => gh(`/repos/${REPO}/contents/${f}?ref=${encodeURIComponent('esquela/' + id)}&t=${Date.now()}`, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
+const eqTam = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : Math.round(n / 1e6) + ' MB';
+const EQ_PASOS = { 'Datos y foto': 'Acomodando los datos y la foto…', Fondo: 'Preparando el fondo…', 'Video 4K': 'Dibujando el video en 4K…', Guardar: 'Guardando el video…' };
+async function eqCargar() {
+  clearTimeout(eqT); if (actual !== 'esquela') return; const mia = ++eqVuelta, box = $('#eq-lista');
+  if (!box.children.length) box.append(el('p', 'nota', 'Cargando…'));
+  let viva = false;
+  try {
+    const [refs, runs] = await Promise.all([gh(`/repos/${REPO}/git/matching-refs/heads/esquela?t=${Date.now()}`).then(r => r.json()), gh(`/repos/${REPO}/actions/workflows/esquela.yml/runs?per_page=20&t=${Date.now()}`).then(r => r.json()).then(j => j.workflow_runs || [])]);
+    const ds = runs.filter(r => r.conclusion === 'success').slice(0, 5).map(r => Date.parse(r.updated_at) - Date.parse(r.run_started_at)).filter(d => d > 5 * 6e4 && d < 40 * 6e4);
+    if (ds.length) eqDura = Math.max(...ds) + 60000;
+    const L = {};
+    for (const r of refs) { if (!r.ref.startsWith("refs/heads/esquela/")) continue; const id = r.ref.replace('refs/heads/esquela/', ''); L[id] = { id, sha: r.object.sha }; }
+    for (const r of runs) { const m = /^Esquela: (.*) \[([a-z0-9-]+)\]$/.exec(r.display_title || ''); if (!m) continue; const o = L[m[2]] || (L[m[2]] = { id: m[2], sinRama: true }); if (!o.run) { o.run = r; o.nombre = m[1]; } }
+    for (const [id, x] of Object.entries(eqListo)) if (x.desde && Date.now() - x.desde < 12e4 && !(L[id] && L[id].run && Date.parse(L[id].run.created_at) > x.desde - 3e4)) { const o = L[id] || (L[id] = { id, sinRama: true }); o.run = { status: 'queued', created_at: new Date(x.desde).toISOString() }; o.nombre = x.nombre; }
+    const xs = Object.values(L).filter(o => !o.sinRama || (o.run && (o.run.status !== 'completed' || (o.run.conclusion !== 'success' && Date.now() - Date.parse(o.run.created_at) < 3 * 864e5))));
+    await Promise.all(xs.map(async o => {
+      if (!o.sinRama) { const k = 'i' + o.sha; eqListo[k] = eqListo[k] || await eqRaw(o.id, 'info.json').then(r => r.json()); o.info = eqListo[k]; o.nombre = o.info.nombre; }
+      if (o.run && o.run.status === 'in_progress') { try { const j = await gh(`/repos/${REPO}/actions/runs/${o.run.id}/jobs?t=${Date.now()}`).then(r => r.json()); const s = ((j.jobs[0] || {}).steps || []).find(s => s.status === 'in_progress'); o.paso = s && EQ_PASOS[s.name]; } catch (x) {} }
+    }));
+    if (mia !== eqVuelta) return;
+    xs.sort((a, b) => (b.run ? b.run.created_at : b.info.fecha).localeCompare(a.run ? a.run.created_at : a.info.fecha));
+    viva = xs.some(o => o.run && o.run.status !== 'completed');
+    if (!eqBajando) box.replaceChildren(...(xs.length ? xs.map(eqTarjeta) : [el('p', 'nota', 'Todavía no hay videos. Llena los datos de arriba para crear el primero.')]));
+  } catch (x) { if (mia !== eqVuelta) return; if (!eqBajando) box.replaceChildren(el('p', 'err', /No encontré/.test(x.message) ? 'La creación de videos todavía no está activa en GitHub.' : x.message)); }
+  if (viva && actual === 'esquela') eqT = setTimeout(eqCargar, window.EQ_CADA || 12000);
+}
+/* Hora en que estará listo: lo que tardaron los últimos videos (el más tardado) y un minuto de margen */
+let eqDura = 15 * 60000;
+function eqHora(r) {
+  const min = 60000, fin = Math.ceil((Date.parse(r.run_started_at || r.created_at) + eqDura) / min) * min;
+  return { tarde: Date.now() > fin, txt: new Date(fin).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true }) };
+}
+function eqTarjeta(o) {
+  const c = el('section', 'vidrio eq-v'), r = o.run; c.append(el('b', null, o.nombre || o.id));
+  if (r && r.status !== 'completed') {
+    const fin = eqHora(r), t = el('span', 'eq-hora', fin.tarde ? 'Ya casi está: dale unos minutos más' : `Estará listo a las ${fin.txt}`);
+    c.append(t, el('span', 'mt', `${o.paso || (r.status === 'in_progress' ? 'Preparando…' : 'En espera de GitHub…')} Puedes cerrar la app y volver ${fin.tarde ? 'en un rato' : 'a esa hora'} para descargarlo.`)); return c;
+  }
+  if (r && r.conclusion !== 'success') { const p = el('span', 'mt', 'GitHub no pudo terminar este video. Toca «Corregir datos» y vuelve a crearlo.'); p.style.color = 'var(--ambar)'; c.append(p);
+    gh(`/repos/${REPO}/actions/runs/${r.id}/jobs`).then(x => x.json()).then(j => { if ((j.jobs || []).some(b => (b.steps || []).some(s => s.name === 'Datos y foto' && s.conclusion === 'failure'))) p.textContent = 'No pude encontrar a la persona en la foto. Toca «Corregir datos», marca su cara o cambia la foto, y vuelve a crearlo.'; }).catch(() => {}); }
+  if (o.info) {
+    const im = el('img'); im.alt = 'Vista del video de ' + o.nombre; im.hidden = true; c.append(im);
+    const k = 'v' + o.sha; (eqListo[k] ? Promise.resolve(eqListo[k]) : eqRaw(o.id, 'vista.jpg').then(r => r.blob()).then(b => eqListo[k] = URL.createObjectURL(b))).then(u => { im.src = u; im.hidden = false; }).catch(() => {});
+    c.append(el('span', 'mt', `Creado el ${fecha(o.info.fecha)}`), eqBoton(o, '4k', `Descargar 4K · ${eqTam(o.info.tam4k)}`, 'btn'), eqBoton(o, 'wa', `Copia ligera para WhatsApp · ${eqTam(o.info.tamwa)}`, 'btn sec'));
+  }
+  const e = el('button', 'eq-mas', 'Corregir datos'); e.type = 'button';
+  e.addEventListener('click', async () => { e.disabled = true; try { const p = await leerJSON(`esquelas/pedidos/${o.id}.json`); if (!p) throw new Error('no encontré los datos'); eqLlenar(p); eqModo(o.id); $('#f-esq').scrollIntoView({ behavior: 'smooth' }); } catch (x) { alert('No pude abrir los datos: ' + x.message); } e.disabled = false; });
+  c.append(e); return c;
+}
+function eqBoton(o, clave, texto, cls) {
+  const w = el('div'), b = el('button', cls, texto), bar = el('div', 'eq-bar'), er = el('p', 'err'), av = el('i'); b.type = 'button'; bar.append(av); bar.hidden = true; bar.style.marginTop = '8px'; er.hidden = true; w.append(b, bar, er);
+  const nombre = `Esquela ${o.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim()} ${clave === '4k' ? '4K' : 'WhatsApp'}.mp4`;
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios || window.EQ_ENLACE) { eqEnlaceIos(o, clave, texto, b, er); return w; }
+  let blob = null;
+  const pinta = f => { bar.hidden = false; av.style.width = Math.round(f * 100) + '%'; };
+  b.addEventListener('click', async () => {
+    if (eqBajando) return; er.hidden = true;
+    try {
+      if (window.AndroidApp && !AndroidApp.archivoAbrir) { er.replaceChildren('Para bajar videos instala la versión nueva de la app del panel: '); const a = el('a', null, 'descargarla aquí'); a.href = EQ_URL_APK; er.append(a); er.hidden = false; return; }
+      eqBajando = true; b.disabled = true;
+      if (!blob) blob = await eqArmar(o.id, clave, f => { b.textContent = `Descargando… ${Math.round(f * 100)} %`; pinta(f); });
+      if (window.AndroidApp) { b.textContent = 'Guardando en Descargas…'; await eqApk(blob, nombre, pinta); b.textContent = 'Guardado en Descargas/Seccion80'; }
+      else { eqGuardar(blob, nombre); b.textContent = 'Descargado · bajar otra vez'; }
+      bar.hidden = true;
+    } catch (x) { b.textContent = texto; bar.hidden = true; er.textContent = 'No se pudo descargar: ' + x.message; er.hidden = false; }
+    b.disabled = false; eqBajando = false;
+  });
+  return w;
+}
+/* iPhone y iPad: Safari no puede guardar un archivo de 2 GB armado dentro del panel (se queda la pantalla oscura). Se pide a GitHub
+   un enlace directo y privado (esquela-enlace.yml lo deja en la rama enlace/<id>) y Safari lo descarga por su cuenta. */
+function eqEnlaceIos(o, clave, texto, b, er) {
+  const K = 'l' + o.id + (o.sha || ''), VIVE = 25 * 60000, vale = () => eqListo[K] && Date.now() - eqListo[K].t < VIVE;
+  const w = b.parentNode, extra = el('div'); extra.hidden = true; w.append(extra);
+  const listo = () => {
+    const u = eqListo[K][clave], a = el('a', b.className, clave === '4k' ? 'Listo: descargar 4K' : 'Listo: descargar copia ligera'); a.style.textDecoration = 'none';
+    a.href = navigator.standalone ? u.replace(/^https:/, 'x-safari-https:') : u;   // desde el ícono de inicio se abre en Safari, que sí descarga
+    const c = el('button', 'eq-mas', 'Copiar enlace'); c.type = 'button';
+    c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(u); c.textContent = 'Enlace copiado: pégalo en tu navegador'; } catch (e) { c.textContent = 'No se pudo copiar'; } });
+    const n = el('p', 'nota', /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) ? 'Safari te preguntará si quieres descargarlo. Queda en Archivos › Descargas. El enlace dura 25 minutos.' : 'Se descarga con tu navegador y queda en Descargas. El enlace dura 25 minutos.'); n.style.textAlign = 'left'; n.style.marginTop = '8px';
+    extra.replaceChildren(a, n, c); extra.hidden = false; b.hidden = true;
+    setTimeout(() => { if (!vale()) { extra.hidden = true; b.hidden = false; b.textContent = texto; } }, Math.max(0, eqListo[K].t + VIVE - Date.now()) + 500);
+  };
+  if (vale()) listo();
+  b.addEventListener('click', async () => {
+    if (vale()) return listo(); if (eqBajando) return; er.hidden = true; eqBajando = true; b.disabled = true; const t0 = Date.now();
+    const reloj = setInterval(() => { b.textContent = `Preparando el enlace… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000); b.textContent = 'Preparando el enlace…';
+    try {
+      const cl = Date.now().toString(36);
+      await subirArchivo(`esquelas/enlaces/${o.id}.json`, new TextEncoder().encode(JSON.stringify({ clave: cl })), `Enlace: ${o.id} ${cl}`);
+      let j = null;
+      while (!j) {
+        if (Date.now() - t0 > 8 * 60000) throw new Error('GitHub tardó demasiado; inténtalo otra vez');
+        await new Promise(r => setTimeout(r, 4000));
+        const x = await gh(`/repos/${REPO}/contents/enlace.json?ref=${encodeURIComponent('enlace/' + o.id)}&t=${Date.now()}`, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }).then(r => r.json()).catch(() => null);
+        if (x && x.clave === cl) j = x;
+      }
+      eqListo[K] = { ...j, t: Date.now() }; listo();
+    } catch (x) { er.textContent = 'No se pudo preparar: ' + x.message; er.hidden = false; }
+    clearInterval(reloj); b.textContent = texto; b.disabled = false; eqBajando = false;
+  });
+}
+async function eqArmar(id, clave, avance) {
+  const R = await eqRaw(id, clave + '.json').then(r => r.json()), P = [], total = R.partes.reduce((s, p) => s + p[1], 0); let hecho = 0, i = 0; avance(0);
+  const baja = async () => {
+    while (i < R.partes.length) {
+      const k = i++, [f, tam] = R.partes[k];
+      for (let n = 1; ; n++) {
+        try { const x = await (await eqRaw(id, f)).blob(); if (x.size !== tam) throw new Error('llegó incompleto'); P[k] = x; break; }
+        catch (e) { if (n === 4) throw e; await new Promise(r => setTimeout(r, n * 2000)); }
+      }
+      avance((hecho += tam) / total);
+    }
+  };
+  await Promise.all([baja(), baja(), baja()]);
+  const b = new Blob(R.receta.map(([n, d, c]) => P[n].slice(d, d + c)), { type: 'video/mp4' });
+  if (b.size !== R.tam) throw new Error('el video quedó incompleto; inténtalo otra vez'); return b;
+}
+function eqGuardar(blob, nombre) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 36e5);
+}
+async function eqApk(blob, nombre, avance) {   // a la APK se le pasa por pedazos: el video no cabe de una vez en la memoria
+  const N = 3 * 1024 * 1024; if (!AndroidApp.archivoAbrir(nombre, 'video/mp4')) throw new Error('Android no dejó crear el archivo');
+  try {
+    for (let p = 0; p < blob.size; p += N) { if (!AndroidApp.archivoParte(b64(await blob.slice(p, p + N).arrayBuffer()))) throw new Error('no hay espacio en el teléfono'); avance(p / blob.size); }
+  } catch (e) { AndroidApp.archivoCerrar(false); throw e; }
+  if (!AndroidApp.archivoCerrar(true)) throw new Error('Android no pudo guardar el video');
+}
+
+/*ESQUELA-FIN*/
+$('[data-ir]').addEventListener('click', () => { if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back(); else location.href = '../'; });
+eqForma(); eqCargar();
+</script>
+</body>
+</html>

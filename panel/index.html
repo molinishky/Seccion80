@@ -446,6 +446,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
     <div class="titulo-sec">Videos</div>
     <div id="eq-lista" class="pila" style="margin-top:0" aria-live="polite"></div>
     <p class="nota">Se guardan los 5 videos más nuevos. El 4K es la versión de mayor calidad: descárgalo con Wi-Fi.</p>
+    <!--PANEL--><section class="vidrio eq-v" id="ea-caja" hidden><b>En la app normal</b><span id="ea-quien"></span><span class="mt" id="ea-estado"></span><p class="err" id="ea-err" role="alert"></p><button class="btn" type="button" id="ea-btn" hidden></button><button class="eq-mas" type="button" id="ea-otra" hidden>Actualizar la llave o el PIN</button></section><!--/PANEL-->
   </div>
 </main>
 
@@ -537,7 +538,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261224090000';
+const PANEL_V = '20261224180000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -565,7 +566,7 @@ function ir(p, dir) {
   if (p === 'pfondo') { limpiarPF(); cargarPF(); setTimeout(() => $('#pf-ibm').focus(), 300); }
   $('#ch-barra').hidden = p !== 'saldos';
   if (p === 'saldos') abrirSaldos();
-  if (p === 'esquela') { eqForma(); eqCargar(); }
+  if (p === 'esquela') { eqForma(); eqCargar(); eaCargar(); }
 }
 window.addEventListener('resize', () => marcarBurbuja(actual, true));
 function irA(p) { if (p === 'subir') elegirTipo('auto'); ir(p); }
@@ -2548,6 +2549,7 @@ $('#ch-barra').addEventListener('submit', e => {
   i.value = ''; chBurbuja('yo', q); chResponder(q);
 });
 
+/*ESQUELA-INI: de aquí a ESQUELA-FIN también lo usa la app (esquelas/app_plantilla.html); armar.py lo copia. No usar aquí nada del panel fuera de $, el, fecha, b64, gh, leerJSON, subirArchivo, REPO y actual. */
 /* ======================= Videos de esquela =======================
    El pedido se guarda en esquelas/pedidos/<id>.json; GitHub (esquela.yml) hace el video y lo deja en la rama esquela/<id>:
    4k.json y wa.json son las recetas y 4k.00, 4k.01… las partes. El video repite el mismo ciclo, así que se baja una sola vez
@@ -2650,7 +2652,7 @@ async function eqCargar() {
     viva = xs.some(o => o.run && o.run.status !== 'completed');
     if (!eqBajando) box.replaceChildren(...(xs.length ? xs.map(eqTarjeta) : [el('p', 'nota', 'Todavía no hay videos. Llena los datos de arriba para crear el primero.')]));
   } catch (x) { if (mia !== eqVuelta) return; if (!eqBajando) box.replaceChildren(el('p', 'err', /No encontré/.test(x.message) ? 'La creación de videos todavía no está activa en GitHub.' : x.message)); }
-  if (viva && actual === 'esquela') eqT = setTimeout(eqCargar, 12000);
+  if (viva && actual === 'esquela') eqT = setTimeout(eqCargar, window.EQ_CADA || 12000);
 }
 /* Hora en que estará listo: lo que tardaron los últimos videos (el más tardado) y un minuto de margen */
 let eqDura = 15 * 60000;
@@ -2662,7 +2664,7 @@ function eqTarjeta(o) {
   const c = el('section', 'vidrio eq-v'), r = o.run; c.append(el('b', null, o.nombre || o.id));
   if (r && r.status !== 'completed') {
     const fin = eqHora(r), t = el('span', 'eq-hora', fin.tarde ? 'Ya casi está: dale unos minutos más' : `Estará listo a las ${fin.txt}`);
-    c.append(t, el('span', 'mt', `${o.paso || (r.status === 'in_progress' ? 'Preparando…' : 'En espera de GitHub…')} Puedes cerrar el panel y abrirlo ${fin.tarde ? 'en un rato' : 'a esa hora'} para descargarlo.`)); return c;
+    c.append(t, el('span', 'mt', `${o.paso || (r.status === 'in_progress' ? 'Preparando…' : 'En espera de GitHub…')} Puedes cerrar la app y volver ${fin.tarde ? 'en un rato' : 'a esa hora'} para descargarlo.`)); return c;
   }
   if (r && r.conclusion !== 'success') { const p = el('span', 'mt', 'GitHub no pudo terminar este video. Toca «Corregir datos» y vuelve a crearlo.'); p.style.color = 'var(--ambar)'; c.append(p);
     gh(`/repos/${REPO}/actions/runs/${r.id}/jobs`).then(x => x.json()).then(j => { if ((j.jobs || []).some(b => (b.steps || []).some(s => s.name === 'Datos y foto' && s.conclusion === 'failure'))) p.textContent = 'No pude encontrar a la persona en la foto. Toca «Corregir datos», marca su cara o cambia la foto, y vuelve a crearlo.'; }).catch(() => {}); }
@@ -2679,7 +2681,7 @@ function eqBoton(o, clave, texto, cls) {
   const w = el('div'), b = el('button', cls, texto), bar = el('div', 'eq-bar'), er = el('p', 'err'), av = el('i'); b.type = 'button'; bar.append(av); bar.hidden = true; bar.style.marginTop = '8px'; er.hidden = true; w.append(b, bar, er);
   const nombre = `Esquela ${o.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim()} ${clave === '4k' ? '4K' : 'WhatsApp'}.mp4`;
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (ios) { eqEnlaceIos(o, clave, texto, b, er); return w; }
+  if (ios || window.EQ_ENLACE) { eqEnlaceIos(o, clave, texto, b, er); return w; }
   let blob = null;
   const pinta = f => { bar.hidden = false; av.style.width = Math.round(f * 100) + '%'; };
   b.addEventListener('click', async () => {
@@ -2705,8 +2707,8 @@ function eqEnlaceIos(o, clave, texto, b, er) {
     const u = eqListo[K][clave], a = el('a', b.className, clave === '4k' ? 'Listo: descargar 4K' : 'Listo: descargar copia ligera'); a.style.textDecoration = 'none';
     a.href = navigator.standalone ? u.replace(/^https:/, 'x-safari-https:') : u;   // desde el ícono de inicio se abre en Safari, que sí descarga
     const c = el('button', 'eq-mas', 'Copiar enlace'); c.type = 'button';
-    c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(u); c.textContent = 'Enlace copiado: pégalo en Safari'; } catch (e) { c.textContent = 'No se pudo copiar'; } });
-    const n = el('p', 'nota', 'Safari te preguntará si quieres descargarlo. Queda en Archivos › Descargas. El enlace dura 25 minutos.'); n.style.textAlign = 'left'; n.style.marginTop = '8px';
+    c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(u); c.textContent = 'Enlace copiado: pégalo en tu navegador'; } catch (e) { c.textContent = 'No se pudo copiar'; } });
+    const n = el('p', 'nota', /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) ? 'Safari te preguntará si quieres descargarlo. Queda en Archivos › Descargas. El enlace dura 25 minutos.' : 'Se descarga con tu navegador y queda en Descargas. El enlace dura 25 minutos.'); n.style.textAlign = 'left'; n.style.marginTop = '8px';
     extra.replaceChildren(a, n, c); extra.hidden = false; b.hidden = true;
     setTimeout(() => { if (!vale()) { extra.hidden = true; b.hidden = false; b.textContent = texto; } }, Math.max(0, eqListo[K].t + VIVE - Date.now()) + 500);
   };
@@ -2755,6 +2757,40 @@ async function eqApk(blob, nombre, avance) {   // a la APK se le pasa por pedazo
   } catch (e) { AndroidApp.archivoCerrar(false); throw e; }
   if (!AndroidApp.archivoCerrar(true)) throw new Error('Android no pudo guardar el video');
 }
+
+/*ESQUELA-FIN*/
+/* Acceso a los videos de esquela desde la app normal, para una sola persona (esquelas/app.json). La llave de GitHub se guarda en el
+   registro de Google de la Sección 80 (Propiedades del script), nunca en la app: la app solo le pide a Google crear y ver esquelas. */
+let EA_LISTO = false;
+async function regEsq(d) {      // con el código anterior no se manda nada: lo anotaría como un acceso vacío
+  if (!EA_LISTO) { const u = ((await (await fetch('../meta.json?t=' + Date.now(), { cache: 'no-store' })).json()).meta || {}).registro; EA_LISTO = /esquelas/.test(await (await fetch(u)).text()); }
+  if (!EA_LISTO) throw new Error('Primero hay que poner el código nuevo en el registro de Google.');
+  return appPF(d);
+}
+async function eaCargar() {
+  const c = $('#ea-caja'), e = $('#ea-estado'), b = $('#ea-btn'), er = $('#ea-err'); er.textContent = '';
+  try {
+    const a = await leerJSON('esquelas/app.json'); if (!a) { c.hidden = true; return; } c.hidden = false; c.dataset.socio = a.socio;
+    $('#ea-quien').textContent = `${a.nombre} · IBM ${a.socio.slice(1)}`; b.hidden = true; e.textContent = 'Revisando…';
+    const j = await regEsq({ tipo: 'esquela_estado' }), on = j.socio === a.socio;
+    e.textContent = on ? 'Activado: ya puede crear videos de esquela en su app.' : 'Falta activarlo. Al activarlo, tu llave de GitHub se guarda en tu registro de Google para que la app nunca la tenga.';
+    b.hidden = false; b.dataset.on = on ? '1' : ''; b.textContent = on ? 'Quitarle el acceso' : 'Activar en su app'; b.className = on ? 'btn sec' : 'btn'; $('#ea-otra').hidden = !on;
+  } catch (x) { e.textContent = 'Todavía no está activado.'; er.textContent = x.message; }
+}
+async function eaActivar() {
+  const er = $('#ea-err'), soc = $('#ea-caja').dataset.socio; er.textContent = ''; $('#ea-btn').disabled = true;
+  try {
+    const x = (await leerJSON('pins_all.json') || []).find(p => String(p.socio) === soc); if (!x) throw new Error('No encontré ese IBM.');
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`esquela:v1:${soc}:${x.pin}`)));
+    await regEsq({ tipo: 'esquela_activar', socio: soc, prueba: [...h].map(n => n.toString(16).padStart(2, '0')).join('') }); await eaCargar();
+  } catch (x) { er.textContent = 'No se pudo activar: ' + x.message; }
+  $('#ea-btn').disabled = false;
+}
+$('#ea-btn').addEventListener('click', async e => {
+  if (!e.target.dataset.on) return eaActivar();
+  e.target.disabled = true; try { await regEsq({ tipo: 'esquela_quitar' }); await eaCargar(); } catch (x) { $('#ea-err').textContent = x.message; } e.target.disabled = false;
+});
+$('#ea-otra').addEventListener('click', eaActivar);
 
 /* ======================= Arranque ======================= */
 elegirTipo('auto');
