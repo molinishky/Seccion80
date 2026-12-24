@@ -179,6 +179,21 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .titulo-sec{font-size:13px;font-weight:700;color:var(--mu);letter-spacing:.4px;margin-top:6px}
 .campo{display:flex;align-items:center;gap:10px;background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--sombra);border:1px solid var(--borde);border-radius:14px;padding:0 14px;height:54px}
 .campo input{border:0;outline:0;flex:1;background:transparent;font-size:16px;min-width:0}
+/* videos de esquela */
+.eq-form{padding:16px;display:flex;flex-direction:column;gap:9px}.eq-form label,.eq-l{font-size:13px;font-weight:700}
+.eq-form>*:not(:first-child):is(label,.eq-l){margin-top:5px}
+.eq-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eq-2 .campo{margin-top:6px}
+.eq-form .campo select{border:0;outline:0;flex:1;background:transparent;min-width:0;height:100%}.eq-form .campo select option{color:#1F2430}
+#eq-part{display:flex;flex-direction:column;gap:10px}.eq-fila{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
+@media (max-width:480px){.eq-fila{grid-template-columns:minmax(0,1fr)}}
+.eq-mas{align-self:flex-start;border:0;background:none;color:var(--azul);font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
+.eq-chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.eq-chk input{width:20px;height:20px;accent-color:var(--azul)}
+.eq-foto{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px;border-radius:14px;border:2px dashed rgba(0,104,184,.45);cursor:pointer}
+.eq-foto input{position:absolute;width:1px;height:1px;opacity:0}.eq-foto img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+.eq-foto:focus-within{border-color:var(--azul)}
+.eq-v{padding:14px;display:flex;flex-direction:column;gap:10px}.eq-v b{font-size:16px}.eq-v .mt{font-size:13px;color:var(--mu)}
+.eq-v>img{width:100%;max-width:480px;border-radius:12px;display:block}
+.eq-bar{height:8px;border-radius:4px;background:rgba(138,148,163,.25);overflow:hidden}.eq-bar i{display:block;height:100%;width:0;background:var(--azul);transition:width .3s}
 /* el autollenado de iPhone/Chrome pinta el campo de amarillo: se deja el vidrio */
 .campo input:-webkit-autofill,.campo input:-webkit-autofill:hover,.campo input:-webkit-autofill:focus,.campo input:-webkit-autofill:active{-webkit-text-fill-color:var(--tx);caret-color:var(--tx);-webkit-box-shadow:0 0 0 1000px transparent inset;box-shadow:0 0 0 1000px transparent inset;background-color:transparent!important;background-clip:text;-webkit-background-clip:text;transition:background-color 99999s ease-out 0s,color 99999s ease-out 0s}
 .campo input:autofill{background-color:transparent!important;background-clip:text;-webkit-background-clip:text;box-shadow:0 0 0 1000px transparent inset;-webkit-text-fill-color:var(--tx);transition:background-color 99999s ease-out 0s}
@@ -297,6 +312,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <button class="vidrio tarjeta" data-pfondo="1"><span class="f1"><span class="circ" style="background:#2E9E4B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10.5c0-3.6-3.4-6-7.5-6S4 6.9 4 10.5c0 2 1 3.6 2.5 4.7V19h3v-2h4v2h3v-3.6c1-.6 1.8-1.5 2.2-2.4H21v-3h-1.6c-.1-.5-.2-1-.4-1.5"/><path d="M9.5 8h4"/><path d="M15 2.5l2 2-2 2"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Préstamo del fondo de ahorro</b><span class="sub">Tope del 80 %, oficio en PDF y registro</span></button>
       <button class="vidrio tarjeta" data-faltas="1"><span class="f1"><span class="circ" style="background:#D32F2F"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9.5 14l5 5M14.5 14l-5 5"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Faltas</b><span class="sub">Faltas, incapacidades y permisos de cada ciclo, con PDF</span></button>
       <button class="vidrio tarjeta" data-saldos="1"><span class="f1"><span class="circ" style="background:#6A4FC8"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 13.5h4"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Chat</b><span class="sub">Saldos y movimientos de todos, y arregla errores de publicación</span></button>
+      <button class="vidrio tarjeta" data-esquela="1" style="grid-column:1/-1"><span class="f1"><span class="circ" style="background:#4A5568"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 8v8M9.5 10.5h5"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Videos de esquela</b><span class="sub">Llena los datos y descarga el video en 4K</span></button>
     </div>
   </div>
 </main>
@@ -390,6 +406,39 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
   </div>
 </main>
 
+<!-- ============ VIDEOS DE ESQUELA ============ -->
+<main id="s-esquela" class="app" hidden>
+  <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Videos de esquela</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
+  <div class="franjas"><i></i><i></i><i></i><i></i></div>
+  <div class="pila">
+    <form id="f-esq" class="vidrio eq-form" autocomplete="off">
+      <label for="eq-nombre">Nombre de la persona fallecida</label>
+      <div class="campo"><input id="eq-nombre" maxlength="80" placeholder="Nombre completo, con acentos" required></div>
+      <span class="eq-l" id="eq-cer-l">Misa y/o celebración</span>
+      <div class="vac-ciclos" id="eq-cer" role="group" aria-labelledby="eq-cer-l"><button type="button" data-v="misa" class="on" aria-pressed="true">Misa</button><button type="button" data-v="celebracion" aria-pressed="false">Celebración</button><button type="button" data-v="ambas" aria-pressed="false">Misa y celebración</button></div>
+      <div class="eq-2"><div><label for="eq-fecha">Día</label><div class="campo"><input id="eq-fecha" type="date" required></div></div>
+      <div><label for="eq-hora">Hora</label><div class="campo"><input id="eq-hora" type="time" required></div></div></div>
+      <label for="eq-lugar">Lugar</label>
+      <div class="campo"><input id="eq-lugar" maxlength="120" placeholder="Ej. Santuario de la Virgen del Sagrario" required></div>
+      <span class="eq-l">Quién lo participa</span>
+      <div id="eq-part"></div>
+      <datalist id="eq-tit"><option>Su esposa</option><option>Su esposo</option><option>Sus hijos</option><option>Su hijo</option><option>Su hija</option><option>Sus padres</option><option>Sus hermanos</option><option>Sus nietos</option><option>Sus compañeros</option></datalist>
+      <button type="button" class="eq-mas" id="eq-mas">+ Agregar a alguien más</button>
+      <label class="eq-chk"><input type="checkbox" id="eq-fam" checked>Poner «y demás familiares»</label>
+      <div class="eq-2"><div><label for="eq-edad">Edad (opcional)</label><div class="campo"><input id="eq-edad" inputmode="numeric" maxlength="3" placeholder="Ej. 76"></div></div>
+      <div><label for="eq-gen">Se escribe</label><div class="campo"><select id="eq-gen"><option value="el">acaecido</option><option value="ella">acaecida</option></select></div></div></div>
+      <label class="eq-foto" for="eq-foto"><img id="eq-foto-v" alt="" hidden><span id="eq-foto-t">Foto (opcional): toca para elegirla. El fondo se quita solo.</span><input type="file" id="eq-foto" accept="image/*"></label>
+      <button type="button" class="eq-mas" id="eq-foto-x" hidden>Quitar la foto</button>
+      <p class="err" id="eq-err" role="alert"></p>
+      <button class="btn" type="submit" id="eq-btn">Crear video en 4K</button>
+      <button class="btn sec" type="button" id="eq-nuevo" hidden>Dejar de corregir y hacer otro</button>
+    </form>
+    <div class="titulo-sec">Videos</div>
+    <div id="eq-lista" class="pila" style="margin-top:0" aria-live="polite"></div>
+    <p class="nota">Se guardan los 5 videos más nuevos. El 4K es la versión de mayor calidad: descárgalo con Wi-Fi.</p>
+  </div>
+</main>
+
 <!-- ============ BUSCAR PIN ============ -->
 <main id="s-pin" class="app" hidden>
   <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Buscar PIN</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
@@ -467,8 +516,8 @@ async function subirArchivo(ruta, buf, msg) {
 async function corridas() { const r = await gh(`/repos/${REPO}/actions/workflows/actualizar.yml/runs?per_page=5&t=${Date.now()}`); return (await r.json()).workflow_runs || []; }
 
 /* ======================= Pantallas ======================= */
-const PANT = ['entrar', 'llave', 'inicio', 'subir', 'proceso', 'historial', 'pin', 'vac', 'faltas', 'pfondo', 'saldos', 'buzon'];
-const ORDEN = { entrar: 0, llave: 0, inicio: 0, subir: 1, historial: 2, proceso: 2, pin: 4, vac: 1, faltas: 1, pfondo: 1, saldos: 1, buzon: 1 };
+const PANT = ['entrar', 'llave', 'inicio', 'subir', 'proceso', 'historial', 'pin', 'vac', 'faltas', 'pfondo', 'saldos', 'buzon', 'esquela'];
+const ORDEN = { entrar: 0, llave: 0, inicio: 0, subir: 1, historial: 2, proceso: 2, pin: 4, vac: 1, faltas: 1, pfondo: 1, saldos: 1, buzon: 1, esquela: 1 };
 const NAV = $('#nav'), BURB = el('span', 'burbuja'); NAV.prepend(BURB);
 const TABS = [...NAV.querySelectorAll('button')];
 let actual = null;
@@ -478,7 +527,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261223054322';
+const PANEL_V = '20261224060000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -506,6 +555,7 @@ function ir(p, dir) {
   if (p === 'pfondo') { limpiarPF(); cargarPF(); setTimeout(() => $('#pf-ibm').focus(), 300); }
   $('#ch-barra').hidden = p !== 'saldos';
   if (p === 'saldos') abrirSaldos();
+  if (p === 'esquela') { eqForma(); eqCargar(); }
 }
 window.addEventListener('resize', () => marcarBurbuja(actual, true));
 function irA(p) { if (p === 'subir') elegirTipo('auto'); ir(p); }
@@ -518,6 +568,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-faltas]')) ir('faltas');
   if (e.target.closest('[data-pfondo]')) ir('pfondo');
   if (e.target.closest('[data-saldos]')) ir('saldos');
+  if (e.target.closest('[data-esquela]')) ir('esquela');
 });
 // Arrastrar la burbuja por la barra de abajo
 (() => {
@@ -2486,6 +2537,151 @@ $('#ch-barra').addEventListener('submit', e => {
   e.preventDefault(); const i = $('#ch-msg'), q = i.value.trim(); if (!q) return;
   i.value = ''; chBurbuja('yo', q); chResponder(q);
 });
+
+/* ======================= Videos de esquela =======================
+   El pedido se guarda en esquelas/pedidos/<id>.json; GitHub (esquela.yml) hace el video y lo deja en la rama esquela/<id>:
+   4k.json y wa.json son las recetas y 4k.00, 4k.01… las partes. El video repite el mismo ciclo, así que se baja una sola vez
+   lo repetido y aquí se arma el MP4 completo, idéntico al original. */
+const EQ_URL_APK = 'https://github.com/molinishky/Seccion80/releases/tag/panel-apk-latest';
+let eqId = null, eqFoto = null, eqT = null, eqVuelta = 0, eqListo = {}, eqBajando = false;
+function eqFila(t = '', n = '', i = 0) {
+  const f = el('div', 'eq-fila'), k = document.querySelectorAll('.eq-fila').length;
+  const mk = (cls, ph, v, lab) => { const c = el('div', 'campo'), x = el('input', cls); x.placeholder = ph; x.value = v; x.maxLength = cls === 'eq-t' ? 40 : 90; x.setAttribute('aria-label', lab); c.append(x); return c; };
+  const a = mk('eq-t', k === 1 ? 'Ej. Sus hijos' : 'Ej. Su esposa', t, 'Parentesco'), b = mk('eq-n', 'Nombre o nombres', n, 'Nombre de quien participa');
+  a.firstChild.setAttribute('list', 'eq-tit'); f.append(a, b); return f;
+}
+function eqCer(v) { document.querySelectorAll('#eq-cer button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+$('#eq-cer').addEventListener('click', e => { const b = e.target.closest('button'); if (b) eqCer(b.dataset.v); });
+$('#eq-mas').addEventListener('click', () => { if (document.querySelectorAll('.eq-fila').length < 6) $('#eq-part').append(eqFila()); $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= 6; });
+function eqForma() { if (!$('#eq-part').children.length) $('#eq-part').append(eqFila(), eqFila()); if (document.querySelectorAll('.eq-fila').length === 2) document.querySelectorAll('.eq-t')[1].placeholder = 'Ej. Sus hijos'; }
+function eqVerFoto(f) {
+  eqFoto = f; $('#eq-foto-v').hidden = !f; $('#eq-foto-x').hidden = !f; $('#eq-foto').value = '';
+  if (f) $('#eq-foto-v').src = 'data:' + (f.startsWith('iVBOR') ? 'image/png' : f.startsWith('UklG') ? 'image/webp' : 'image/jpeg') + ';base64,' + f;
+  $('#eq-foto-t').textContent = f ? 'Foto lista. Toca para cambiarla.' : 'Foto (opcional): toca para elegirla. El fondo se quita solo.';
+}
+$('#eq-foto-x').addEventListener('click', () => eqVerFoto(null));
+$('#eq-foto').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return; $('#eq-err').textContent = '';
+  try {
+    if (/^image\/(png|jpeg|webp)$/.test(f.type) && f.size < 9e6) return eqVerFoto(b64(await f.arrayBuffer()));   // tal cual, sin perder calidad
+    const u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode();
+    const k = Math.min(1, 3000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+    eqVerFoto(c.toDataURL('image/jpeg', .95).split(',')[1]);
+  } catch (x) { $('#eq-err').textContent = 'No pude abrir esa foto. Prueba con otra en JPG o PNG.'; }
+});
+function eqLlenar(p) {
+  $('#eq-nombre').value = p.nombre || ''; eqCer(p.ceremonia || 'misa'); $('#eq-fecha').value = p.fecha || ''; $('#eq-hora').value = p.hora || ''; $('#eq-lugar').value = p.lugar || '';
+  $('#eq-part').replaceChildren(); (p.participan || []).forEach(g => $('#eq-part').append(eqFila(g.titulo, (g.nombres || []).join(', ')))); eqForma();
+  $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= 6;
+  $('#eq-fam').checked = p.familiares !== false; $('#eq-edad').value = p.edad || ''; $('#eq-gen').value = p.genero || 'el'; eqVerFoto(p.foto || null);
+}
+function eqModo(id) { eqId = id; $('#eq-btn').textContent = id ? 'Volver a crear el video' : 'Crear video en 4K'; $('#eq-nuevo').hidden = !id; $('#eq-err').textContent = ''; }
+$('#eq-nuevo').addEventListener('click', () => { eqModo(null); eqLlenar({}); });
+$('#f-esq').addEventListener('submit', async e => {
+  e.preventDefault(); const er = $('#eq-err'), b = $('#eq-btn'), v = s => $(s).value.replace(/\s+/g, ' ').trim(); er.textContent = '';
+  const participan = [...document.querySelectorAll('.eq-fila')].map(f => ({ titulo: f.querySelector('.eq-t').value.trim(), nombres: [f.querySelector('.eq-n').value.replace(/\s+/g, ' ').trim()].filter(Boolean) })).filter(g => g.nombres.length);
+  if (!v('#eq-nombre') || !v('#eq-lugar')) { er.textContent = 'Falta el nombre o el lugar.'; return; }
+  if (!participan.length) { er.textContent = 'Escribe al menos el nombre de quien lo participa.'; return; }
+  const edad = v('#eq-edad'); if (edad && !/^\d{1,3}$/.test(edad)) { er.textContent = 'La edad va solo con números.'; return; }
+  const p = { nombre: v('#eq-nombre'), ceremonia: $('#eq-cer .on').dataset.v, fecha: v('#eq-fecha'), hora: v('#eq-hora'), lugar: v('#eq-lugar'), participan, familiares: $('#eq-fam').checked, edad, genero: v('#eq-gen'), foto: eqFoto, enviado: new Date().toISOString() };
+  const id = eqId || (p.fecha.replace(/-/g, '') + '-' + p.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) + '-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0'));
+  b.disabled = true; b.textContent = 'Enviando…';
+  try {
+    await subirArchivo(`esquelas/pedidos/${id}.json`, new TextEncoder().encode(JSON.stringify(p)), `Esquela: ${p.nombre} [${id}]`);
+    eqModo(null); eqLlenar({}); eqListo[id] = { nombre: p.nombre, desde: Date.now() }; delete eqListo[id].url; await eqCargar(); $('#eq-lista').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (x) { er.textContent = 'No se pudo enviar: ' + x.message; eqModo(eqId); }
+  b.disabled = false; if (/Enviando/.test(b.textContent)) eqModo(eqId);
+});
+const eqRaw = (id, f) => gh(`/repos/${REPO}/contents/${f}?ref=${encodeURIComponent('esquela/' + id)}&t=${Date.now()}`, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
+const eqTam = n => n >= 1e9 ? (n / 1e9).toFixed(2) + ' GB' : Math.round(n / 1e6) + ' MB';
+const EQ_PASOS = { 'Datos y foto': 'Acomodando los datos y la foto…', Fondo: 'Preparando el fondo…', 'Video 4K': 'Dibujando el video en 4K…', Guardar: 'Guardando el video…' };
+async function eqCargar() {
+  clearTimeout(eqT); if (actual !== 'esquela') return; const mia = ++eqVuelta, box = $('#eq-lista');
+  if (!box.children.length) box.append(el('p', 'nota', 'Cargando…'));
+  let viva = false;
+  try {
+    const [refs, runs] = await Promise.all([gh(`/repos/${REPO}/git/matching-refs/heads/esquela/?t=${Date.now()}`).then(r => r.json()), gh(`/repos/${REPO}/actions/workflows/esquela.yml/runs?per_page=20&t=${Date.now()}`).then(r => r.json()).then(j => j.workflow_runs || [])]);
+    const L = {};
+    for (const r of refs) { const id = r.ref.replace('refs/heads/esquela/', ''); L[id] = { id, sha: r.object.sha }; }
+    for (const r of runs) { const m = /^Esquela: (.*) \[([a-z0-9-]+)\]$/.exec(r.display_title || ''); if (!m) continue; const o = L[m[2]] || (L[m[2]] = { id: m[2], sinRama: true }); if (!o.run) { o.run = r; o.nombre = m[1]; } }
+    for (const [id, x] of Object.entries(eqListo)) if (x.desde && Date.now() - x.desde < 12e4 && !(L[id] && L[id].run && Date.parse(L[id].run.created_at) > x.desde - 3e4)) { const o = L[id] || (L[id] = { id, sinRama: true }); o.run = { status: 'queued', created_at: new Date(x.desde).toISOString() }; o.nombre = x.nombre; }
+    const xs = Object.values(L).filter(o => !o.sinRama || (o.run && (o.run.status !== 'completed' || (o.run.conclusion !== 'success' && Date.now() - Date.parse(o.run.created_at) < 3 * 864e5))));
+    await Promise.all(xs.map(async o => {
+      if (!o.sinRama) { const k = 'i' + o.sha; eqListo[k] = eqListo[k] || await eqRaw(o.id, 'info.json').then(r => r.json()); o.info = eqListo[k]; o.nombre = o.info.nombre; }
+      if (o.run && o.run.status === 'in_progress') { try { const j = await gh(`/repos/${REPO}/actions/runs/${o.run.id}/jobs?t=${Date.now()}`).then(r => r.json()); const s = ((j.jobs[0] || {}).steps || []).find(s => s.status === 'in_progress'); o.paso = s && EQ_PASOS[s.name]; } catch (x) {} }
+    }));
+    if (mia !== eqVuelta) return;
+    xs.sort((a, b) => (b.run ? b.run.created_at : b.info.fecha).localeCompare(a.run ? a.run.created_at : a.info.fecha));
+    viva = xs.some(o => o.run && o.run.status !== 'completed');
+    if (!eqBajando) box.replaceChildren(...(xs.length ? xs.map(eqTarjeta) : [el('p', 'nota', 'Todavía no hay videos. Llena los datos de arriba para crear el primero.')]));
+  } catch (x) { if (mia !== eqVuelta) return; if (!eqBajando) box.replaceChildren(el('p', 'err', /No encontré/.test(x.message) ? 'La creación de videos todavía no está activa en GitHub.' : x.message)); }
+  if (viva && actual === 'esquela') eqT = setTimeout(eqCargar, 12000);
+}
+function eqTarjeta(o) {
+  const c = el('section', 'vidrio eq-v'), r = o.run; c.append(el('b', null, o.nombre || o.id));
+  if (r && r.status !== 'completed') { const m = Math.max(0, Math.round((Date.now() - Date.parse(r.created_at)) / 60000)); c.append(el('span', 'mt', `${o.paso || (r.status === 'in_progress' ? 'Preparando…' : 'En espera de GitHub…')} Lleva ${m} min; puedes cerrar el panel y volver después.`)); return c; }
+  if (r && r.conclusion !== 'success') { const p = el('span', 'mt', 'GitHub no pudo terminar este video. Toca «Corregir datos» y vuelve a crearlo.'); p.style.color = 'var(--ambar)'; c.append(p); }
+  if (o.info) {
+    const im = el('img'); im.alt = 'Vista del video de ' + o.nombre; im.hidden = true; c.append(im);
+    const k = 'v' + o.sha; (eqListo[k] ? Promise.resolve(eqListo[k]) : eqRaw(o.id, 'vista.jpg').then(r => r.blob()).then(b => eqListo[k] = URL.createObjectURL(b))).then(u => { im.src = u; im.hidden = false; }).catch(() => {});
+    c.append(el('span', 'mt', `Creado el ${fecha(o.info.fecha)}`), eqBoton(o, '4k', `Descargar 4K · ${eqTam(o.info.tam4k)}`, 'btn'), eqBoton(o, 'wa', `Copia ligera para WhatsApp · ${eqTam(o.info.tamwa)}`, 'btn sec'));
+  }
+  const e = el('button', 'eq-mas', 'Corregir datos'); e.type = 'button';
+  e.addEventListener('click', async () => { e.disabled = true; try { const p = await leerJSON(`esquelas/pedidos/${o.id}.json`); if (!p) throw new Error('no encontré los datos'); eqLlenar(p); eqModo(o.id); $('#f-esq').scrollIntoView({ behavior: 'smooth' }); } catch (x) { alert('No pude abrir los datos: ' + x.message); } e.disabled = false; });
+  c.append(e); return c;
+}
+function eqBoton(o, clave, texto, cls) {
+  const w = el('div'), b = el('button', cls, texto), bar = el('div', 'eq-bar'), er = el('p', 'err'), av = el('i'); b.type = 'button'; bar.append(av); bar.hidden = true; bar.style.marginTop = '8px'; er.hidden = true; w.append(b, bar, er);
+  const nombre = `Esquela ${o.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim()} ${clave === '4k' ? '4K' : 'WhatsApp'}.mp4`;
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let blob = null;
+  const pinta = f => { bar.hidden = false; av.style.width = Math.round(f * 100) + '%'; };
+  b.addEventListener('click', async () => {
+    if (eqBajando) return; er.hidden = true;
+    try {
+      if (window.AndroidApp && !AndroidApp.archivoAbrir) { er.replaceChildren('Para bajar videos instala la versión nueva de la app del panel: '); const a = el('a', null, 'descargarla aquí'); a.href = EQ_URL_APK; er.append(a); er.hidden = false; return; }
+      eqBajando = true; b.disabled = true;
+      if (!blob) blob = await eqArmar(o.id, clave, f => { b.textContent = `Descargando… ${Math.round(f * 100)} %`; pinta(f); });
+      if (window.AndroidApp) { b.textContent = 'Guardando en Descargas…'; await eqApk(blob, nombre, pinta); b.textContent = 'Guardado en Descargas/Seccion80'; }
+      else if (ios && !b.dataset.listo) { b.dataset.listo = 1; b.textContent = 'Listo: toca para guardarlo'; }   // iPhone y iPad solo dejan guardar con un toque
+      else { await eqGuardar(blob, nombre, ios); b.textContent = 'Descargado · bajar otra vez'; }
+      bar.hidden = true;
+    } catch (x) { b.textContent = texto; bar.hidden = true; er.textContent = 'No se pudo descargar: ' + x.message; er.hidden = false; }
+    b.disabled = false; eqBajando = false;
+  });
+  return w;
+}
+async function eqArmar(id, clave, avance) {
+  const R = await eqRaw(id, clave + '.json').then(r => r.json()), P = [], total = R.partes.reduce((s, p) => s + p[1], 0); let hecho = 0, i = 0; avance(0);
+  const baja = async () => {
+    while (i < R.partes.length) {
+      const k = i++, [f, tam] = R.partes[k];
+      for (let n = 1; ; n++) {
+        try { const x = await (await eqRaw(id, f)).blob(); if (x.size !== tam) throw new Error('llegó incompleto'); P[k] = x; break; }
+        catch (e) { if (n === 4) throw e; await new Promise(r => setTimeout(r, n * 2000)); }
+      }
+      avance((hecho += tam) / total);
+    }
+  };
+  await Promise.all([baja(), baja(), baja()]);
+  const b = new Blob(R.receta.map(([n, d, c]) => P[n].slice(d, d + c)), { type: 'video/mp4' });
+  if (b.size !== R.tam) throw new Error('el video quedó incompleto; inténtalo otra vez'); return b;
+}
+async function eqGuardar(blob, nombre, ios) {
+  if (ios && navigator.standalone && navigator.canShare) {
+    const f = new File([blob], nombre, { type: 'video/mp4' });
+    if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 36e5);
+}
+async function eqApk(blob, nombre, avance) {   // a la APK se le pasa por pedazos: el video no cabe de una vez en la memoria
+  const N = 3 * 1024 * 1024; if (!AndroidApp.archivoAbrir(nombre, 'video/mp4')) throw new Error('Android no dejó crear el archivo');
+  try {
+    for (let p = 0; p < blob.size; p += N) { if (!AndroidApp.archivoParte(b64(await blob.slice(p, p + N).arrayBuffer()))) throw new Error('no hay espacio en el teléfono'); avance(p / blob.size); }
+  } catch (e) { AndroidApp.archivoCerrar(false); throw e; }
+  if (!AndroidApp.archivoCerrar(true)) throw new Error('Android no pudo guardar el video');
+}
 
 /* ======================= Arranque ======================= */
 elegirTipo('auto');

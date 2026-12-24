@@ -39,7 +39,7 @@ import java.io.OutputStream;
 public class MainActivity extends Activity {
     static final String URL = "https://molinishky.github.io/Seccion80/panel/";
     static final String HOST = "molinishky.github.io";
-    static final String VERSION = "1.0";
+    static final String VERSION = "1.1";
     WebView web;
     ValueCallback<Uri[]> elegir;
     // ----- Protección contra pantalla en blanco (algunos chips gráficos no dibujan el WebView) -----
@@ -215,6 +215,51 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, "No pude guardar el archivo", Toast.LENGTH_LONG).show();
                 }
             });
+        }
+
+        // ----- Archivos grandes (videos de esquela): llegan por pedazos y se escriben directo en Descargas -----
+        private OutputStream grande; private Uri grandeUri; private File grandeFile;
+
+        @JavascriptInterface
+        public synchronized boolean archivoAbrir(String nombre, String tipo) {
+            archivoCerrar(false);
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues cv = new ContentValues();
+                    cv.put(MediaStore.Downloads.DISPLAY_NAME, nombre);
+                    cv.put(MediaStore.Downloads.MIME_TYPE, tipo);
+                    cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Seccion80");
+                    cv.put(MediaStore.Downloads.IS_PENDING, 1);
+                    grandeUri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                    grande = getContentResolver().openOutputStream(grandeUri);
+                } else {
+                    grandeFile = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), nombre.replaceAll("[/\\\\]", "_"));
+                    grande = new FileOutputStream(grandeFile);
+                }
+                return grande != null;
+            } catch (Exception e) { archivoCerrar(false); return false; }
+        }
+
+        @JavascriptInterface
+        public synchronized boolean archivoParte(String b64) {
+            if (grande == null) return false;
+            try { grande.write(Base64.decode(b64, Base64.DEFAULT)); return true; }
+            catch (Exception e) { return false; }
+        }
+
+        /** bien = true lo deja listo en Descargas; false borra lo que se alcanzó a escribir. */
+        @JavascriptInterface
+        public synchronized boolean archivoCerrar(boolean bien) {
+            boolean ok = bien && grande != null;
+            try { if (grande != null) grande.close(); } catch (Exception e) { ok = false; }
+            try {
+                if (grandeUri != null) {
+                    if (ok) { ContentValues cv = new ContentValues(); cv.put(MediaStore.Downloads.IS_PENDING, 0); getContentResolver().update(grandeUri, cv, null, null); }
+                    else getContentResolver().delete(grandeUri, null, null);
+                } else if (grandeFile != null && !ok) grandeFile.delete();
+            } catch (Exception e) { ok = false; }
+            grande = null; grandeUri = null; grandeFile = null;
+            return ok;
         }
 
         @JavascriptInterface
