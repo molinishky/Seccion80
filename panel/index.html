@@ -184,7 +184,7 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .eq-form>*:not(:first-child):is(label,.eq-l){margin-top:5px}
 .eq-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.eq-2 .campo{margin-top:6px}
 .eq-form .campo select{border:0;outline:0;flex:1;background:transparent;min-width:0;height:100%}.eq-form .campo select option{color:#1F2430}
-#eq-part{display:flex;flex-direction:column;gap:10px}.eq-fila{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
+.eq-col{display:flex;flex-direction:column;gap:8px;min-width:0}#eq-part{display:flex;flex-direction:column;gap:10px}.eq-fila{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
 @media (max-width:480px){.eq-fila{grid-template-columns:minmax(0,1fr)}}
 .eq-mas{align-self:flex-start;border:0;background:none;color:var(--azul);font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
 .eq-chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.eq-chk input{width:20px;height:20px;accent-color:var(--azul)}
@@ -417,13 +417,14 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <div class="campo"><input id="eq-nombre" maxlength="80" placeholder="Nombre completo, con acentos" required></div>
       <span class="eq-l" id="eq-cer-l">Misa y/o celebración</span>
       <div class="vac-ciclos" id="eq-cer" role="group" aria-labelledby="eq-cer-l"><button type="button" data-v="misa" class="on" aria-pressed="true">Misa</button><button type="button" data-v="celebracion" aria-pressed="false">Celebración</button><button type="button" data-v="ambas" aria-pressed="false">Misa y celebración</button></div>
+      <label class="eq-chk"><input type="checkbox" id="eq-conf">Por confirmar</label>
+      <p class="nota" id="eq-conf-n" style="text-align:left;margin:0" hidden>Deja vacío lo que todavía no se sepa: el video dirá «Por confirmar».</p>
       <div class="eq-2"><div><label for="eq-fecha">Día</label><div class="campo"><input id="eq-fecha" type="date" required></div></div>
       <div><label for="eq-hora">Hora</label><div class="campo"><input id="eq-hora" type="time" required></div></div></div>
       <label for="eq-lugar">Lugar</label>
       <div class="campo"><input id="eq-lugar" maxlength="120" placeholder="Ej. Santuario de la Virgen del Sagrario" required></div>
       <span class="eq-l">Quién lo participa</span>
       <div id="eq-part"></div>
-      <datalist id="eq-tit"><option>Su esposa</option><option>Su esposo</option><option>Sus hijos</option><option>Su hijo</option><option>Su hija</option><option>Sus padres</option><option>Sus hermanos</option><option>Sus nietos</option><option>Sus compañeros</option></datalist>
       <button type="button" class="eq-mas" id="eq-mas">+ Agregar a alguien más</button>
       <label class="eq-chk"><input type="checkbox" id="eq-fam" checked>Poner «y demás familiares»</label>
       <div class="eq-2"><div><label for="eq-edad">Edad (opcional)</label><div class="campo"><input id="eq-edad" inputmode="numeric" maxlength="3" placeholder="Ej. 76"></div></div>
@@ -528,7 +529,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261224064000';
+const PANEL_V = '20261224073000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2545,16 +2546,24 @@ $('#ch-barra').addEventListener('submit', e => {
    lo repetido y aquí se arma el MP4 completo, idéntico al original. */
 const EQ_URL_APK = 'https://github.com/molinishky/Seccion80/releases/tag/panel-apk-latest';
 let eqId = null, eqFoto = null, eqT = null, eqVuelta = 0, eqListo = {}, eqBajando = false;
-function eqFila(t = '', n = '', i = 0) {
-  const f = el('div', 'eq-fila'), k = document.querySelectorAll('.eq-fila').length;
-  const mk = (cls, ph, v, lab) => { const c = el('div', 'campo'), x = el('input', cls); x.placeholder = ph; x.value = v; x.maxLength = cls === 'eq-t' ? 40 : 90; x.setAttribute('aria-label', lab); c.append(x); return c; };
-  const a = mk('eq-t', k === 1 ? 'Ej. Sus hijos' : 'Ej. Su esposa', t, 'Parentesco'), b = mk('eq-n', 'Nombre o nombres', n, 'Nombre de quien participa');
-  a.firstChild.setAttribute('list', 'eq-tit'); f.append(a, b); return f;
+const EQ_PAR = ['Su esposa', 'Su esposo', 'Sus hijos', 'Su hijo', 'Su hija', 'Sus hijas', 'Sus padres', 'Su madre', 'Su padre', 'Sus hermanos', 'Su hermano', 'Su hermana', 'Sus hermanas', 'Sus sobrinos', 'Sus tíos', 'Sus nietos', 'Sus bisnietos', 'Sus primos', 'Sus abuelos', 'Sus suegros', 'Sus yernos y nueras', 'Sus cuñados', 'Su familia', 'Sus amigos', 'Sus compañeros de trabajo'], EQ_MAX = 8;
+function eqFila(t = '', n = '') {
+  const f = el('div', 'eq-fila'), col = el('div', 'eq-col'), caja = x => { const c = el('div', 'campo'); c.append(x); return c; };
+  const s = el('select', 'eq-t'), o = el('input', 'eq-o'), x = el('input', 'eq-n'), op = (v, txt) => { const q = el('option', null, txt); q.value = v; s.append(q); };
+  op('', 'Parentesco'); EQ_PAR.forEach(v => op(v, v)); op('otro', 'Otro (escribirlo)');
+  o.placeholder = 'Ej. Sus ahijados'; o.maxLength = 40; x.placeholder = 'Nombres (opcional)'; x.maxLength = 90; x.value = n;
+  s.setAttribute('aria-label', 'Parentesco'); o.setAttribute('aria-label', 'Escribe el parentesco'); x.setAttribute('aria-label', 'Nombre o nombres (opcional)');
+  s.value = !t ? '' : EQ_PAR.includes(t) ? t : 'otro'; if (s.value === 'otro') o.value = t;
+  const co = caja(o); co.hidden = s.value !== 'otro'; s.addEventListener('change', () => { co.hidden = s.value !== 'otro'; if (!co.hidden) o.focus(); });
+  col.append(caja(s), co); f.append(col, caja(x)); return f;
 }
+const eqLeeFila = f => { const q = c => f.querySelector(c).value.replace(/\s+/g, ' ').trim(), t = q('.eq-t'); return { titulo: t === 'otro' ? q('.eq-o') : t, nombres: [q('.eq-n')].filter(Boolean) }; };
+function eqConf(v) { $('#eq-conf').checked = v; $('#eq-conf-n').hidden = !v; ['#eq-fecha', '#eq-hora', '#eq-lugar'].forEach(i => { $(i).required = !v; }); }
+$('#eq-conf').addEventListener('change', e => eqConf(e.target.checked));
 function eqCer(v) { document.querySelectorAll('#eq-cer button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 $('#eq-cer').addEventListener('click', e => { const b = e.target.closest('button'); if (b) eqCer(b.dataset.v); });
-$('#eq-mas').addEventListener('click', () => { if (document.querySelectorAll('.eq-fila').length < 6) $('#eq-part').append(eqFila()); $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= 6; });
-function eqForma() { if (!$('#eq-part').children.length) $('#eq-part').append(eqFila(), eqFila()); if (document.querySelectorAll('.eq-fila').length === 2) document.querySelectorAll('.eq-t')[1].placeholder = 'Ej. Sus hijos'; }
+$('#eq-mas').addEventListener('click', () => { if (document.querySelectorAll('.eq-fila').length < EQ_MAX) $('#eq-part').append(eqFila()); $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= EQ_MAX; });
+function eqForma() { if (!$('#eq-part').children.length) $('#eq-part').append(eqFila(), eqFila()); }
 function eqVerFoto(f) {
   eqFoto = f; $('#eq-foto-v').hidden = !f; $('#eq-foto-x').hidden = !f; $('#eq-foto').value = '';
   if (f) $('#eq-foto-v').src = 'data:' + (f.startsWith('iVBOR') ? 'image/png' : f.startsWith('UklG') ? 'image/webp' : 'image/jpeg') + ';base64,' + f;
@@ -2573,20 +2582,21 @@ $('#eq-foto').addEventListener('change', async e => {
 });
 function eqLlenar(p) {
   $('#eq-nombre').value = p.nombre || ''; eqCer(p.ceremonia || 'misa'); $('#eq-fecha').value = p.fecha || ''; $('#eq-hora').value = p.hora || ''; $('#eq-lugar').value = p.lugar || '';
-  $('#eq-part').replaceChildren(); (p.participan || []).forEach(g => $('#eq-part').append(eqFila(g.titulo, (g.nombres || []).join(', ')))); eqForma();
-  $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= 6;
+  $('#eq-part').replaceChildren(); (p.participan || []).forEach(g => $('#eq-part').append(eqFila(g.titulo, (g.nombres || []).join(', ')))); eqForma(); eqConf(!!p.confirmar);
+  $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= EQ_MAX;
   $('#eq-fam').checked = p.familiares !== false; $('#eq-edad').value = p.edad || ''; $('#eq-gen').value = p.genero || 'el'; eqVerFoto(p.foto || null);
 }
 function eqModo(id) { eqId = id; $('#eq-btn').textContent = id ? 'Volver a crear el video' : 'Crear video en 4K'; $('#eq-nuevo').hidden = !id; $('#eq-err').textContent = ''; }
 $('#eq-nuevo').addEventListener('click', () => { eqModo(null); eqLlenar({}); });
 $('#f-esq').addEventListener('submit', async e => {
   e.preventDefault(); const er = $('#eq-err'), b = $('#eq-btn'), v = s => $(s).value.replace(/\s+/g, ' ').trim(); er.textContent = '';
-  const participan = [...document.querySelectorAll('.eq-fila')].map(f => ({ titulo: f.querySelector('.eq-t').value.trim(), nombres: [f.querySelector('.eq-n').value.replace(/\s+/g, ' ').trim()].filter(Boolean) })).filter(g => g.nombres.length);
-  if (!v('#eq-nombre') || !v('#eq-lugar')) { er.textContent = 'Falta el nombre o el lugar.'; return; }
-  if (!participan.length) { er.textContent = 'Escribe al menos el nombre de quien lo participa.'; return; }
+  const participan = [...document.querySelectorAll('.eq-fila')].map(eqLeeFila).filter(g => g.titulo || g.nombres.length), conf = $('#eq-conf').checked;
+  if (!v('#eq-nombre')) { er.textContent = 'Falta el nombre de la persona fallecida.'; return; }
+  if (!conf && !(v('#eq-fecha') && v('#eq-hora') && v('#eq-lugar'))) { er.textContent = 'Falta el día, la hora o el lugar. Si todavía no se saben, marca «Por confirmar».'; return; }
+  if (!participan.length) { er.textContent = 'Elige al menos un parentesco o escribe un nombre en «Quién lo participa».'; return; }
   const edad = v('#eq-edad'); if (edad && !/^\d{1,3}$/.test(edad)) { er.textContent = 'La edad va solo con números.'; return; }
-  const p = { nombre: v('#eq-nombre'), ceremonia: $('#eq-cer .on').dataset.v, fecha: v('#eq-fecha'), hora: v('#eq-hora'), lugar: v('#eq-lugar'), participan, familiares: $('#eq-fam').checked, edad, genero: v('#eq-gen'), foto: eqFoto, enviado: new Date().toISOString() };
-  const id = eqId || (p.fecha.replace(/-/g, '') + '-' + p.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) + '-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0'));
+  const p = { nombre: v('#eq-nombre'), ceremonia: $('#eq-cer .on').dataset.v, fecha: v('#eq-fecha'), hora: v('#eq-hora'), lugar: v('#eq-lugar'), confirmar: conf, participan, familiares: $('#eq-fam').checked, edad, genero: v('#eq-gen'), foto: eqFoto, enviado: new Date().toISOString() };
+  const id = eqId || ((p.fecha || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)).replace(/-/g, '') + '-' + p.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) + '-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0'));
   b.disabled = true; b.textContent = 'Enviando…';
   try {
     await subirArchivo(`esquelas/pedidos/${id}.json`, new TextEncoder().encode(JSON.stringify(p)), `Esquela: ${p.nombre} [${id}]`);
