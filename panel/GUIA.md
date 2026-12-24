@@ -34,7 +34,7 @@ Abre `https://molinishky.github.io/Seccion80/panel/` (o el **Panel-Seccion80.exe
 - Inicio › toca el tipo de archivo › elige el PDF o Excel › revisa «Lo que encontré» › **Subir y publicar**.
 - Tarda 2 o 3 minutos. Si algo no cuadra **no se publica nada**, el panel dice el motivo y GitHub te manda un correo.
 - La lista de raya se lee en el equipo: solo se sube el mes y día de cumpleaños (sin CURP, RFC ni IMSS).
-- Videos de esquela: Inicio › **Videos de esquela** › llena los datos › **Crear video en 4K**. Cuando esté listo aparece **Descargar 4K**. En la app de Android se necesita la versión 1.1 del panel.
+- Videos de esquela: Inicio › **Videos de esquela** › llena los datos › **Crear video en 4K**. Cuando esté listo aparece **Descargar 4K**. En iPhone y iPad se prepara un enlace y lo descarga Safari (Archivos › Descargas). En la app de Android se necesita la versión 1.1 del panel.
 - Para Windows: Releases › **Panel Sección 80 para Windows** › `Panel-Seccion80.exe`. Si sale «Windows protegió su PC»: **Más información** › **Ejecutar de todas formas**.
 
 ## Si una llave vence o se pierde el teléfono

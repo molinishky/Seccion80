@@ -527,7 +527,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261224061000';
+const PANEL_V = '20261224062500';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2635,6 +2635,7 @@ function eqBoton(o, clave, texto, cls) {
   const w = el('div'), b = el('button', cls, texto), bar = el('div', 'eq-bar'), er = el('p', 'err'), av = el('i'); b.type = 'button'; bar.append(av); bar.hidden = true; bar.style.marginTop = '8px'; er.hidden = true; w.append(b, bar, er);
   const nombre = `Esquela ${o.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim()} ${clave === '4k' ? '4K' : 'WhatsApp'}.mp4`;
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) { eqEnlaceIos(o, clave, texto, b, er); return w; }
   let blob = null;
   const pinta = f => { bar.hidden = false; av.style.width = Math.round(f * 100) + '%'; };
   b.addEventListener('click', async () => {
@@ -2644,13 +2645,45 @@ function eqBoton(o, clave, texto, cls) {
       eqBajando = true; b.disabled = true;
       if (!blob) blob = await eqArmar(o.id, clave, f => { b.textContent = `Descargando… ${Math.round(f * 100)} %`; pinta(f); });
       if (window.AndroidApp) { b.textContent = 'Guardando en Descargas…'; await eqApk(blob, nombre, pinta); b.textContent = 'Guardado en Descargas/Seccion80'; }
-      else if (ios && !b.dataset.listo) { b.dataset.listo = 1; b.textContent = 'Listo: toca para guardarlo'; }   // iPhone y iPad solo dejan guardar con un toque
-      else { await eqGuardar(blob, nombre, ios); b.textContent = 'Descargado · bajar otra vez'; }
+      else { eqGuardar(blob, nombre); b.textContent = 'Descargado · bajar otra vez'; }
       bar.hidden = true;
     } catch (x) { b.textContent = texto; bar.hidden = true; er.textContent = 'No se pudo descargar: ' + x.message; er.hidden = false; }
     b.disabled = false; eqBajando = false;
   });
   return w;
+}
+/* iPhone y iPad: Safari no puede guardar un archivo de 2 GB armado dentro del panel (se queda la pantalla oscura). Se pide a GitHub
+   un enlace directo y privado (esquela-enlace.yml lo deja en la rama enlace/<id>) y Safari lo descarga por su cuenta. */
+function eqEnlaceIos(o, clave, texto, b, er) {
+  const K = 'l' + o.id + (o.sha || ''), VIVE = 25 * 60000, vale = () => eqListo[K] && Date.now() - eqListo[K].t < VIVE;
+  const w = b.parentNode, extra = el('div'); extra.hidden = true; w.append(extra);
+  const listo = () => {
+    const u = eqListo[K][clave], a = el('a', b.className, clave === '4k' ? 'Listo: descargar 4K' : 'Listo: descargar copia ligera'); a.style.textDecoration = 'none';
+    a.href = navigator.standalone ? u.replace(/^https:/, 'x-safari-https:') : u;   // desde el ícono de inicio se abre en Safari, que sí descarga
+    const c = el('button', 'eq-mas', 'Copiar enlace'); c.type = 'button';
+    c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(u); c.textContent = 'Enlace copiado: pégalo en Safari'; } catch (e) { c.textContent = 'No se pudo copiar'; } });
+    const n = el('p', 'nota', 'Safari te preguntará si quieres descargarlo. Queda en Archivos › Descargas. El enlace dura 25 minutos.'); n.style.textAlign = 'left'; n.style.marginTop = '8px';
+    extra.replaceChildren(a, n, c); extra.hidden = false; b.hidden = true;
+    setTimeout(() => { if (!vale()) { extra.hidden = true; b.hidden = false; b.textContent = texto; } }, Math.max(0, eqListo[K].t + VIVE - Date.now()) + 500);
+  };
+  if (vale()) listo();
+  b.addEventListener('click', async () => {
+    if (vale()) return listo(); if (eqBajando) return; er.hidden = true; eqBajando = true; b.disabled = true; const t0 = Date.now();
+    const reloj = setInterval(() => { b.textContent = `Preparando el enlace… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000); b.textContent = 'Preparando el enlace…';
+    try {
+      const cl = Date.now().toString(36);
+      await subirArchivo(`esquelas/enlaces/${o.id}.json`, new TextEncoder().encode(JSON.stringify({ clave: cl })), `Enlace: ${o.id} ${cl}`);
+      let j = null;
+      while (!j) {
+        if (Date.now() - t0 > 8 * 60000) throw new Error('GitHub tardó demasiado; inténtalo otra vez');
+        await new Promise(r => setTimeout(r, 4000));
+        const x = await gh(`/repos/${REPO}/contents/enlace.json?ref=${encodeURIComponent('enlace/' + o.id)}&t=${Date.now()}`, { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }).then(r => r.json()).catch(() => null);
+        if (x && x.clave === cl) j = x;
+      }
+      eqListo[K] = { ...j, t: Date.now() }; listo();
+    } catch (x) { er.textContent = 'No se pudo preparar: ' + x.message; er.hidden = false; }
+    clearInterval(reloj); b.textContent = texto; b.disabled = false; eqBajando = false;
+  });
 }
 async function eqArmar(id, clave, avance) {
   const R = await eqRaw(id, clave + '.json').then(r => r.json()), P = [], total = R.partes.reduce((s, p) => s + p[1], 0); let hecho = 0, i = 0; avance(0);
@@ -2668,11 +2701,7 @@ async function eqArmar(id, clave, avance) {
   const b = new Blob(R.receta.map(([n, d, c]) => P[n].slice(d, d + c)), { type: 'video/mp4' });
   if (b.size !== R.tam) throw new Error('el video quedó incompleto; inténtalo otra vez'); return b;
 }
-async function eqGuardar(blob, nombre, ios) {
-  if (ios && navigator.standalone && navigator.canShare) {
-    const f = new File([blob], nombre, { type: 'video/mp4' });
-    if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  }
+function eqGuardar(blob, nombre) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 36e5);
 }
 async function eqApk(blob, nombre, avance) {   // a la APK se le pasa por pedazos: el video no cabe de una vez en la memoria
