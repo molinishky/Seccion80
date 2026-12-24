@@ -190,6 +190,8 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .eq-chk{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.eq-chk input{width:20px;height:20px;accent-color:var(--azul)}
 .eq-foto{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px;border-radius:14px;border:2px dashed rgba(0,104,184,.45);cursor:pointer}
 .eq-foto input{position:absolute;width:1px;height:1px;opacity:0}.eq-foto img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
+.eq-lienzo{position:relative;margin:8px auto 0;width:fit-content;max-width:100%;cursor:crosshair;touch-action:manipulation}.eq-lienzo img{display:block;max-width:100%;max-height:60vh;border-radius:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#eq-marca{position:absolute;width:52px;height:52px;margin:-26px 0 0 -26px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 3px var(--azul),0 0 12px rgba(0,0,0,.6);pointer-events:none}.eq-acc{display:flex;gap:18px;flex-wrap:wrap}#eq-quien .campo{margin-top:6px}
 .eq-foto:focus-within{border-color:var(--azul)}
 .eq-v{padding:14px;display:flex;flex-direction:column;gap:10px}.eq-v b{font-size:16px}.eq-v .mt{font-size:13px;color:var(--mu)}
 .eq-hora{font-size:18px;font-weight:800;color:var(--azul)}
@@ -430,7 +432,13 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <div class="eq-2"><div><label for="eq-edad">Edad (opcional)</label><div class="campo"><input id="eq-edad" inputmode="numeric" maxlength="3" placeholder="Ej. 76"></div></div>
       <div><label for="eq-gen">Se escribe</label><div class="campo"><select id="eq-gen"><option value="el">acaecido</option><option value="ella">acaecida</option></select></div></div></div>
       <label class="eq-foto" for="eq-foto"><img id="eq-foto-v" alt="" hidden><span id="eq-foto-t">Foto (opcional): toca para elegirla. El fondo se quita solo.</span><input type="file" id="eq-foto" accept="image/*"></label>
-      <button type="button" class="eq-mas" id="eq-foto-x" hidden>Quitar la foto</button>
+      <div id="eq-quien" hidden>
+        <p class="eq-l" id="eq-quien-t">Toca la cara de la persona fallecida</p>
+        <div class="eq-lienzo" id="eq-lienzo"><img id="eq-lienzo-i" alt="Foto elegida: toca la cara de la persona fallecida"><i id="eq-marca" hidden></i></div>
+        <div class="eq-acc"><button type="button" class="eq-mas" id="eq-girar">Girar la foto</button><button type="button" class="eq-mas" id="eq-foto-x">Quitar la foto</button></div>
+        <label for="eq-silla">Silla dorada</label>
+        <div class="campo"><select id="eq-silla"><option value="auto">Solo si sale sentada (automático)</option><option value="si">Sí, sale sentada</option><option value="no">No poner silla</option></select></div>
+      </div>
       <p class="err" id="eq-err" role="alert"></p>
       <button class="btn" type="submit" id="eq-btn">Crear video en 4K</button>
       <button class="btn sec" type="button" id="eq-nuevo" hidden>Dejar de corregir y hacer otro</button>
@@ -529,7 +537,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261224080000';
+const PANEL_V = '20261224090000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2564,27 +2572,39 @@ function eqCer(v) { document.querySelectorAll('#eq-cer button').forEach(b => { c
 $('#eq-cer').addEventListener('click', e => { const b = e.target.closest('button'); if (b) eqCer(b.dataset.v); });
 $('#eq-mas').addEventListener('click', () => { if (document.querySelectorAll('.eq-fila').length < EQ_MAX) $('#eq-part').append(eqFila()); $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= EQ_MAX; });
 function eqForma() { if (!$('#eq-part').children.length) $('#eq-part').append(eqFila(), eqFila()); }
-function eqVerFoto(f) {
-  eqFoto = f; $('#eq-foto-v').hidden = !f; $('#eq-foto-x').hidden = !f; $('#eq-foto').value = '';
-  if (f) $('#eq-foto-v').src = 'data:' + (f.startsWith('iVBOR') ? 'image/png' : f.startsWith('UklG') ? 'image/webp' : 'image/jpeg') + ';base64,' + f;
+let eqPunto = null, eqFalta = false;   // dónde está la cara (0 a 1) y si falta tocarla
+function eqMarca(p) {
+  eqPunto = p; const m = $('#eq-marca'); m.hidden = !p; if (p) { m.style.left = p[0] * 100 + '%'; m.style.top = p[1] * 100 + '%'; eqFalta = false; }
+  $('#eq-quien-t').textContent = p ? 'Listo: solo quedará la persona marcada. Toca otra cara si no es.' : 'Toca la cara de la persona fallecida. Lo demás se quita solo.';
+}
+function eqVerFoto(f, punto = null, silla = 'auto', nueva = false) {
+  eqFoto = f; $('#eq-foto-v').hidden = !f; $('#eq-quien').hidden = !f; $('#eq-foto').value = ''; eqFalta = !!f && nueva; eqMarca(f ? punto : null); $('#eq-silla').value = silla;
+  if (f) $('#eq-lienzo-i').src = $('#eq-foto-v').src = 'data:' + (f.startsWith('iVBOR') ? 'image/png' : f.startsWith('UklG') ? 'image/webp' : 'image/jpeg') + ';base64,' + f;
   $('#eq-foto-t').textContent = f ? 'Foto lista. Toca para cambiarla.' : 'Foto (opcional): toca para elegirla. El fondo se quita solo.';
 }
 $('#eq-foto-x').addEventListener('click', () => eqVerFoto(null));
+$('#eq-lienzo').addEventListener('click', e => { const r = $('#eq-lienzo-i').getBoundingClientRect(), c = v => Math.round(Math.min(1, Math.max(0, v)) * 1e4) / 1e4; if (r.width) { eqMarca([c((e.clientX - r.left) / r.width), c((e.clientY - r.top) / r.height)]); $('#eq-err').textContent = ''; } });
+$('#eq-girar').addEventListener('click', async () => {
+  const im = $('#eq-lienzo-i'), png = eqFoto.startsWith('iVBOR'); try { await im.decode(); } catch (x) { return; }
+  const k = Math.min(1, 3000 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = h; c.height = w;
+  g.translate(h, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0, w, h);
+  eqVerFoto(c.toDataURL(png ? 'image/png' : 'image/jpeg', .95).split(',')[1], eqPunto && [1 - eqPunto[1], eqPunto[0]], $('#eq-silla').value, eqFalta);
+});
 $('#eq-foto').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return; $('#eq-err').textContent = '';
   try {
-    if (/^image\/(png|jpeg|webp)$/.test(f.type) && f.size < 9e6) return eqVerFoto(b64(await f.arrayBuffer()));   // tal cual, sin perder calidad
+    if (/^image\/(png|jpeg|webp)$/.test(f.type) && f.size < 9e6) return eqVerFoto(b64(await f.arrayBuffer()), null, 'auto', true);   // tal cual, sin perder calidad
     const u = URL.createObjectURL(f), im = new Image(); im.src = u; await im.decode();
     const k = Math.min(1, 3000 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
-    eqVerFoto(c.toDataURL('image/jpeg', .95).split(',')[1]);
+    eqVerFoto(c.toDataURL('image/jpeg', .95).split(',')[1], null, 'auto', true);
   } catch (x) { $('#eq-err').textContent = 'No pude abrir esa foto. Prueba con otra en JPG o PNG.'; }
 });
 function eqLlenar(p) {
   $('#eq-nombre').value = p.nombre || ''; eqCer(p.ceremonia || 'misa'); $('#eq-fecha').value = p.fecha || ''; $('#eq-hora').value = p.hora || ''; $('#eq-lugar').value = p.lugar || '';
   $('#eq-part').replaceChildren(); (p.participan || []).forEach(g => $('#eq-part').append(eqFila(g.titulo, (g.nombres || []).join(', ')))); eqForma(); eqConf(!!p.confirmar);
   $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= EQ_MAX;
-  $('#eq-fam').checked = p.familiares !== false; $('#eq-edad').value = p.edad || ''; $('#eq-gen').value = p.genero || 'el'; eqVerFoto(p.foto || null);
+  $('#eq-fam').checked = p.familiares !== false; $('#eq-edad').value = p.edad || ''; $('#eq-gen').value = p.genero || 'el'; eqVerFoto(p.foto || null, p.punto || null, p.silla || 'auto');
 }
 function eqModo(id) { eqId = id; $('#eq-btn').textContent = id ? 'Volver a crear el video' : 'Crear video en 4K'; $('#eq-nuevo').hidden = !id; $('#eq-err').textContent = ''; }
 $('#eq-nuevo').addEventListener('click', () => { eqModo(null); eqLlenar({}); });
@@ -2594,8 +2614,9 @@ $('#f-esq').addEventListener('submit', async e => {
   if (!v('#eq-nombre')) { er.textContent = 'Falta el nombre de la persona fallecida.'; return; }
   if (!conf && !(v('#eq-fecha') && v('#eq-hora') && v('#eq-lugar'))) { er.textContent = 'Falta el día, la hora o el lugar. Si todavía no se saben, marca «Por confirmar».'; return; }
   if (!participan.length) { er.textContent = 'Elige al menos un parentesco o escribe un nombre en «Quién lo participa».'; return; }
+  if (eqFalta) { er.textContent = 'Toca en la foto la cara de la persona fallecida.'; $('#eq-quien').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const edad = v('#eq-edad'); if (edad && !/^\d{1,3}$/.test(edad)) { er.textContent = 'La edad va solo con números.'; return; }
-  const p = { nombre: v('#eq-nombre'), ceremonia: $('#eq-cer .on').dataset.v, fecha: v('#eq-fecha'), hora: v('#eq-hora'), lugar: v('#eq-lugar'), confirmar: conf, participan, familiares: $('#eq-fam').checked, edad, genero: v('#eq-gen'), foto: eqFoto, enviado: new Date().toISOString() };
+  const p = { nombre: v('#eq-nombre'), ceremonia: $('#eq-cer .on').dataset.v, fecha: v('#eq-fecha'), hora: v('#eq-hora'), lugar: v('#eq-lugar'), confirmar: conf, participan, familiares: $('#eq-fam').checked, edad, genero: v('#eq-gen'), foto: eqFoto, punto: eqPunto, silla: $('#eq-silla').value, enviado: new Date().toISOString() };
   const id = eqId || ((p.fecha || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)).replace(/-/g, '') + '-' + p.nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) + '-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0'));
   b.disabled = true; b.textContent = 'Enviando…';
   try {
@@ -2643,7 +2664,8 @@ function eqTarjeta(o) {
     const fin = eqHora(r), t = el('span', 'eq-hora', fin.tarde ? 'Ya casi está: dale unos minutos más' : `Estará listo a las ${fin.txt}`);
     c.append(t, el('span', 'mt', `${o.paso || (r.status === 'in_progress' ? 'Preparando…' : 'En espera de GitHub…')} Puedes cerrar el panel y abrirlo ${fin.tarde ? 'en un rato' : 'a esa hora'} para descargarlo.`)); return c;
   }
-  if (r && r.conclusion !== 'success') { const p = el('span', 'mt', 'GitHub no pudo terminar este video. Toca «Corregir datos» y vuelve a crearlo.'); p.style.color = 'var(--ambar)'; c.append(p); }
+  if (r && r.conclusion !== 'success') { const p = el('span', 'mt', 'GitHub no pudo terminar este video. Toca «Corregir datos» y vuelve a crearlo.'); p.style.color = 'var(--ambar)'; c.append(p);
+    gh(`/repos/${REPO}/actions/runs/${r.id}/jobs`).then(x => x.json()).then(j => { if ((j.jobs || []).some(b => (b.steps || []).some(s => s.name === 'Datos y foto' && s.conclusion === 'failure'))) p.textContent = 'No pude encontrar a la persona en la foto. Toca «Corregir datos», marca su cara o cambia la foto, y vuelve a crearlo.'; }).catch(() => {}); }
   if (o.info) {
     const im = el('img'); im.alt = 'Vista del video de ' + o.nombre; im.hidden = true; c.append(im);
     const k = 'v' + o.sha; (eqListo[k] ? Promise.resolve(eqListo[k]) : eqRaw(o.id, 'vista.jpg').then(r => r.blob()).then(b => eqListo[k] = URL.createObjectURL(b))).then(u => { im.src = u; im.hidden = false; }).catch(() => {});
