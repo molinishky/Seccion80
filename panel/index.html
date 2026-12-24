@@ -529,7 +529,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261224073000';
+const PANEL_V = '20261224080000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2546,12 +2546,12 @@ $('#ch-barra').addEventListener('submit', e => {
    lo repetido y aquí se arma el MP4 completo, idéntico al original. */
 const EQ_URL_APK = 'https://github.com/molinishky/Seccion80/releases/tag/panel-apk-latest';
 let eqId = null, eqFoto = null, eqT = null, eqVuelta = 0, eqListo = {}, eqBajando = false;
-const EQ_PAR = ['Su esposa', 'Su esposo', 'Sus hijos', 'Su hijo', 'Su hija', 'Sus hijas', 'Sus padres', 'Su madre', 'Su padre', 'Sus hermanos', 'Su hermano', 'Su hermana', 'Sus hermanas', 'Sus sobrinos', 'Sus tíos', 'Sus nietos', 'Sus bisnietos', 'Sus primos', 'Sus abuelos', 'Sus suegros', 'Sus yernos y nueras', 'Sus cuñados', 'Su familia', 'Sus amigos', 'Sus compañeros de trabajo'], EQ_MAX = 8;
+const EQ_PAR = ['Su esposa', 'Su esposo', 'Sus hijos', 'Su hijo', 'Su hija', 'Sus hijas', 'Sus padres', 'Su madre', 'Su padre', 'Sus hermanos', 'Su hermano', 'Su hermana', 'Sus hermanas', 'Sus sobrinos', 'Sus tíos', 'Sus nietos', 'Su nieto', 'Su nieta', 'Sus bisnietos', 'Sus primos', 'Sus abuelos', 'Sus suegros', 'Sus nueras', 'Su nuera', 'Sus yernos', 'Su yerno', 'Sus yernos y nueras', 'Sus cuñados', 'Su familia', 'Sus amigos', 'Sus compañeros de trabajo'], EQ_MAX = 12;
 function eqFila(t = '', n = '') {
   const f = el('div', 'eq-fila'), col = el('div', 'eq-col'), caja = x => { const c = el('div', 'campo'); c.append(x); return c; };
   const s = el('select', 'eq-t'), o = el('input', 'eq-o'), x = el('input', 'eq-n'), op = (v, txt) => { const q = el('option', null, txt); q.value = v; s.append(q); };
   op('', 'Parentesco'); EQ_PAR.forEach(v => op(v, v)); op('otro', 'Otro (escribirlo)');
-  o.placeholder = 'Ej. Sus ahijados'; o.maxLength = 40; x.placeholder = 'Nombres (opcional)'; x.maxLength = 90; x.value = n;
+  o.placeholder = 'Ej. Sus ahijados'; o.maxLength = 40; x.placeholder = 'Nombres (opcional)'; x.maxLength = 300; x.value = n;
   s.setAttribute('aria-label', 'Parentesco'); o.setAttribute('aria-label', 'Escribe el parentesco'); x.setAttribute('aria-label', 'Nombre o nombres (opcional)');
   s.value = !t ? '' : EQ_PAR.includes(t) ? t : 'otro'; if (s.value === 'otro') o.value = t;
   const co = caja(o); co.hidden = s.value !== 'otro'; s.addEventListener('change', () => { co.hidden = s.value !== 'otro'; if (!co.hidden) o.focus(); });
