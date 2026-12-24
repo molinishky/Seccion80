@@ -527,7 +527,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261224060000';
+const PANEL_V = '20261224061000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2601,9 +2601,9 @@ async function eqCargar() {
   if (!box.children.length) box.append(el('p', 'nota', 'Cargando…'));
   let viva = false;
   try {
-    const [refs, runs] = await Promise.all([gh(`/repos/${REPO}/git/matching-refs/heads/esquela/?t=${Date.now()}`).then(r => r.json()), gh(`/repos/${REPO}/actions/workflows/esquela.yml/runs?per_page=20&t=${Date.now()}`).then(r => r.json()).then(j => j.workflow_runs || [])]);
+    const [refs, runs] = await Promise.all([gh(`/repos/${REPO}/git/matching-refs/heads/esquela?t=${Date.now()}`).then(r => r.json()), gh(`/repos/${REPO}/actions/workflows/esquela.yml/runs?per_page=20&t=${Date.now()}`).then(r => r.json()).then(j => j.workflow_runs || [])]);
     const L = {};
-    for (const r of refs) { const id = r.ref.replace('refs/heads/esquela/', ''); L[id] = { id, sha: r.object.sha }; }
+    for (const r of refs) { if (!r.ref.startsWith("refs/heads/esquela/")) continue; const id = r.ref.replace('refs/heads/esquela/', ''); L[id] = { id, sha: r.object.sha }; }
     for (const r of runs) { const m = /^Esquela: (.*) \[([a-z0-9-]+)\]$/.exec(r.display_title || ''); if (!m) continue; const o = L[m[2]] || (L[m[2]] = { id: m[2], sinRama: true }); if (!o.run) { o.run = r; o.nombre = m[1]; } }
     for (const [id, x] of Object.entries(eqListo)) if (x.desde && Date.now() - x.desde < 12e4 && !(L[id] && L[id].run && Date.parse(L[id].run.created_at) > x.desde - 3e4)) { const o = L[id] || (L[id] = { id, sinRama: true }); o.run = { status: 'queued', created_at: new Date(x.desde).toISOString() }; o.nombre = x.nombre; }
     const xs = Object.values(L).filter(o => !o.sinRama || (o.run && (o.run.status !== 'completed' || (o.run.conclusion !== 'success' && Date.now() - Date.parse(o.run.created_at) < 3 * 864e5))));
