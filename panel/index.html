@@ -768,6 +768,7 @@ async function cargarInicio() {
     if (viva) pintarAviso(av, 'pro', 'Actualizando la app…', 'GitHub está procesando lo que subiste. Tarda 2 o 3 minutos.');
     else if (!ult) pintarAviso(av, 'pro', 'Todavía no hay actualizaciones', 'Sube tu primer archivo desde aquí abajo.');
     else if (ult.resultado === 'revisar' || (rev && rev.length)) pintarAviso(av, 'rev', 'Hay algo que revisar', `${fecha(ult.fecha)} · toca Historial para ver el motivo`);
+    else if (ult.fallo_reclamos) pintarAviso(av, 'rev', 'El buzón no está completo', ult.fallo_reclamos);
     else pintarAviso(av, 'ok', 'La app está al día', `Nómina ${a.nomina || '—'} · Fondo ${a.fondo || '—'} · Préstamos ${a.prestamo_sindical || '—'} · ningún PIN cambió`);
     if (viva) setTimeout(() => { if (!$('#s-inicio').hidden) cargarInicio(); }, 8000);
   } catch (e) { pintarAviso(av, 'rev', 'No pude leer el estado', e.message); if (/llave/i.test(e.message)) { llave = null; ir('llave'); $('#llave-err').textContent = 'Tu llave de GitHub venció o la borraste: pega una nueva.'; } }
@@ -945,7 +946,8 @@ async function seguir() {
 function mostrarResultado(ult) {
   if (!ult) return;
   const movs = ult.movimientos || [], pub = movs.filter(m => m.resultado === 'publicado'), rev = movs.filter(m => m.resultado === 'revisar');
-  if (pub.length && !rev.length) { pintarPasos(4); pintarAviso($('#proc-aviso'), 'ok', 'Listo, ya está en la app', pub.map(m => m.titulo).join(' · ')); }
+  if (pub.length && !rev.length && ult.fallo_reclamos) { pintarPasos(4); pintarAviso($('#proc-aviso'), 'rev', 'Publicado, pero el buzón no está completo', ult.fallo_reclamos); }
+  else if (pub.length && !rev.length) { pintarPasos(4); pintarAviso($('#proc-aviso'), 'ok', 'Listo, ya está en la app', pub.map(m => m.titulo).join(' · ')); }
   else if (pub.length) { pintarPasos(4); pintarAviso($('#proc-aviso'), 'rev', 'Se publicó una parte', `${rev.length} archivo(s) no cuadraron y no se publicaron.`); }
   else { pintarPasos(1, true, { 1: 'No cuadró: no se publicó nada' }); pintarAviso($('#proc-aviso'), 'rev', 'No se publicó nada', 'La app sigue con los datos anteriores. Revisa el motivo y vuelve a subir el archivo correcto.'); }
   const l = $('#proc-lista'); l.replaceChildren(); movs.forEach(m => l.append(renglon(m))); $('#proc-detalle').hidden = !movs.length;
