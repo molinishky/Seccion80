@@ -192,6 +192,7 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .eq-foto input{position:absolute;width:1px;height:1px;opacity:0}.eq-foto img{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none}
 .eq-foto:focus-within{border-color:var(--azul)}
 .eq-v{padding:14px;display:flex;flex-direction:column;gap:10px}.eq-v b{font-size:16px}.eq-v .mt{font-size:13px;color:var(--mu)}
+.eq-hora{font-size:18px;font-weight:800;color:var(--azul)}
 .eq-v>img{width:100%;max-width:480px;border-radius:12px;display:block}
 .eq-bar{height:8px;border-radius:4px;background:rgba(138,148,163,.25);overflow:hidden}.eq-bar i{display:block;height:100%;width:0;background:var(--azul);transition:width .3s}
 /* el autollenado de iPhone/Chrome pinta el campo de amarillo: se deja el vidrio */
@@ -527,7 +528,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261224062500';
+const PANEL_V = '20261224064000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2602,6 +2603,8 @@ async function eqCargar() {
   let viva = false;
   try {
     const [refs, runs] = await Promise.all([gh(`/repos/${REPO}/git/matching-refs/heads/esquela?t=${Date.now()}`).then(r => r.json()), gh(`/repos/${REPO}/actions/workflows/esquela.yml/runs?per_page=20&t=${Date.now()}`).then(r => r.json()).then(j => j.workflow_runs || [])]);
+    const ds = runs.filter(r => r.conclusion === 'success').slice(0, 5).map(r => Date.parse(r.updated_at) - Date.parse(r.run_started_at)).filter(d => d > 5 * 6e4 && d < 40 * 6e4);
+    if (ds.length) eqDura = Math.max(...ds) + 60000;
     const L = {};
     for (const r of refs) { if (!r.ref.startsWith("refs/heads/esquela/")) continue; const id = r.ref.replace('refs/heads/esquela/', ''); L[id] = { id, sha: r.object.sha }; }
     for (const r of runs) { const m = /^Esquela: (.*) \[([a-z0-9-]+)\]$/.exec(r.display_title || ''); if (!m) continue; const o = L[m[2]] || (L[m[2]] = { id: m[2], sinRama: true }); if (!o.run) { o.run = r; o.nombre = m[1]; } }
@@ -2618,9 +2621,18 @@ async function eqCargar() {
   } catch (x) { if (mia !== eqVuelta) return; if (!eqBajando) box.replaceChildren(el('p', 'err', /No encontré/.test(x.message) ? 'La creación de videos todavía no está activa en GitHub.' : x.message)); }
   if (viva && actual === 'esquela') eqT = setTimeout(eqCargar, 12000);
 }
+/* Hora en que estará listo: lo que tardaron los últimos videos (el más tardado) y un minuto de margen */
+let eqDura = 15 * 60000;
+function eqHora(r) {
+  const min = 60000, fin = Math.ceil((Date.parse(r.run_started_at || r.created_at) + eqDura) / min) * min;
+  return { tarde: Date.now() > fin, txt: new Date(fin).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit', hour12: true }) };
+}
 function eqTarjeta(o) {
   const c = el('section', 'vidrio eq-v'), r = o.run; c.append(el('b', null, o.nombre || o.id));
-  if (r && r.status !== 'completed') { const m = Math.max(0, Math.round((Date.now() - Date.parse(r.created_at)) / 60000)); c.append(el('span', 'mt', `${o.paso || (r.status === 'in_progress' ? 'Preparando…' : 'En espera de GitHub…')} Lleva ${m} min; puedes cerrar el panel y volver después.`)); return c; }
+  if (r && r.status !== 'completed') {
+    const fin = eqHora(r), t = el('span', 'eq-hora', fin.tarde ? 'Ya casi está: dale unos minutos más' : `Estará listo a las ${fin.txt}`);
+    c.append(t, el('span', 'mt', `${o.paso || (r.status === 'in_progress' ? 'Preparando…' : 'En espera de GitHub…')} Puedes cerrar el panel y abrirlo ${fin.tarde ? 'en un rato' : 'a esa hora'} para descargarlo.`)); return c;
+  }
   if (r && r.conclusion !== 'success') { const p = el('span', 'mt', 'GitHub no pudo terminar este video. Toca «Corregir datos» y vuelve a crearlo.'); p.style.color = 'var(--ambar)'; c.append(p); }
   if (o.info) {
     const im = el('img'); im.alt = 'Vista del video de ' + o.nombre; im.hidden = true; c.append(im);
