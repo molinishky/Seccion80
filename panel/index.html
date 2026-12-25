@@ -420,7 +420,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <span class="eq-l" id="eq-cer-l">Misa y/o celebración</span>
       <div class="vac-ciclos" id="eq-cer" role="group" aria-labelledby="eq-cer-l"><button type="button" data-v="misa" class="on" aria-pressed="true">Misa</button><button type="button" data-v="celebracion" aria-pressed="false">Celebración</button><button type="button" data-v="ambas" aria-pressed="false">Misa y celebración</button></div>
       <label class="eq-chk"><input type="checkbox" id="eq-conf">Por confirmar</label>
-      <p class="nota" id="eq-conf-n" style="text-align:left;margin:0" hidden>Deja vacío lo que todavía no se sepa: el video dirá «Por confirmar».</p>
+      <p class="nota" id="eq-conf-n" style="text-align:left;margin:0" hidden>Deja vacío lo que todavía no se sepa: el video dirá «Por confirmar». Al poner el día y la hora, esta opción se quita sola.</p>
       <div class="eq-2"><div><label for="eq-fecha">Día</label><div class="campo"><input id="eq-fecha" type="date" required></div></div>
       <div><label for="eq-hora">Hora</label><div class="campo"><input id="eq-hora" type="time" required></div></div></div>
       <label for="eq-lugar">Lugar</label>
@@ -538,7 +538,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261225064000';
+const PANEL_V = '20261225090000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2572,10 +2572,13 @@ function eqFila(t = '', n = '') {
 const eqLeeFila = f => { const q = c => f.querySelector(c).value.replace(/\s+/g, ' ').trim(), t = q('.eq-t'); return { titulo: t === 'otro' ? q('.eq-o') : t, nombres: [q('.eq-n')].filter(Boolean) }; };
 function eqConf(v) { $('#eq-conf').checked = v; $('#eq-conf-n').hidden = !v; ['#eq-fecha', '#eq-hora', '#eq-lugar'].forEach(i => { $(i).required = !v; }); }
 $('#eq-conf').addEventListener('change', e => eqConf(e.target.checked));
+/* «Por confirmar» empieza activada y se quita sola al quedar puestos el día y la hora (si se borra alguno, vuelve) */
+const eqDiaHora = () => !!($('#eq-fecha').value && $('#eq-hora').value); let eqTenia = false;
+['#eq-fecha', '#eq-hora'].forEach(i => ['input', 'change'].forEach(t => $(i).addEventListener(t, () => { const y = eqDiaHora(); if (y !== eqTenia) { eqTenia = y; eqConf(!y); } })));
 function eqCer(v) { document.querySelectorAll('#eq-cer button').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 $('#eq-cer').addEventListener('click', e => { const b = e.target.closest('button'); if (b) eqCer(b.dataset.v); });
 $('#eq-mas').addEventListener('click', () => { if (document.querySelectorAll('.eq-fila').length < EQ_MAX) $('#eq-part').append(eqFila()); $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= EQ_MAX; });
-function eqForma() { if (!$('#eq-part').children.length) $('#eq-part').append(eqFila(), eqFila()); }
+function eqForma() { if (!$('#eq-part').children.length) { $('#eq-part').append(eqFila(), eqFila()); eqTenia = eqDiaHora(); eqConf(!eqTenia); } }
 let eqPunto = null, eqFalta = false;   // dónde está la cara (0 a 1) y si falta tocarla
 function eqMarca(p) {
   eqPunto = p; const m = $('#eq-marca'); m.hidden = !p; if (p) { m.style.left = p[0] * 100 + '%'; m.style.top = p[1] * 100 + '%'; eqFalta = false; }
@@ -2606,7 +2609,7 @@ $('#eq-foto').addEventListener('change', async e => {
 });
 function eqLlenar(p) {
   $('#eq-nombre').value = p.nombre || ''; eqCer(p.ceremonia || 'misa'); $('#eq-fecha').value = p.fecha || ''; $('#eq-hora').value = p.hora || ''; $('#eq-lugar').value = p.lugar || '';
-  $('#eq-part').replaceChildren(); (p.participan || []).forEach(g => $('#eq-part').append(eqFila(g.titulo, (g.nombres || []).join(', ')))); eqForma(); eqConf(!!p.confirmar);
+  $('#eq-part').replaceChildren(); (p.participan || []).forEach(g => $('#eq-part').append(eqFila(g.titulo, (g.nombres || []).join(', ')))); eqForma(); eqTenia = eqDiaHora(); eqConf(p.confirmar === undefined ? !eqTenia : !!p.confirmar);
   $('#eq-mas').hidden = document.querySelectorAll('.eq-fila').length >= EQ_MAX;
   $('#eq-fam').checked = p.familiares !== false; $('#eq-edad').value = p.edad || ''; $('#eq-gen').value = p.genero || 'el'; eqVerFoto(p.foto || null, p.punto || null, p.silla || 'auto');
 }
