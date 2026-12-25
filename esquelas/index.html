@@ -297,7 +297,7 @@ body{padding-bottom:calc(24px + var(--sab))}</style>
     </form>
     <div class="titulo-sec">Videos</div>
     <div id="eq-lista" class="pila" style="margin-top:0" aria-live="polite"></div>
-    <p class="nota">Solo se guarda el video más nuevo: cuando termina uno, se elimina el anterior. Descárgalo antes de crear otro. El 4K es la versión de mayor calidad: descárgalo con Wi-Fi.</p>
+    <p class="nota">Solo se guarda el video más nuevo: cuando termina uno, se elimina el anterior con sus datos y su foto. Descárgalo antes de crear otro. El 4K es la versión de mayor calidad: descárgalo con Wi-Fi.</p>
     
   </div>
 </main>
@@ -419,6 +419,8 @@ async function eqCargar() {
     for (const r of runs) { const m = /^Esquela: (.*) \[([a-z0-9-]+)\]$/.exec(r.display_title || ''); if (!m) continue; const o = L[m[2]] || (L[m[2]] = { id: m[2], sinRama: true }); if (!o.run) { o.run = r; o.nombre = m[1]; } }
     for (const [id, x] of Object.entries(eqListo)) if (x.desde && Date.now() - x.desde < 12e4 && !(L[id] && L[id].run && Date.parse(L[id].run.created_at) > x.desde - 3e4)) { const o = L[id] || (L[id] = { id, sinRama: true }); o.run = { status: 'queued', created_at: new Date(x.desde).toISOString() }; o.nombre = x.nombre; }
     const xs = Object.values(L).filter(o => !o.sinRama || (o.run && (o.run.status !== 'completed' || (o.run.conclusion !== 'success' && Date.now() - Date.parse(o.run.created_at) < 3 * 864e5))));
+    const uv = Math.max(0, ...xs.filter(o => !o.sinRama && o.run).map(o => Date.parse(o.run.created_at)));      // un intento fallido anterior al video que se guarda ya no tiene datos: no se muestra
+    for (let i = xs.length; i--;) if (xs[i].sinRama && xs[i].run.status === 'completed' && Date.parse(xs[i].run.created_at) < uv) xs.splice(i, 1);
     await Promise.all(xs.map(async o => {
       if (!o.sinRama) { const k = 'i' + o.sha; eqListo[k] = eqListo[k] || await eqRaw(o.id, 'info.json').then(r => r.json()); o.info = eqListo[k]; o.nombre = o.info.nombre; }
       if (o.run && o.run.status === 'in_progress') { try { const j = await gh(`/repos/${REPO}/actions/runs/${o.run.id}/jobs?t=${Date.now()}`).then(r => r.json()); const s = ((j.jobs[0] || {}).steps || []).find(s => s.status === 'in_progress'); o.paso = s && EQ_PASOS[s.name]; } catch (x) {} }
