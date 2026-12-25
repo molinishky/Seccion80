@@ -445,7 +445,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
     </form>
     <div class="titulo-sec">Videos</div>
     <div id="eq-lista" class="pila" style="margin-top:0" aria-live="polite"></div>
-    <p class="nota">Se guardan los 5 videos más nuevos. El 4K es la versión de mayor calidad: descárgalo con Wi-Fi.</p>
+    <p class="nota">Solo se guarda el video más nuevo: cuando termina uno, se elimina el anterior. Descárgalo antes de crear otro. El 4K es la versión de mayor calidad: descárgalo con Wi-Fi.</p>
     <!--PANEL--><section class="vidrio eq-v" id="ea-caja" hidden><b>En la app normal</b><span id="ea-quien"></span><span class="mt" id="ea-estado"></span><p class="err" id="ea-err" role="alert"></p><button class="btn" type="button" id="ea-btn" hidden></button><button class="eq-mas" type="button" id="ea-otra" hidden>Actualizar la llave o el PIN</button></section><!--/PANEL-->
   </div>
 </main>
@@ -538,7 +538,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261224180000';
+const PANEL_V = '20261225044000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
