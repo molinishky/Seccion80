@@ -1010,7 +1010,7 @@ async function cargarBuzon() {
       t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), ...(m.archivo ? [bzBoton(m.archivo)] : []), el('span', 'mt', m.tipo === 'rt_rel' && /nuestro reclamo/.test(m.texto) ? 'Es de nuestro reclamo: ya se le avisó al trabajador en su app.' : m.tipo === 'secuencia' || m.tipo === 'rt_rel' ? 'A los trabajadores no se les avisa de esto.' : m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
       it.append(pt, d); return it; }) : [el('p', 'nota', 'Todavía no hay pagos de lo reclamado. Cuando una nómina traiga alguno, aparecerá aquí.')]));
     try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(B || []).map(x => x.id)])])); } catch (e) {}
-    const grupos = {}; (R || []).filter(x => x.tipo !== 'fondo_rt').forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));   // el fondo por riesgo de trabajo se ve mes por mes en las relaciones (abajo)
+    const grupos = {}; (R || []).filter(x => x.tipo !== 'fondo_rt' && x.estado !== 'cancelado').forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));   // el fondo por riesgo de trabajo se ve mes por mes en las relaciones (abajo)
     Object.entries(grupos).forEach(([tipo, xs]) => {
       const tot = xs.reduce((s, x) => s + x.monto, 0), pag = xs.reduce((s, x) => s + x.pagado, 0), npag = xs.filter(x => x.estado === 'pagado').length;
       const box = el('div', 'bz-it'), d = el('div'); d.style.flex = '1';
