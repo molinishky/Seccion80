@@ -261,8 +261,9 @@ html,body{overflow-x:hidden}
 
 nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:translate(-50%,calc(100% + 30px));opacity:0;pointer-events:none}   /* teclado abierto: sin barra */
 </style>
-<script>if(navigator.standalone||matchMedia('(display-mode: standalone)').matches)document.documentElement.classList.add('ios-full')</script>
-<style>html.ios-full body::after{content:'';position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 16px);background:linear-gradient(rgba(11,61,110,.62),rgba(11,61,110,0));z-index:99999;pointer-events:none}</style>
+<script>if(navigator.standalone)document.documentElement.classList.add('ios-full')</script>
+<style>/* Sombra detrás de la hora: solo en iPhone con iOS anterior al 26, donde la hora siempre es blanca. Desde iOS 26 el teléfono la ajusta solo y la sombra se veía como una línea azul */
+@supports not (animation-timeline:scroll()){html.ios-full body::after{content:'';position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 16px);background:linear-gradient(rgba(11,61,110,.62),rgba(11,61,110,0));z-index:99999;pointer-events:none}}</style>
 </head>
 <body>
 <div class="deco" aria-hidden="true"><img class="amb claro" src="../nm_fondo_claro.webp" alt=""><img class="amb oscuro" src="../nm_fondo_oscuro.webp" alt=""><img class="claro" src="../nm_fondo_claro.webp" alt=""><img class="oscuro" src="../nm_fondo_oscuro.webp" alt=""></div>
@@ -538,7 +539,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261226090000';
+const PANEL_V = '20261228160808';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
