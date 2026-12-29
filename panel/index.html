@@ -463,11 +463,16 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
     <form id="f-av" class="vidrio eq-form" autocomplete="off">
       <label for="av-nombre">Nombre de la persona fallecida</label>
       <div class="campo"><input id="av-nombre" maxlength="80" placeholder="Nombre completo, con acentos"></div>
-      <div class="eq-2" style="grid-template-columns:minmax(0,5fr) minmax(0,3fr)"><div><label for="av-quien">Era nuestro</label><div class="campo"><select id="av-quien"><option value="compañero jubilado">compañero jubilado</option><option value="compañera jubilada">compañera jubilada</option><option value="compañero">compañero</option><option value="compañera">compañera</option><option value="otro">Otro (escribirlo)</option></select></div></div>
+      <div class="eq-2" style="grid-template-columns:minmax(0,5fr) minmax(0,3fr)"><div><label for="av-tipo">Quién falleció</label><div class="campo"><select id="av-tipo"><option value="jubilado">Jubilado o jubilada</option><option value="activo">Activo o activa</option><option value="esposo">Esposo o esposa de un compañero</option><option value="hijo">Hijo o hija de un compañero</option><option value="otro">Otro (escribirlo)</option></select></div></div>
       <div><label for="av-edad">Edad</label><div class="campo"><input id="av-edad" inputmode="numeric" maxlength="3" placeholder="Opcional"></div></div></div>
+      <div class="vac-ciclos" id="av-sx" role="group" aria-label="Hombre o mujer"></div>
+      <p class="nota" id="av-sxn" style="text-align:left" hidden>No estoy seguro por el nombre: toca la opción correcta.</p>
+      <div id="av-de-c" class="eq-col" hidden><label for="av-de">Nombre del compañero o la compañera</label><div class="campo"><input id="av-de" maxlength="160" placeholder="Si son los dos papás, sepáralos con coma"></div>
+        <div class="vac-ciclos" id="av-dsx" role="group" aria-label="Compañero o compañera"></div><p class="nota" id="av-dsxn" style="text-align:left" hidden>No estoy seguro por el nombre: toca la opción correcta.</p></div>
       <div id="av-quien-oc" hidden><label for="av-quien-o">El fallecimiento de…</label><div class="campo" style="margin-top:6px"><input id="av-quien-o" maxlength="120" placeholder="Ej. la mamá de nuestro compañero Juan Pérez"></div></div>
       <span class="eq-l">Quién lo participa</span>
       <div id="av-part"></div>
+      <p class="nota" style="text-align:left">Siempre se pone «compañero», «compañera», «compañeros» o «compañeras» según los nombres. Sepáralos con comas.</p>
       <button type="button" class="eq-mas" id="av-mas">+ Agregar a alguien más</button>
       <label class="eq-chk"><input type="checkbox" id="av-fam">Poner «y demás familiares»</label>
       <span class="eq-l" id="av-vel-l">Velación</span>
@@ -589,7 +594,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261229042011';
+const PANEL_V = '20261229044353';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2841,7 +2846,7 @@ async function eqApk(blob, nombre, avance) {   // a la APK se le pasa por pedazo
    Todo se arma en el equipo (pdf-lib) con el estilo aprobado el 28/12/2026. Dos salidas con el mismo texto y en el mismo lugar:
    con la hoja membretada (oficios/membrete.pdf, del repositorio privado) y solo el texto, para imprimir en hojas que ya traen el membrete.
    Los datos del último aviso quedan solo en este equipo, para corregirlo cuando se confirme la misa. */
-const AV_LS = 's80_aviso', AV_IDS = ['nombre', 'quien', 'quien-o', 'edad', 'vl', 'vd', 'vh', 'ml', 'md', 'mh', 'otro', 'fecha'], AV_CHK = ['va', 'fam'];
+const AV_LS = 's80_aviso', AV_IDS = ['nombre', 'tipo', 'de', 'quien-o', 'edad', 'vl', 'vd', 'vh', 'ml', 'md', 'mh', 'otro', 'fecha'], AV_CHK = ['va', 'fam'];
 const AV_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], AV_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 let avListo = false, avT = null, avVuelta = 0, avRec = null;
 const avHoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -2875,36 +2880,67 @@ function avCuando(lugar, dia, hora, vela, aprox) {   // trozos [negrita, texto];
 }
 const avOn = g => $(`#av-${g} .on`).dataset.v;
 function avPoner(g, v) { document.querySelectorAll(`#av-${g} button`).forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $(`#av-${g}-c`).hidden = v === 'no'; }
-function avFila(t = '', n = '', c = false) {
-  const f = eqFila(t, n), l = el('label', 'eq-chk'), i = el('input', 'av-comp'); f.className = 'av-fila'; i.type = 'checkbox'; i.checked = c;
-  l.append(i, 'Escribir «compañero» antes del nombre'); f.lastChild.after(l); return f;
+/* Hombre o mujer por el nombre de pila. Regresa ['h' o 'm', seguro]; si no es seguro, el panel pide revisarlo. */
+const AV_M = new Set('ABIGAIL ADELAIDE AIDE ANABEL ANABELL ANAHI ANALLELY ANALLELI ANAYELI ARACELI ARACELY ARELI ARELY ASTRID AZUL BEATRIZ BELEN BERENICE BETSABE BETZABE BRIGITTE CARMEN CAROL CATALINA CELESTE CHARLOTTE CITLALI CITLALLI CITLALY CONCEPCION CONSUELO CRISTAL DAYANNE DELFINA DENISSE DOLORES DULCE EDITH ELIZABETH ELOISE ESPERANZA ESTEFANI ESTEFANY ESTER ESTHER ESTHELA EDUWIGES EVELIN EVELYN FLOR GENESIS GERALDINE GISEL GISELLE GRISEL GRISELL GUADALUPE HAYDEE HEIDI HORTENSIA IDALY IDALYD INES INGRID INGRITH IRENE IRIS IRMA ISABEL ITZEL IVETT IVETTE IVONNE IXCHEL JACQUELINE JANET JANETH JANETT JAQUELINE JAZMIN JENIFER JENIFFER JENNIFER JENNY JOSELIN JOSELYN JUDITH KAREN KAROL KENIA KIMBERLY LESLIE LESLY LESLI LETICIA LILI LILIAN LIZ LIZBETH LIZET LIZETH LIZETTE LITZI LITZY LOURDES LUZ MA MABEL MAGALI MAGALY MAGDALENA MARIBEL MARICELA MARICRUZ MARIEL MARISOL MARLEN MARLENE MARLEN MARY MAYTE MERCEDES MIRIAM MIREYA MONSERRAT MONSERRATH MONTSERRAT MYRIAM NANCI NANCY NATALI NATALY NAYELI NAYELY NEREIDA NICOLE NINFA NOEMI NOHEMI NORMA OLGA PATRICIA PAZ PERLA PILAR RAQUEL REMEDIOS ROCIO ROSARIO ROXANA RUBI RUTH SARAHI SARAI SHARON SOCORRO SOLEDAD SONIA STEPHANY STEPHANIE SUSAN VIRIDIANA VIVIAN XIMENA XOCHITL YAMILE YAMILETH YANET YANETH YARELI YAZMIN YENI YOCELIN YOLOTZIN YOSELIN ZOE ZULEMA'.split(' '));
+const AV_H = new Set('BAUTISTA JOSHUA LUCA GARCIA JOSE J JUAN ABEL ABIMAEL ABRAHAM ADAN ADRIAN AGUSTIN ALAN ALDAHIR ALDAIR ALEXANDER ALLAN ANDRES ANGEL ANTONY AXEL AARON BALTAZAR BENJAMIN BERNABE BRANDON BRAYAN BRAYAIN BRYAN CARLOS CESAR CHRISTIAN CHRISTOPHER CRISTHIAN CRISTIAN CRISTOBAL CRISTOPHER CUAUHTEMOC CUITLAHUAC DANIEL DAVID DENILSON DORIAN EDDER EDDWIN EDER EDGAR EDMUNDO EDSON EDUARDO EDWIN EFRAIN EFREN ELEAZAR ELIAS ELISEO EMANUEL EMMANUEL ENRIQUE ERICK ERIK ERUBEY ESAU ESTEBAN EZEQUIEL FABIAN FELIPE FELIX FERMIN FIDEL GABRIEL GAEL GASPAR GERMAN GIL GILBERTO GIOVANNI HECTOR HERBERT HERNAN HERIBERTO IKER IRWIN ISAAC ISAI ISMAEL ISRAEL ISSACC IVAN JAHIR JAIME JAIR JAVIER JESUS JOAN JOAQUIN JOEL JONAS JONATHAN JONATAN JORGE JOSMAR JOSUE JOVANNI JULIAN KEVIN LAZARO LUCAS LUIS MANUEL MARCOS MARTIN MATIAS MICHEL MIGUEL MILTON MISAEL MISAAEL MOISES NICOLAS NOE OMAR OSCAR OSVANY RAFAEL RAMON RAUL RENE ROMAN RUBEN SALVADOR SAMUEL SAUL SEBASTIAN SERAFIN SIMON TOMAS TLACOTZIN ULICES ULISES URI URIEL USIEL VALENTIN VICTOR VICENTE VIDAL YAEL YAHIR YONATAN YONATHAN YOVANI ZACARIAS'.split(' '));
+const AV_DUDA = new Set('GUADALUPE TRINIDAD REFUGIO CRUZ REYES ALEXIS ARIEL JAEL YAEL MICHEL KAROL JOAN PAZ CAROL NICOLE SOL'.split(' '));
+function avSexo(nombre) {
+  const p = avTxt(nombre).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/^(DON|DONA|DRA?|ING|LIC|PROFR?A?|SRA?|SRTA|C)\.?\s+(?=\S)/, '').replace(/\./g, ' ').split(/\s+/).filter(x => x && !/^(DE|DEL|LA|LAS|LOS)$/.test(x)), a = p[0] || '';
+  const uno = x => AV_M.has(x) ? 'm' : AV_H.has(x) ? 'h' : /A$/.test(x) ? 'm' : /O$/.test(x) ? 'h' : '';
+  if (AV_DUDA.has(a)) { const b = p.length > 3 && !AV_DUDA.has(p[1]) ? uno(p[1]) : ''; return [b || uno(a) || 'h', !!b]; }   // «Guadalupe Alejandro …»: decide el segundo nombre
+  return [uno(a) || 'h', !a || !!uno(a)];
 }
-const avFilas = () => [...document.querySelectorAll('.av-fila')].map(f => { const x = eqLeeFila(f); return { t: x.titulo, n: x.nombres[0] || '', c: f.querySelector('.av-comp').checked }; });
+const avPartes = s => avSinPunto(s).replace(/^(?:(?:el|la|los|las)\s+)?(?:compañer[oa]s?|cc?\.)\s+/i, '').split(/\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+/i).filter(Boolean);
+/* ---------- botones de hombre o mujer: se eligen solos; si se tocan, se respeta hasta que cambie el nombre ---------- */
+const avMano = { sx: null, dsx: null };
+const avElige = (g, nombre, otro) => { const m = avMano[g]; if (m && m.n === nombre) return [m.v, true]; const [x, ok] = avSexo(nombre); return ok ? [x, true] : [otro || x, false]; };
+const avPar = () => ({ jubilado: ['Compañero jubilado', 'Compañera jubilada'], activo: ['Compañero activo', 'Compañera activa'], esposo: ['Esposo', 'Esposa'], hijo: ['Hijo', 'Hija'] })[$('#av-tipo').value];
+function avSexos() {
+  const nom = avTxt($('#av-nombre').value), de = avTxt($('#av-de').value), t = $('#av-tipo').value, fam = t === 'esposo' || t === 'hijo', varios = avPartes(de).length > 1, S = avElige('sx', nom), T = avElige('dsx', de, t === 'esposo' ? (S[0] === 'h' ? 'm' : 'h') : '');
+  const pinta = (g, op, [v, ok], ver, hay) => { const c = $('#av-' + g); c.hidden = !ver; $(`#av-${g}n`).hidden = !ver || !hay || ok; if (ver) c.replaceChildren(...['h', 'm'].map((k, i) => { const b = el('button', hay && v === k ? 'on' : '', op[i]); b.type = 'button'; b.dataset.v = k; b.setAttribute('aria-pressed', hay && v === k); return b; })); };
+  $('#av-de-c').hidden = !fam; $('#av-quien-oc').hidden = t !== 'otro';
+  pinta('sx', avPar() || ['', ''], S, t !== 'otro', nom); pinta('dsx', ['Compañero', 'Compañera'], T, fam && !varios, de);
+  return { s: S[0], d: T[0] };
+}
+function avQuien() {   // «nuestro compañero jubilado», «la esposa de nuestro compañero Juan Pérez»
+  const t = $('#av-tipo').value, { s, d } = avSexos(), i = s === 'm' ? 1 : 0; if (t === 'otro') { const o = avSinPunto($('#av-quien-o').value).replace(/^de\s+/i, ''); return { de: /^el\s/i.test(o) ? 'l ' : ' ', quien: o.replace(/^el\s+/i, '') }; }
+  if (t === 'jubilado' || t === 'activo') return { de: i ? ' nuestra' : ' nuestro', aparte: true, quien: avPar()[i].toLowerCase() };
+  const a = avPartes($('#av-de').value), todas = a.length > 1 ? a.every(x => avSexo(x)[0] === 'm') : d === 'm';
+  return { de: i ? ' la ' : 'l ', falta: !a.length, quien: `${avPar()[i].toLowerCase()} de ${a.length > 1 ? (todas ? 'nuestras compañeras' : 'nuestros compañeros') : todas ? 'nuestra compañera' : 'nuestro compañero'} ${a.length ? avLista(a) : '…'}` };
+}
+function avFila(t = '', n = '') { const f = eqFila(t, n); f.className = 'av-fila'; return f; }
+const avFilas = () => [...document.querySelectorAll('.av-fila')].map(f => { const x = eqLeeFila(f); return { t: x.titulo, n: x.nombres[0] || '' }; });
+/* Parentesco según cuántos son y si son mujeres: «Sus hijos» + Ana y Rosa = «sus hijas, las compañeras»; un parentesco ya puesto en femenino se respeta */
+const AV_GEN = /^(sus?)\s+(hij|herman|niet|bisniet|sobrin|prim|cuñad|tí|suegr|abuel|amig|ahijad|espos|yern|nuer)([oa])s?$/i;
+function avGrupo(g) {
+  const a = avPartes(g.n), n = a.length; let ti = avSinPunto(g.t).replace(/^(Sus?)\b/, x => x.toLowerCase()), fem = n > 0 && a.every(x => avSexo(x)[0] === 'm'), pl = n > 1 || (!n && /^sus\b/.test(ti)); const m = AV_GEN.exec(ti);
+  if (m) {
+    const raiz = m[2].toLowerCase(), fija = /^(espos|yern|nuer)$/.test(raiz);
+    if (m[3] === 'a') fem = true; else if (fija || !/^sus/.test(ti) || !n) fem = false;
+    if (n) ti = `${pl ? 'sus' : 'su'} ${raiz}${fem ? 'a' : 'o'}${pl ? 's' : ''}`;
+  } else if (/\bmadre$|\bmam[aá]$/i.test(ti)) fem = true; else if (/\b(padre|pap[aá]|padres|pap[aá]s)$| y /i.test(ti)) fem = false;
+  const comp = !n || /compañer/i.test(ti) ? '' : pl ? (fem ? 'las compañeras ' : 'los compañeros ') : fem ? 'la compañera ' : 'el compañero ';
+  return { ti, comp, nom: n ? avLista(a) : '', pl: !/^su familia$/i.test(ti) && (n > 1 || /^sus\b/.test(ti)) };
+}
 function avParticipan(filas, fam) {
-  const G = filas.filter(g => g.t || g.n); if (!G.length && !fam) return null;
-  const plural = G.length !== 1 || fam || /^sus\b/i.test(G[0].t) || (!G[0].t && /,| [ye] /.test(G[0].n)), t = [[0, plural ? 'Lo participan ' : 'Lo participa ']], nombres = G.some(g => g.n);
+  const G = filas.filter(g => g.t || g.n).map(avGrupo); if (!G.length && !fam) return null;
+  const t = [[0, G.length !== 1 || fam || G[0].pl ? 'Lo participan ' : 'Lo participa ']], nombres = G.some(g => g.nom);
   G.forEach((g, i) => {
     if (i) t.push([0, nombres ? '; ' : i === G.length - 1 && !fam ? ' y ' : ', ']);
-    const ti = avSinPunto(g.t).replace(/^(Sus?)\b/, x => x.toLowerCase());
-    if (ti) t.push([0, ti + (g.n ? ', ' : '')]);
-    if (g.n) {
-      const fem = !/ y /.test(ti) && /(as?|madre)$/i.test(ti), pl = /^sus\b/i.test(ti) || (!ti && /,| [ye] /.test(g.n));
-      if (g.c) t.push([0, `${pl ? (fem ? 'las compañeras' : 'los compañeros') : fem ? 'la compañera' : 'el compañero'} `]);
-      t.push([1, avNombres(g.n)]);
-    }
+    t.push([0, g.ti + (g.ti && g.nom ? ', ' : '') + g.comp]); if (g.nom) t.push([1, g.nom]);
   });
   if (fam) t.push([0, G.length ? (nombres ? ', y demás familiares' : ' y demás familiares') : 'sus familiares']);
   t.push([0, '.']); return t;
 }
 function avDatos() {
-  const v = i => $('#av-' + i).value, P = [], q = v('quien'), par = avParticipan(avFilas(), $('#av-fam').checked), m = avOn('mis');
+  const v = i => $('#av-' + i).value, P = [], q = avQuien(), par = avParticipan(avFilas(), $('#av-fam').checked), m = avOn('mis');
   if (par) P.push(par);
   if (avOn('vel') === 'si') P.push([[1, 'Velación: '], ...avCuando(v('vl'), v('vd'), v('vh'), true, $('#av-va').checked)]);
   if (m !== 'no') P.push([[1, { misa: 'Misa: ', celebracion: 'Celebración: ', ambas: 'Misa y celebración: ' }[m]], ...avCuando(v('ml'), v('md'), v('mh'), false)]);
   const o = avSinPunto(v('otro')), k = o.indexOf(':'); if (o) P.push(k > 0 && k < 30 ? [[1, o.slice(0, k + 1)], [0, o.slice(k + 1) + '.']] : [[0, o + '.']]);
   P.push([[0, 'Nos unimos al dolor de su familia y amistades, y les expresamos nuestras más sinceras condolencias, deseándoles pronta resignación.']]);
   const f = new Date((v('fecha') || avHoy()) + 'T12:00:00'), edad = avTxt(v('edad'));
-  return { nombre: avTxt(v('nombre')).toLocaleUpperCase('es-MX'), nuestro: q !== 'otro', quien: q === 'otro' ? avSinPunto(v('quien-o')).replace(/^de\s+/i, '') : q, edad: edad && `a la edad de ${edad} ${edad === '1' ? 'año' : 'años'}.`, parrafos: P,
+  return { nombre: avTxt(v('nombre')).toLocaleUpperCase('es-MX'), q, edad: edad && `a la edad de ${edad} ${edad === '1' ? 'año' : 'años'}.`, parrafos: P,
     fecha: `Tamazula de Gordiano, Jal., a ${f.getDate()} de ${AV_MES[f.getMonth()]} de ${f.getFullYear()}` };
 }
 function avRecursos() {   // letra Carlito, y la hoja membretada desde el repositorio privado (una sola vez)
@@ -2936,7 +2972,7 @@ async function avPDF(D, membretada) {
   /* El cierre y las firmas van fijos; lo de arriba usa la letra aprobada (13.5) y solo se achica si no cabe */
   const Y0 = 231.5, FIN = 563, arma = s => {
     const z = 13.5 * s, lh = 17.5 * s, it = []; let y = Y0 + 34.8 * s;
-    const a = renglones([[0, 'El Comité Ejecutivo Local de la Sección 80 del S.T.I.A.S.R.M. comunica, con profundo pesar, el sensible fallecimiento de ' + (D.nuestro ? 'nuestro' : D.quien || '…')]], z), b = D.nuestro ? renglones([[0, D.quien]], z) : [];
+    const a = renglones([[0, 'El Comité Ejecutivo Local de la Sección 80 del S.T.I.A.S.R.M. comunica, con profundo pesar, el sensible fallecimiento de' + D.q.de + (D.q.aparte ? '' : D.q.quien || '…')]], z), b = D.q.aparte ? renglones([[0, D.q.quien]], z) : [];
     it.push([a, y, z, lh, 'cen']); y += (a.length - 1) * lh; if (b.length) { y += lh; it.push([b, y, z, lh, 'cen']); }
     let zn = 22.5 * s; const nom = [[1, D.nombre || 'NOMBRE COMPLETO']]; while (renglones(nom, zn).length > 1 && zn > 18 * s) zn -= .5;
     const n = renglones(nom, zn); y += 38.9 * s; it.push([n, y, zn, zn * 1.12, 'cen']); y += (n.length - 1) * zn * 1.12;
@@ -2966,26 +3002,30 @@ async function avVista() {
   } catch (e) { if (mia === avVuelta) er.textContent = e.message; }
 }
 function avCambio() {
-  $('#av-quien-oc').hidden = $('#av-quien').value !== 'otro';
+  avSexos();
   const d = $('#av-vd').value, h = $('#av-vh').value, n = $('#av-vn'); n.hidden = !(d && h && avNoche(h)); if (!n.hidden) n.textContent = `Se entiende: ${avAmanece(d)}. Si no es así, cambia el día.`;
   $('#av-mas').hidden = document.querySelectorAll('.av-fila').length >= EQ_MAX;
-  const g = { vel: avOn('vel'), mis: avOn('mis'), filas: avFilas() }; AV_IDS.forEach(i => { g[i] = $('#av-' + i).value; }); AV_CHK.forEach(i => { g[i] = $('#av-' + i).checked; });
+  const g = { vel: avOn('vel'), mis: avOn('mis'), filas: avFilas(), mano: avMano }; AV_IDS.forEach(i => { g[i] = $('#av-' + i).value; }); AV_CHK.forEach(i => { g[i] = $('#av-' + i).checked; });
   try { localStorage.setItem(AV_LS, JSON.stringify(g)); } catch (e) {}
   clearTimeout(avT); avT = setTimeout(avVista, 400);
 }
 function avLlenar(g) {
-  AV_IDS.forEach(i => { $('#av-' + i).value = g[i] || (i === 'quien' ? 'compañero jubilado' : i === 'fecha' ? avHoy() : ''); }); AV_CHK.forEach(i => { $('#av-' + i).checked = !!g[i]; });
-  avPoner('vel', g.vel || 'si'); avPoner('mis', g.mis || 'misa'); $('#av-part').replaceChildren(...(g.filas && g.filas.length ? g.filas : [{}]).map(x => avFila(x.t, x.n, x.c))); $('#av-err').textContent = ''; avCambio();
+  if (!g.tipo && g.quien) g.tipo = /jubilad/.test(g.quien) ? 'jubilado' : g.quien === 'otro' ? 'otro' : 'activo';   // avisos guardados antes del cambio
+  Object.assign(avMano, { sx: null, dsx: null }, g.mano);
+  AV_IDS.forEach(i => { $('#av-' + i).value = g[i] || (i === 'tipo' ? 'jubilado' : i === 'fecha' ? avHoy() : ''); }); AV_CHK.forEach(i => { $('#av-' + i).checked = !!g[i]; });
+  avPoner('vel', g.vel || 'si'); avPoner('mis', g.mis || 'misa'); $('#av-part').replaceChildren(...(g.filas && g.filas.length ? g.filas : [{}]).map(x => avFila(x.t, x.n))); $('#av-err').textContent = ''; avCambio();
 }
 function avForma() { if (avListo) return avVista(); avListo = true; let g = null; try { g = JSON.parse(localStorage.getItem(AV_LS)); } catch (e) {} avLlenar(g || {}); }
 $('#f-av').addEventListener('input', avCambio); $('#f-av').addEventListener('change', avCambio); $('#f-av').addEventListener('submit', e => e.preventDefault());
 ['vel', 'mis'].forEach(g => $('#av-' + g).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { avPoner(g, b.dataset.v); avCambio(); } }));
+[['sx', '#av-nombre'], ['dsx', '#av-de']].forEach(([g, i]) => $('#av-' + g).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { avMano[g] = { n: avTxt($(i).value), v: b.dataset.v }; avCambio(); } }));
 $('#av-mas').addEventListener('click', () => { $('#av-part').append(avFila()); avCambio(); });
 $('#av-nuevo').addEventListener('click', () => { if (confirm('¿Borrar estos datos y empezar otro aviso?')) { avLlenar({}); $('#f-av').scrollIntoView({ behavior: 'smooth' }); } });
 [['#av-con', true, 'hoja membretada'], ['#av-sin', false, 'para imprimir en membrete']].forEach(([id, memb, suf]) => $(id).addEventListener('click', async e => {
   const b = e.currentTarget, t = b.textContent, er = $('#av-err'), D = avDatos(), ed = $('#av-edad').value.trim(); er.textContent = '';
   if (!D.nombre) { er.textContent = 'Falta el nombre de la persona fallecida.'; $('#av-nombre').focus(); return; }
-  if (!D.quien) { er.textContent = 'Escribe de quién se trata, por ejemplo: la mamá de nuestro compañero Juan Pérez.'; $('#av-quien-o').focus(); return; }
+  if (D.q.falta) { er.textContent = 'Falta el nombre del compañero o la compañera.'; $('#av-de').focus(); return; }
+  if (!D.q.quien) { er.textContent = 'Escribe de quién se trata, por ejemplo: la mamá de nuestro compañero Juan Pérez.'; $('#av-quien-o').focus(); return; }
   if (ed && !/^\d{1,3}$/.test(ed)) { er.textContent = 'La edad va solo con números.'; $('#av-edad').focus(); return; }
   b.disabled = true; b.textContent = 'Preparando PDF…';
   try { guardarPDF(await avPDF(D, memb), `Aviso ${D.nombre.replace(/[\\/:*?"<>|]/g, '')} - ${suf}.pdf`); } catch (x) { er.textContent = 'No se pudo crear el aviso: ' + x.message; }
