@@ -327,7 +327,7 @@ const $ = s => document.querySelector(s);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 window.AV_BASE = '../panel/';
-const REPO = 'x', actual = 'avisof', LUGARES = {"avisos/lugares-velacion.json": {"lugares": ["Capilla Sagrado Corazón de Jesús", "Funerales del Carmen"]}, "avisos/lugares-misa.json": {"lugares": ["Santuario de la Virgen del Sagrario"]}};
+const REPO = 'x', actual = 'avisof', LUGARES = {"avisos/lugares-velacion.json": {"lugares": ["Capilla Sagrado Corazón de Jesús", "Funerales del Carmen"]}, "avisos/lugares-misa.json": {"lugares": ["Santuario de la Virgen del Sagrario", "Parroquia de la Virgen del Sagrario"]}};
 async function gh() {
   let m = null; try { m = sessionStorage.getItem('s80_avm'); } catch (e) {}
   if (!m) throw new Error('Entra desde el recuadro «Aviso de fallecimiento» de tu app.');

@@ -1585,6 +1585,7 @@ html{overscroll-behavior:none}
     </form>
     <button class="link" id="olvidar" type="button" hidden>Olvidar este teléfono</button>
     <p class="pie">Tu información es privada: solo tú puedes verla con tu IBM y PIN.</p>
+    <!--AVISO--><a class="link" href="privacidad/">Aviso de privacidad</a><!--/AVISO-->
     <div class="tri" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>
 </main>
@@ -5390,7 +5391,11 @@ async function chatDesglose(q, d, wF) {
     box.append(b); bot(box);
   } catch (e) { t.remove(); bot('No pude abrir tu desglose. Revisa tu conexión a internet.'); }
 }
+/* La app de Play Store (la única que trae AndroidApp.tienda) no tramita préstamos: Google pide cuenta de organización para eso.
+   Ahí el chat manda con el Secretario; en el enlace web y en la APK de siempre todo sigue igual. */
+function esDePlayStore() { return !!(window.AndroidApp && typeof window.AndroidApp.tienda === 'function'); }
 async function iniciarPrestamo(confirmado) {
+  if (esDePlayStore()) { bot('Desde esta app no se tramitan préstamos. Escríbele al Secretario de Relaciones y te ayuda con tu solicitud.'); bot(botonSecretario('sobre un préstamo del fondo de ahorro')); chips(baseChips()); return; }
   let d; try { d = await refresh(); } catch (e) { bot('No pude cargar tu información. Revisa tu conexión a internet.'); return; }
   const max = Math.floor((d.saldo || 0) * 0.8 * 100) / 100;
   if (d.fondo === false || !(max > 0)) { bot('Por ahora no tienes saldo suficiente en el fondo de ahorro para solicitar un préstamo.'); return; }
@@ -5765,7 +5770,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261229161620';
+const APP_VERSION = '20261229232649';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
