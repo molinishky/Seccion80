@@ -195,6 +195,11 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .eq-hora{font-size:18px;font-weight:800;color:var(--azul)}
 .eq-v>img{width:100%;max-width:480px;border-radius:12px;display:block}
 .eq-bar{height:8px;border-radius:4px;background:rgba(138,148,163,.25);overflow:hidden}.eq-bar i{display:block;height:100%;width:0;background:var(--azul);transition:width .3s}
+/* avisos de fallecimiento */
+#av-part{display:flex;flex-direction:column;gap:14px}.av-fila{display:flex;flex-direction:column;gap:8px}.av-fila+.av-fila{border-top:1px solid var(--borde);padding-top:14px}
+#av-hoja canvas{display:block;width:100%;max-width:640px;margin:0 auto;height:auto;border-radius:10px;background:#fff;box-shadow:0 0 0 .5px rgba(0,58,110,.2),0 10px 30px rgba(0,58,110,.16)}
+.av-sug{display:flex;flex-direction:column;border:1px solid var(--borde);border-radius:14px;overflow:hidden;background:var(--interior)}.av-sug div{display:flex}.av-sug div+div{border-top:1px solid var(--borde)}
+.av-sug button{border:0;background:none;color:var(--tx);font-size:15px;min-height:46px;cursor:pointer}.av-sug button:first-child{flex:1;text-align:left;padding:8px 14px}.av-sug button:last-child{width:46px;color:var(--mu);font-size:20px}
 /* el autollenado de iPhone/Chrome pinta el campo de amarillo: se deja el vidrio */
 .campo input:-webkit-autofill,.campo input:-webkit-autofill:hover,.campo input:-webkit-autofill:focus,.campo input:-webkit-autofill:active{-webkit-text-fill-color:var(--tx);caret-color:var(--tx);-webkit-box-shadow:0 0 0 1000px transparent inset;box-shadow:0 0 0 1000px transparent inset;background-color:transparent!important;background-clip:text;-webkit-background-clip:text;transition:background-color 99999s ease-out 0s,color 99999s ease-out 0s}
 .campo input:autofill{background-color:transparent!important;background-clip:text;-webkit-background-clip:text;box-shadow:0 0 0 1000px transparent inset;-webkit-text-fill-color:var(--tx);transition:background-color 99999s ease-out 0s}

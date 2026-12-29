@@ -599,7 +599,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261229052955';
+const PANEL_V = '20261229161342';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2847,6 +2847,7 @@ async function eqApk(blob, nombre, avance) {   // a la APK se le pasa por pedazo
 }
 
 /*ESQUELA-FIN*/
+/*AVISOF-INI: de aquí a AVISOF-FIN también lo usa la app (esquelas/aviso_plantilla.html); armar.py lo copia. No usar aquí nada del panel fuera de $, el, gh, leerJSON, subirArchivo, guardarPDF, cargarPdfLib, REPO, actual y eqFila, eqLeeFila, EQ_PAR y EQ_MAX. */
 /* ======================= Avisos de fallecimiento =======================
    Todo se arma en el equipo (pdf-lib) con el estilo aprobado el 28/12/2026. Dos salidas con el mismo texto y en el mismo lugar:
    con la hoja membretada (oficios/membrete.pdf, del repositorio privado) y solo el texto, para imprimir en hojas que ya traen el membrete.
@@ -2962,8 +2963,8 @@ function avRecursos() {   // letra Carlito, y la hoja membretada desde el reposi
   const bin = async u => { const r = await fetch(u); if (!r.ok) throw new Error('No pude cargar la letra del aviso. Revisa tu internet.'); return r.arrayBuffer(); };
   return avRec || (avRec = (async () => {
     await cargarPdfLib();
-    if (!window.fontkit) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'fontkit.min.js'; s.onload = res; s.onerror = () => rej(new Error('No pude cargar el generador del aviso. Revisa tu internet.')); document.head.append(s); });
-    const [R, B, M] = await Promise.all([bin('carlito-Regular.ttf'), bin('carlito-Bold.ttf'), gh(`/repos/${REPO}/contents/oficios/membrete.pdf`, { headers: { Accept: 'application/vnd.github.raw+json' } }).then(r => r.arrayBuffer())]);
+    if (!window.fontkit) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = (window.AV_BASE || '') + 'fontkit.min.js'; s.onload = res; s.onerror = () => rej(new Error('No pude cargar el generador del aviso. Revisa tu internet.')); document.head.append(s); });
+    const [R, B, M] = await Promise.all([bin((window.AV_BASE || '') + 'carlito-Regular.ttf'), bin((window.AV_BASE || '') + 'carlito-Bold.ttf'), gh(`/repos/${REPO}/contents/oficios/membrete.pdf`, { headers: { Accept: 'application/vnd.github.raw+json' } }).then(r => r.arrayBuffer())]);
     return { R, B, M };
   })().catch(e => { avRec = null; throw e; }));
 }
@@ -3113,7 +3114,8 @@ $('#av-nuevo').addEventListener('click', () => { if (confirm('¿Borrar estos dat
   b.disabled = true; b.textContent = 'Preparando PDF…';
   try { guardarPDF(await avPDF(D, memb), `Aviso ${D.nombre.replace(/[\\/:*?"<>|]/g, '')} - ${suf}.pdf`); avLugGuardar(); } catch (x) { er.textContent = 'No se pudo crear el aviso: ' + x.message; }
   b.disabled = false; b.textContent = t;
-}));
+}));/*AVISOF-FIN*/
+
 
 /* Acceso a los videos de esquela desde la app normal, para una sola persona (esquelas/app.json). La llave de GitHub se guarda en el
    registro de Google de la Sección 80 (Propiedades del script), nunca en la app: la app solo le pide a Google crear y ver esquelas. */
