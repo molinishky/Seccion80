@@ -200,6 +200,8 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 /* avisos de fallecimiento */
 #av-part{display:flex;flex-direction:column;gap:14px}.av-fila{display:flex;flex-direction:column;gap:8px}.av-fila+.av-fila{border-top:1px solid var(--borde);padding-top:14px}
 #av-hoja canvas{display:block;width:100%;max-width:640px;margin:0 auto;height:auto;border-radius:10px;background:#fff;box-shadow:0 0 0 .5px rgba(0,58,110,.2),0 10px 30px rgba(0,58,110,.16)}
+.av-sug{display:flex;flex-direction:column;border:1px solid var(--borde);border-radius:14px;overflow:hidden;background:var(--interior)}.av-sug div{display:flex}.av-sug div+div{border-top:1px solid var(--borde)}
+.av-sug button{border:0;background:none;color:var(--tx);font-size:15px;min-height:46px;cursor:pointer}.av-sug button:first-child{flex:1;text-align:left;padding:8px 14px}.av-sug button:last-child{width:46px;color:var(--mu);font-size:20px}
 /* el autollenado de iPhone/Chrome pinta el campo de amarillo: se deja el vidrio */
 .campo input:-webkit-autofill,.campo input:-webkit-autofill:hover,.campo input:-webkit-autofill:focus,.campo input:-webkit-autofill:active{-webkit-text-fill-color:var(--tx);caret-color:var(--tx);-webkit-box-shadow:0 0 0 1000px transparent inset;box-shadow:0 0 0 1000px transparent inset;background-color:transparent!important;background-clip:text;-webkit-background-clip:text;transition:background-color 99999s ease-out 0s,color 99999s ease-out 0s}
 .campo input:autofill{background-color:transparent!important;background-clip:text;-webkit-background-clip:text;box-shadow:0 0 0 1000px transparent inset;-webkit-text-fill-color:var(--tx);transition:background-color 99999s ease-out 0s}
@@ -480,7 +482,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <span class="eq-l" id="av-vel-l">Velación</span>
       <div class="vac-ciclos" id="av-vel" role="group" aria-labelledby="av-vel-l"><button type="button" data-v="si" class="on" aria-pressed="true">Ponerla</button><button type="button" data-v="no" aria-pressed="false">No poner</button></div>
       <div id="av-vel-c" class="eq-col">
-        <div class="campo"><input id="av-vl" maxlength="120" placeholder="Lugar. Ej. Funerales del Carmen" aria-label="Lugar de la velación"></div>
+        <label for="av-vl">Lugar</label><div class="campo"><input id="av-vl" maxlength="120" placeholder="Ej. Capilla Sagrado Corazón de Jesús" aria-label="Lugar de la velación"></div><div class="av-sug" id="av-vl-s" role="group" aria-label="Lugares guardados" hidden></div>
         <div class="eq-2"><div><label for="av-vd">Día</label><div class="campo"><input id="av-vd" type="date"></div></div><div><label for="av-vh">A partir de</label><div class="campo"><input id="av-vh" type="time"></div></div></div>
         <p class="nota" id="av-vn" style="text-align:left" hidden></p>
         <label class="eq-chk"><input type="checkbox" id="av-va">Hora aproximada</label>
@@ -488,10 +490,10 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <span class="eq-l" id="av-mis-l">Misa y/o celebración</span>
       <div class="vac-ciclos" id="av-mis" role="group" aria-labelledby="av-mis-l"><button type="button" data-v="misa" class="on" aria-pressed="true">Misa</button><button type="button" data-v="celebracion" aria-pressed="false">Celebración</button><button type="button" data-v="ambas" aria-pressed="false">Misa y celebración</button><button type="button" data-v="no" aria-pressed="false">No poner</button></div>
       <div id="av-mis-c" class="eq-col">
-        <div class="campo"><input id="av-ml" maxlength="120" placeholder="Lugar. Ej. Santuario de la Virgen del Sagrario" aria-label="Lugar de la misa o celebración"></div>
+        <label for="av-ml">Lugar</label><div class="campo"><input id="av-ml" maxlength="120" placeholder="Ej. Santuario de la Virgen del Sagrario" aria-label="Lugar de la misa o celebración"></div><div class="av-sug" id="av-ml-s" role="group" aria-label="Lugares guardados" hidden></div>
         <div class="eq-2"><div><label for="av-md">Día</label><div class="campo"><input id="av-md" type="date"></div></div><div><label for="av-mh">Hora</label><div class="campo"><input id="av-mh" type="time"></div></div></div>
       </div>
-      <p class="nota" style="text-align:left">Deja vacío lo que todavía no se sepa: el aviso dirá «por confirmar».</p>
+      <p class="nota" style="text-align:left">Deja vacío lo que todavía no se sepa: el aviso dirá «por confirmar». En la velación, con lugar y sin hora, dirá «Su cuerpo está siendo velado en…».</p>
       <label for="av-otro">Otro dato (opcional)</label>
       <div class="campo"><input id="av-otro" maxlength="200" placeholder="Ej. Sepelio: al terminar la misa, en el panteón municipal"></div>
       <label for="av-fecha">Fecha del aviso</label>
@@ -596,7 +598,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261229045011';
+const PANEL_V = '20261229045949';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2864,8 +2866,14 @@ function avHora(h, vela) {   // «las 12:30 de la noche», «la 1:00 de la tarde
 const avAmanece = f => { const a = avMas(f, -1); return `${avF(a, a.slice(5, 7) !== f.slice(5, 7))} para amanecer ${avF(f)}`; };
 const avLista = a => { const u = a[a.length - 1]; return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(u.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? ' e ' : ' y ') + u; };
 function avNombres(s) { const a = avSinPunto(s).split(/\s*,\s*/).filter(Boolean); return a.some(x => / [ye] /i.test(x)) ? a.join(', ') : avLista(a); }
+/* «Capilla …» → «la Capilla …», «Santuario …» → «el Santuario …»; los demás (Funerales del Carmen) van tal cual */
+const avLugar = s => { s = avSinPunto(s).replace(/^en\s+/i, ''); return /^(capilla|parroquia|iglesia|funeraria|catedral|bas[ií]lica|sala)\b/i.test(s) ? 'la ' + s : /^(templo|santuario|pante[oó]n|sal[oó]n|velatorio|domicilio|auditorio)\b/i.test(s) ? 'el ' + s : s; };
+function avVelacion(lugar, dia, hora, aprox) {   // con lugar y sin hora ya está siendo velado
+  const l = avLugar(lugar); if (l && !hora) return [[0, 'Su cuerpo está siendo velado en '], [1, l], [0, dia ? `, desde el ${avF(dia)}.` : '.']];
+  return [[1, 'Velación: '], ...avCuando(lugar, dia, hora, true, aprox)];
+}
 function avCuando(lugar, dia, hora, vela, aprox) {   // trozos [negrita, texto]; lo que falte sale «por confirmar»
-  const t = [], falta = []; lugar = avSinPunto(lugar).replace(/^en\s+/i, '');
+  const t = [], falta = []; lugar = avLugar(lugar);
   if (!lugar && !dia && !hora) return [[0, 'por confirmar.']];
   const h = hora && avHora(hora, vela), nn = vela && dia && hora && avNoche(hora);
   if (vela) {
@@ -2940,7 +2948,7 @@ function avParticipan(filas, fam) {
 function avDatos() {
   const v = i => $('#av-' + i).value, P = [], q = avQuien(), par = avParticipan(avFilas(), $('#av-fam').checked), m = avOn('mis');
   if (par) P.push(par);
-  if (avOn('vel') === 'si') P.push([[1, 'Velación: '], ...avCuando(v('vl'), v('vd'), v('vh'), true, $('#av-va').checked)]);
+  if (avOn('vel') === 'si') P.push(avVelacion(v('vl'), v('vd'), v('vh'), $('#av-va').checked));
   if (m !== 'no') P.push([[1, { misa: 'Misa: ', celebracion: 'Celebración: ', ambas: 'Misa y celebración: ' }[m]], ...avCuando(v('ml'), v('md'), v('mh'), false)]);
   const o = avSinPunto(v('otro')), k = o.indexOf(':'); if (o) P.push(k > 0 && k < 30 ? [[1, o.slice(0, k + 1)], [0, o.slice(k + 1) + '.']] : [[0, o + '.']]);
   P.push([[0, 'Nos unimos al dolor de su familia y amistades, y les expresamos nuestras más sinceras condolencias, deseándoles pronta resignación.']]);
@@ -3006,6 +3014,29 @@ async function avVista() {
     c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Vista previa del aviso en hoja membretada'); $('#av-hoja').replaceChildren(c); er.textContent = '';
   } catch (e) { if (mia === avVuelta) er.textContent = e.message; }
 }
+/* ---------- Lugares guardados (avisos/lugares.json, repositorio privado: los mismos en todos los equipos) ----------
+   Se guardan al descargar un aviso, para no guardar nombres a medio escribir. */
+const AV_LUG = 'avisos/lugares.json', avClave = s => avSinPunto(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(en )?((el|la) )?/, '');
+let avLug = null;
+async function avLugLeer() { const j = await leerJSON(AV_LUG); return avLug = (j && j.lugares) || []; }
+async function avLugCambia(fn, msg) {   // lee lo más nuevo antes de guardar, por si lo cambió otro equipo
+  const a = await avLugLeer(), n = fn(a.slice()); if (JSON.stringify(n) === JSON.stringify(a)) return;
+  await subirArchivo(AV_LUG, new TextEncoder().encode(JSON.stringify({ lugares: n }, null, 1)), msg); avLug = n;
+}
+async function avLugGuardar() {
+  const L = [avOn('vel') === 'si' && $('#av-vl').value, avOn('mis') !== 'no' && $('#av-ml').value].map(x => x ? avSinPunto(x).replace(/^en\s+/i, '') : '').filter(x => x.length > 3);
+  try { if (L.length) await avLugCambia(a => { L.forEach(x => { if (!a.some(y => avClave(y) === avClave(x))) a.push(x); }); return a; }, 'Panel: lugar para los avisos'); } catch (e) {}   // si falla, el aviso ya se descargó
+}
+function avSugerir(i) {
+  const c = $(`#av-${i}-s`), k = avClave($('#av-' + i).value), T = (avLug || []).filter(x => avClave(x).includes(k) && x !== $('#av-' + i).value.trim()).sort((a, b) => avClave(b).startsWith(k) - avClave(a).startsWith(k) || a.localeCompare(b, 'es')).slice(0, 6);
+  c.hidden = !T.length; c.replaceChildren(...T.map(x => {
+    const f = el('div'), b = el('button', null, x), q = el('button', null, '×'); b.type = q.type = 'button'; q.setAttribute('aria-label', `Quitar ${x} de los lugares guardados`);
+    b.onclick = () => { $('#av-' + i).value = x; c.hidden = true; avCambio(); };
+    q.onclick = async () => { if (!confirm(`¿Quitar «${x}» de los lugares guardados?`)) return; try { await avLugCambia(a => a.filter(y => y !== x), 'Panel: quitar un lugar de los avisos'); avSugerir(i); } catch (e) { $('#av-err').textContent = 'No se pudo quitar: ' + e.message; } };
+    f.append(b, q); return f; }));
+}
+['vl', 'ml'].forEach(i => { ['focus', 'input'].forEach(t => $('#av-' + i).addEventListener(t, async () => { if (!avLug) try { await avLugLeer(); } catch (e) { return; } if (document.activeElement === $('#av-' + i)) avSugerir(i); }));
+  $('#f-av').addEventListener('focusin', e => { if (e.target.id !== 'av-' + i && !e.target.closest(`#av-${i}-s`)) $(`#av-${i}-s`).hidden = true; }); });
 function avCambio() {
   avSexos();
   const d = $('#av-vd').value, h = $('#av-vh').value, n = $('#av-vn'); n.hidden = !(d && h && avNoche(h)); if (!n.hidden) n.textContent = `Se entiende: ${avAmanece(d)}. Si no es así, cambia el día.`;
@@ -3034,7 +3065,7 @@ $('#av-nuevo').addEventListener('click', () => { if (confirm('¿Borrar estos dat
   if (!D.q.quien) { er.textContent = 'Escribe de quién se trata, por ejemplo: la mamá de nuestro compañero Juan Pérez.'; $('#av-quien-o').focus(); return; }
   if (ed && !/^\d{1,3}$/.test(ed)) { er.textContent = 'La edad va solo con números.'; $('#av-edad').focus(); return; }
   b.disabled = true; b.textContent = 'Preparando PDF…';
-  try { guardarPDF(await avPDF(D, memb), `Aviso ${D.nombre.replace(/[\\/:*?"<>|]/g, '')} - ${suf}.pdf`); } catch (x) { er.textContent = 'No se pudo crear el aviso: ' + x.message; }
+  try { guardarPDF(await avPDF(D, memb), `Aviso ${D.nombre.replace(/[\\/:*?"<>|]/g, '')} - ${suf}.pdf`); avLugGuardar(); } catch (x) { er.textContent = 'No se pudo crear el aviso: ' + x.message; }
   b.disabled = false; b.textContent = t;
 }));
 
