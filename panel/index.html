@@ -197,6 +197,9 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .eq-hora{font-size:18px;font-weight:800;color:var(--azul)}
 .eq-v>img{width:100%;max-width:480px;border-radius:12px;display:block}
 .eq-bar{height:8px;border-radius:4px;background:rgba(138,148,163,.25);overflow:hidden}.eq-bar i{display:block;height:100%;width:0;background:var(--azul);transition:width .3s}
+/* avisos de fallecimiento */
+#av-part{display:flex;flex-direction:column;gap:14px}.av-fila{display:flex;flex-direction:column;gap:8px}.av-fila+.av-fila{border-top:1px solid var(--borde);padding-top:14px}
+#av-hoja canvas{display:block;width:100%;max-width:640px;margin:0 auto;height:auto;border-radius:10px;background:#fff;box-shadow:0 0 0 .5px rgba(0,58,110,.2),0 10px 30px rgba(0,58,110,.16)}
 /* el autollenado de iPhone/Chrome pinta el campo de amarillo: se deja el vidrio */
 .campo input:-webkit-autofill,.campo input:-webkit-autofill:hover,.campo input:-webkit-autofill:focus,.campo input:-webkit-autofill:active{-webkit-text-fill-color:var(--tx);caret-color:var(--tx);-webkit-box-shadow:0 0 0 1000px transparent inset;box-shadow:0 0 0 1000px transparent inset;background-color:transparent!important;background-clip:text;-webkit-background-clip:text;transition:background-color 99999s ease-out 0s,color 99999s ease-out 0s}
 .campo input:autofill{background-color:transparent!important;background-clip:text;-webkit-background-clip:text;box-shadow:0 0 0 1000px transparent inset;-webkit-text-fill-color:var(--tx);transition:background-color 99999s ease-out 0s}
@@ -316,7 +319,8 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
       <button class="vidrio tarjeta" data-pfondo="1"><span class="f1"><span class="circ" style="background:#2E9E4B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10.5c0-3.6-3.4-6-7.5-6S4 6.9 4 10.5c0 2 1 3.6 2.5 4.7V19h3v-2h4v2h3v-3.6c1-.6 1.8-1.5 2.2-2.4H21v-3h-1.6c-.1-.5-.2-1-.4-1.5"/><path d="M9.5 8h4"/><path d="M15 2.5l2 2-2 2"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Préstamo del fondo de ahorro</b><span class="sub">Tope del 80 %, oficio en PDF y registro</span></button>
       <button class="vidrio tarjeta" data-faltas="1"><span class="f1"><span class="circ" style="background:#D32F2F"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9.5 14l5 5M14.5 14l-5 5"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Faltas</b><span class="sub">Faltas, incapacidades y permisos de cada ciclo, con PDF</span></button>
       <button class="vidrio tarjeta" data-saldos="1"><span class="f1"><span class="circ" style="background:#6A4FC8"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 10.5h6M9 13.5h4"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Chat</b><span class="sub">Saldos y movimientos de todos, y arregla errores de publicación</span></button>
-      <button class="vidrio tarjeta" data-esquela="1" style="grid-column:1/-1"><span class="f1"><span class="circ" style="background:#4A5568"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 8v8M9.5 10.5h5"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Videos de esquela</b><span class="sub">Llena los datos y descarga el video en 4K</span></button>
+      <button class="vidrio tarjeta" data-esquela="1"><span class="f1"><span class="circ" style="background:#4A5568"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 8v8M9.5 10.5h5"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Videos de esquela</b><span class="sub">Llena los datos y descarga el video en 4K</span></button>
+      <button class="vidrio tarjeta" data-avisof="1"><span class="f1"><span class="circ" style="background:#37474F"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Aviso de fallecimiento</b><span class="sub">En hoja membretada o para imprimir en membrete</span></button>
     </div>
   </div>
 </main>
@@ -451,6 +455,52 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
   </div>
 </main>
 
+<!-- ============ AVISOS DE FALLECIMIENTO ============ -->
+<main id="s-avisof" class="app" hidden>
+  <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Aviso de fallecimiento</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
+  <div class="franjas"><i></i><i></i><i></i><i></i></div>
+  <div class="pila">
+    <form id="f-av" class="vidrio eq-form" autocomplete="off">
+      <label for="av-nombre">Nombre de la persona fallecida</label>
+      <div class="campo"><input id="av-nombre" maxlength="80" placeholder="Nombre completo, con acentos"></div>
+      <div class="eq-2" style="grid-template-columns:minmax(0,5fr) minmax(0,3fr)"><div><label for="av-quien">Era nuestro</label><div class="campo"><select id="av-quien"><option value="compañero jubilado">compañero jubilado</option><option value="compañera jubilada">compañera jubilada</option><option value="compañero">compañero</option><option value="compañera">compañera</option><option value="otro">Otro (escribirlo)</option></select></div></div>
+      <div><label for="av-edad">Edad</label><div class="campo"><input id="av-edad" inputmode="numeric" maxlength="3" placeholder="Opcional"></div></div></div>
+      <div id="av-quien-oc" hidden><label for="av-quien-o">El fallecimiento de…</label><div class="campo" style="margin-top:6px"><input id="av-quien-o" maxlength="120" placeholder="Ej. la mamá de nuestro compañero Juan Pérez"></div></div>
+      <span class="eq-l">Quién lo participa</span>
+      <div id="av-part"></div>
+      <button type="button" class="eq-mas" id="av-mas">+ Agregar a alguien más</button>
+      <label class="eq-chk"><input type="checkbox" id="av-fam">Poner «y demás familiares»</label>
+      <span class="eq-l" id="av-vel-l">Velación</span>
+      <div class="vac-ciclos" id="av-vel" role="group" aria-labelledby="av-vel-l"><button type="button" data-v="si" class="on" aria-pressed="true">Ponerla</button><button type="button" data-v="no" aria-pressed="false">No poner</button></div>
+      <div id="av-vel-c" class="eq-col">
+        <div class="campo"><input id="av-vl" maxlength="120" placeholder="Lugar. Ej. Funerales del Carmen" aria-label="Lugar de la velación"></div>
+        <div class="eq-2"><div><label for="av-vd">Día</label><div class="campo"><input id="av-vd" type="date"></div></div><div><label for="av-vh">A partir de</label><div class="campo"><input id="av-vh" type="time"></div></div></div>
+        <p class="nota" id="av-vn" style="text-align:left" hidden></p>
+        <label class="eq-chk"><input type="checkbox" id="av-va">Hora aproximada</label>
+      </div>
+      <span class="eq-l" id="av-mis-l">Misa y/o celebración</span>
+      <div class="vac-ciclos" id="av-mis" role="group" aria-labelledby="av-mis-l"><button type="button" data-v="misa" class="on" aria-pressed="true">Misa</button><button type="button" data-v="celebracion" aria-pressed="false">Celebración</button><button type="button" data-v="ambas" aria-pressed="false">Misa y celebración</button><button type="button" data-v="no" aria-pressed="false">No poner</button></div>
+      <div id="av-mis-c" class="eq-col">
+        <div class="campo"><input id="av-ml" maxlength="120" placeholder="Lugar. Ej. Santuario de la Virgen del Sagrario" aria-label="Lugar de la misa o celebración"></div>
+        <div class="eq-2"><div><label for="av-md">Día</label><div class="campo"><input id="av-md" type="date"></div></div><div><label for="av-mh">Hora</label><div class="campo"><input id="av-mh" type="time"></div></div></div>
+      </div>
+      <p class="nota" style="text-align:left">Deja vacío lo que todavía no se sepa: el aviso dirá «por confirmar».</p>
+      <label for="av-otro">Otro dato (opcional)</label>
+      <div class="campo"><input id="av-otro" maxlength="200" placeholder="Ej. Sepelio: al terminar la misa, en el panteón municipal"></div>
+      <label for="av-fecha">Fecha del aviso</label>
+      <div class="campo"><input id="av-fecha" type="date"></div>
+    </form>
+    <div class="titulo-sec">Vista previa</div>
+    <div id="av-hoja"><p class="nota">Preparando la hoja…</p></div>
+    <p class="err" id="av-verr" role="alert"></p>
+    <p class="err" id="av-err" role="alert"></p>
+    <button class="btn" type="button" id="av-con">PDF con hoja membretada</button>
+    <button class="btn sec" type="button" id="av-sin">PDF para imprimir en membrete</button>
+    <p class="nota">El segundo trae solo el texto, acomodado para las hojas que ya tienen el membrete impreso. Imprímelo en A4 y al 100 %, sin ajustar a la página.</p>
+    <button class="eq-mas" type="button" id="av-nuevo" style="align-self:center">Borrar los datos y empezar otro</button>
+  </div>
+</main>
+
 <!-- ============ BUSCAR PIN ============ -->
 <main id="s-pin" class="app" hidden>
   <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Buscar PIN</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
@@ -528,8 +578,8 @@ async function subirArchivo(ruta, buf, msg) {
 async function corridas() { const r = await gh(`/repos/${REPO}/actions/workflows/actualizar.yml/runs?per_page=5&t=${Date.now()}`); return (await r.json()).workflow_runs || []; }
 
 /* ======================= Pantallas ======================= */
-const PANT = ['entrar', 'llave', 'inicio', 'subir', 'proceso', 'historial', 'pin', 'vac', 'faltas', 'pfondo', 'saldos', 'buzon', 'esquela'];
-const ORDEN = { entrar: 0, llave: 0, inicio: 0, subir: 1, historial: 2, proceso: 2, pin: 4, vac: 1, faltas: 1, pfondo: 1, saldos: 1, buzon: 1, esquela: 1 };
+const PANT = ['entrar', 'llave', 'inicio', 'subir', 'proceso', 'historial', 'pin', 'vac', 'faltas', 'pfondo', 'saldos', 'buzon', 'esquela', 'avisof'];
+const ORDEN = { entrar: 0, llave: 0, inicio: 0, subir: 1, historial: 2, proceso: 2, pin: 4, vac: 1, faltas: 1, pfondo: 1, saldos: 1, buzon: 1, esquela: 1, avisof: 1 };
 const NAV = $('#nav'), BURB = el('span', 'burbuja'); NAV.prepend(BURB);
 const TABS = [...NAV.querySelectorAll('button')];
 let actual = null;
@@ -539,7 +589,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261228160808';
+const PANEL_V = '20261229042011';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -567,6 +617,7 @@ function ir(p, dir) {
   if (p === 'pfondo') { limpiarPF(); cargarPF(); setTimeout(() => $('#pf-ibm').focus(), 300); }
   $('#ch-barra').hidden = p !== 'saldos';
   if (p === 'saldos') abrirSaldos();
+  if (p === 'avisof') avForma();
   if (p === 'esquela') { eqForma(); eqCargar(); eaCargar(); }
 }
 window.addEventListener('resize', () => marcarBurbuja(actual, true));
@@ -581,6 +632,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-pfondo]')) ir('pfondo');
   if (e.target.closest('[data-saldos]')) ir('saldos');
   if (e.target.closest('[data-esquela]')) ir('esquela');
+  if (e.target.closest('[data-avisof]')) ir('avisof');
 });
 // Arrastrar la burbuja por la barra de abajo
 (() => {
@@ -2785,6 +2837,161 @@ async function eqApk(blob, nombre, avance) {   // a la APK se le pasa por pedazo
 }
 
 /*ESQUELA-FIN*/
+/* ======================= Avisos de fallecimiento =======================
+   Todo se arma en el equipo (pdf-lib) con el estilo aprobado el 28/12/2026. Dos salidas con el mismo texto y en el mismo lugar:
+   con la hoja membretada (oficios/membrete.pdf, del repositorio privado) y solo el texto, para imprimir en hojas que ya traen el membrete.
+   Los datos del último aviso quedan solo en este equipo, para corregirlo cuando se confirme la misa. */
+const AV_LS = 's80_aviso', AV_IDS = ['nombre', 'quien', 'quien-o', 'edad', 'vl', 'vd', 'vh', 'ml', 'md', 'mh', 'otro', 'fecha'], AV_CHK = ['va', 'fam'];
+const AV_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], AV_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+let avListo = false, avT = null, avVuelta = 0, avRec = null;
+const avHoy = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const avTxt = s => String(s || '').normalize('NFC').replace(/[^\u0020-\u007e\u00a0-\u017f\u2013\u2014\u2018-\u201d\u2022\u2026]/g, ' ').replace(/\s+/g, ' ').trim();
+const avSinPunto = s => avTxt(s).replace(/[.,;:\s]+$/, '');
+const avF = (s, mes = true) => { const d = new Date(s + 'T12:00:00'); return `${AV_DIA[d.getDay()]} ${d.getDate()}${mes ? ' de ' + AV_MES[d.getMonth()] : ''}`; };
+const avMas = (s, n) => { const d = new Date(s + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const avNoche = h => +h.slice(0, 2) < 5;
+function avHora(h, vela) {   // «las 12:30 de la noche», «la 1:00 de la tarde»
+  const H = +h.slice(0, 2), h12 = H % 12 || 12, p = H < 5 ? (vela ? 'de la noche' : 'de la madrugada') : H < 12 ? 'de la mañana' : h === '12:00' ? 'del día' : H < 19 ? 'de la tarde' : 'de la noche';
+  return [h12 === 1 ? 'la' : 'las', `${h12}:${h.slice(3, 5)} ${p}`];
+}
+const avAmanece = f => { const a = avMas(f, -1); return `${avF(a, a.slice(5, 7) !== f.slice(5, 7))} para amanecer ${avF(f)}`; };
+const avLista = a => { const u = a[a.length - 1]; return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (/^h?i(?!e)/i.test(u.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) ? ' e ' : ' y ') + u; };
+function avNombres(s) { const a = avSinPunto(s).split(/\s*,\s*/).filter(Boolean); return a.some(x => / [ye] /i.test(x)) ? a.join(', ') : avLista(a); }
+function avCuando(lugar, dia, hora, vela, aprox) {   // trozos [negrita, texto]; lo que falte sale «por confirmar»
+  const t = [], falta = []; lugar = avSinPunto(lugar).replace(/^en\s+/i, '');
+  if (!lugar && !dia && !hora) return [[0, 'por confirmar.']];
+  const h = hora && avHora(hora, vela), nn = vela && dia && hora && avNoche(hora);
+  if (vela) {
+    if (lugar) t.push([0, 'en ' + lugar]);
+    if (hora) { if (t.length) t.push([0, ', ']); t.push([0, `${aprox ? 'aproximadamente ' : ''}a partir de ${h[0]} `], [1, h[1]]); }
+    if (dia) t.push([0, (nn ? ', ' + avAmanece(dia) : hora ? ' del ' + avF(dia) : (t.length ? ', el ' : 'el ') + avF(dia))]);
+  } else {
+    if (dia) t.push([0, avF(dia)]);
+    if (hora) t.push([0, `${t.length ? ', ' : ''}a ${h[0]} `], [1, h[1]]);
+    if (lugar) t.push([0, (t.length ? ', ' : '') + 'en ' + lugar]);
+  }
+  if (!dia) falta.push('día'); if (!hora) falta.push('hora'); if (!lugar) falta.push('lugar');
+  t.push([0, falta.length ? `; ${avLista(falta)} por confirmar.` : '.']); return t;
+}
+const avOn = g => $(`#av-${g} .on`).dataset.v;
+function avPoner(g, v) { document.querySelectorAll(`#av-${g} button`).forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); $(`#av-${g}-c`).hidden = v === 'no'; }
+function avFila(t = '', n = '', c = false) {
+  const f = eqFila(t, n), l = el('label', 'eq-chk'), i = el('input', 'av-comp'); f.className = 'av-fila'; i.type = 'checkbox'; i.checked = c;
+  l.append(i, 'Escribir «compañero» antes del nombre'); f.lastChild.after(l); return f;
+}
+const avFilas = () => [...document.querySelectorAll('.av-fila')].map(f => { const x = eqLeeFila(f); return { t: x.titulo, n: x.nombres[0] || '', c: f.querySelector('.av-comp').checked }; });
+function avParticipan(filas, fam) {
+  const G = filas.filter(g => g.t || g.n); if (!G.length && !fam) return null;
+  const plural = G.length !== 1 || fam || /^sus\b/i.test(G[0].t) || (!G[0].t && /,| [ye] /.test(G[0].n)), t = [[0, plural ? 'Lo participan ' : 'Lo participa ']], nombres = G.some(g => g.n);
+  G.forEach((g, i) => {
+    if (i) t.push([0, nombres ? '; ' : i === G.length - 1 && !fam ? ' y ' : ', ']);
+    const ti = avSinPunto(g.t).replace(/^(Sus?)\b/, x => x.toLowerCase());
+    if (ti) t.push([0, ti + (g.n ? ', ' : '')]);
+    if (g.n) {
+      const fem = !/ y /.test(ti) && /(as?|madre)$/i.test(ti), pl = /^sus\b/i.test(ti) || (!ti && /,| [ye] /.test(g.n));
+      if (g.c) t.push([0, `${pl ? (fem ? 'las compañeras' : 'los compañeros') : fem ? 'la compañera' : 'el compañero'} `]);
+      t.push([1, avNombres(g.n)]);
+    }
+  });
+  if (fam) t.push([0, G.length ? (nombres ? ', y demás familiares' : ' y demás familiares') : 'sus familiares']);
+  t.push([0, '.']); return t;
+}
+function avDatos() {
+  const v = i => $('#av-' + i).value, P = [], q = v('quien'), par = avParticipan(avFilas(), $('#av-fam').checked), m = avOn('mis');
+  if (par) P.push(par);
+  if (avOn('vel') === 'si') P.push([[1, 'Velación: '], ...avCuando(v('vl'), v('vd'), v('vh'), true, $('#av-va').checked)]);
+  if (m !== 'no') P.push([[1, { misa: 'Misa: ', celebracion: 'Celebración: ', ambas: 'Misa y celebración: ' }[m]], ...avCuando(v('ml'), v('md'), v('mh'), false)]);
+  const o = avSinPunto(v('otro')), k = o.indexOf(':'); if (o) P.push(k > 0 && k < 30 ? [[1, o.slice(0, k + 1)], [0, o.slice(k + 1) + '.']] : [[0, o + '.']]);
+  P.push([[0, 'Nos unimos al dolor de su familia y amistades, y les expresamos nuestras más sinceras condolencias, deseándoles pronta resignación.']]);
+  const f = new Date((v('fecha') || avHoy()) + 'T12:00:00'), edad = avTxt(v('edad'));
+  return { nombre: avTxt(v('nombre')).toLocaleUpperCase('es-MX'), nuestro: q !== 'otro', quien: q === 'otro' ? avSinPunto(v('quien-o')).replace(/^de\s+/i, '') : q, edad: edad && `a la edad de ${edad} ${edad === '1' ? 'año' : 'años'}.`, parrafos: P,
+    fecha: `Tamazula de Gordiano, Jal., a ${f.getDate()} de ${AV_MES[f.getMonth()]} de ${f.getFullYear()}` };
+}
+function avRecursos() {   // letra Carlito, y la hoja membretada desde el repositorio privado (una sola vez)
+  const bin = async u => { const r = await fetch(u); if (!r.ok) throw new Error('No pude cargar la letra del aviso. Revisa tu internet.'); return r.arrayBuffer(); };
+  return avRec || (avRec = (async () => {
+    await cargarPdfLib();
+    if (!window.fontkit) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'fontkit.min.js'; s.onload = res; s.onerror = () => rej(new Error('No pude cargar el generador del aviso. Revisa tu internet.')); document.head.append(s); });
+    const [R, B, M] = await Promise.all([bin('carlito-Regular.ttf'), bin('carlito-Bold.ttf'), gh(`/repos/${REPO}/contents/oficios/membrete.pdf`, { headers: { Accept: 'application/vnd.github.raw+json' } }).then(r => r.arrayBuffer())]);
+    return { R, B, M };
+  })().catch(e => { avRec = null; throw e; }));
+}
+async function avPDF(D, membretada) {
+  const X = await avRecursos(), { PDFDocument, PrintScaling, rgb } = window.PDFLib, doc = membretada ? await PDFDocument.load(X.M) : await PDFDocument.create();
+  doc.registerFontkit(window.fontkit);
+  const page = membretada ? doc.getPages()[0] : doc.addPage([595.32, 841.92]), F = [await doc.embedFont(X.R), await doc.embedFont(X.B)], ink = rgb(0, 0, 0), ALTO = 841.92;
+  const X0 = 187, W = 395.6, CX = X0 + W / 2, an = (b, t, z) => F[b].widthOfTextAtSize(t, z);
+  const pon = (b, t, x, y, z) => page.drawText(t, { x, y: ALTO - y, size: z, font: F[b], color: ink }), cen = (b, t, y, z, cx = CX) => pon(b, t, cx - an(b, t, z) / 2, y, z);
+  const renglones = (segs, z) => {   // palabras (pueden mezclar negrita y normal, como «Ramírez.») acomodadas en renglones
+    const pal = []; let c = null;
+    segs.forEach(([b, t]) => t.split(/( )/).forEach(p => { if (p === ' ') c = null; else if (p) { if (!c) pal.push(c = { p: [], w: 0 }); c.p.push([b, p]); c.w += an(b, p, z); } }));
+    const L = [[]], e = an(0, ' ', z); let w = 0;
+    pal.forEach(x => { if (L[L.length - 1].length && w + e + x.w > W) { L.push([]); w = 0; } const l = L[L.length - 1]; w += (l.length ? e : 0) + x.w; l.push(x); });
+    return L;
+  };
+  const pinta = (L, y, z, lh, modo) => L.forEach((l, i) => {
+    const tot = l.reduce((a, x) => a + x.w, 0), e0 = an(0, ' ', z), e = modo === 'just' && i < L.length - 1 && l.length > 1 ? (W - tot) / (l.length - 1) : e0;
+    let x = modo === 'cen' ? CX - (tot + e0 * (l.length - 1)) / 2 : X0; l.forEach(q => { let xx = x; q.p.forEach(([b, t]) => { pon(b, t, xx, y + i * lh, z); xx += an(b, t, z); }); x += q.w + e; });
+  });
+  /* El cierre y las firmas van fijos; lo de arriba usa la letra aprobada (13.5) y solo se achica si no cabe */
+  const Y0 = 231.5, FIN = 563, arma = s => {
+    const z = 13.5 * s, lh = 17.5 * s, it = []; let y = Y0 + 34.8 * s;
+    const a = renglones([[0, 'El Comité Ejecutivo Local de la Sección 80 del S.T.I.A.S.R.M. comunica, con profundo pesar, el sensible fallecimiento de ' + (D.nuestro ? 'nuestro' : D.quien || '…')]], z), b = D.nuestro ? renglones([[0, D.quien]], z) : [];
+    it.push([a, y, z, lh, 'cen']); y += (a.length - 1) * lh; if (b.length) { y += lh; it.push([b, y, z, lh, 'cen']); }
+    let zn = 22.5 * s; const nom = [[1, D.nombre || 'NOMBRE COMPLETO']]; while (renglones(nom, zn).length > 1 && zn > 18 * s) zn -= .5;
+    const n = renglones(nom, zn); y += 38.9 * s; it.push([n, y, zn, zn * 1.12, 'cen']); y += (n.length - 1) * zn * 1.12;
+    if (D.edad) { y += 23.3 * s; it.push([renglones([[0, D.edad]], z), y, z, lh, 'cen']); }
+    D.parrafos.forEach((p, i) => { y += (i ? 27.9 : 31) * s; const L = renglones(p, z); it.push([L, y, z, lh, 'just', 1]); y += (L.length - 1) * lh; });
+    y += 30.9 * s; it.push([renglones([[1, 'Descanse en paz.']], 14.5 * s), y, 14.5 * s, lh, 'cen', 1]); return { it, y };
+  };
+  let s = 1, A = arma(s); while (A.y > FIN && s > .5) A = arma(s -= .02);
+  if (A.y > FIN) throw new Error('El texto es demasiado largo para una hoja. Quita algunos nombres.');
+  const huecos = A.it.filter(x => x[5]).length, extra = Math.min(9, (FIN - A.y) / huecos); let k = 0;
+  cen(1, 'AVISO DE FALLECIMIENTO', Y0, 19.5);
+  A.it.forEach(([L, y, z, lh, m, h]) => { if (h) k++; pinta(L, y + k * extra, z, lh, m); });
+  cen(1, 'Atentamente', 593.2, 12.5); cen(1, '"Por la Emancipación de México"', 608.9, 12.5); cen(0, D.fecha, 624.5, 12.5); cen(1, '"Por el Comité Ejecutivo Local"', 640.1, 12.5);
+  [[195, 'Juan Ramón Barajas Martínez', 'Secretario General'], [400.8, 'Edgar Eduardo Molina Macías', 'Secretario de Relaciones']].forEach(([x, n, c]) => {
+    page.drawLine({ start: { x, y: ALTO - 688.5 }, end: { x: x + 173.8, y: ALTO - 688.5 }, thickness: .6, color: ink }); cen(0, n, 703.8, 12.5, x + 86.9); cen(1, c, 719.4, 12.5, x + 86.9); });
+  pon(0, 'C.c.p. Archivo.', X0, 752, 8);
+  doc.setTitle('Aviso de fallecimiento - ' + D.nombre); doc.setAuthor('Sección 80'); doc.catalog.getOrCreateViewerPreferences().setPrintScaling(PrintScaling.None);
+  return doc.save();
+}
+async function avVista() {
+  clearTimeout(avT); const mia = ++avVuelta, er = $('#av-verr');
+  try {
+    const bytes = await avPDF(avDatos(), true); if (mia !== avVuelta) return;
+    const d = await pdfjsLib.getDocument({ data: bytes }).promise, p = await d.getPage(1), c = document.createElement('canvas'), vp = p.getViewport({ scale: 2 }); c.width = vp.width; c.height = vp.height;
+    await p.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; d.destroy(); if (mia !== avVuelta) return;
+    c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Vista previa del aviso en hoja membretada'); $('#av-hoja').replaceChildren(c); er.textContent = '';
+  } catch (e) { if (mia === avVuelta) er.textContent = e.message; }
+}
+function avCambio() {
+  $('#av-quien-oc').hidden = $('#av-quien').value !== 'otro';
+  const d = $('#av-vd').value, h = $('#av-vh').value, n = $('#av-vn'); n.hidden = !(d && h && avNoche(h)); if (!n.hidden) n.textContent = `Se entiende: ${avAmanece(d)}. Si no es así, cambia el día.`;
+  $('#av-mas').hidden = document.querySelectorAll('.av-fila').length >= EQ_MAX;
+  const g = { vel: avOn('vel'), mis: avOn('mis'), filas: avFilas() }; AV_IDS.forEach(i => { g[i] = $('#av-' + i).value; }); AV_CHK.forEach(i => { g[i] = $('#av-' + i).checked; });
+  try { localStorage.setItem(AV_LS, JSON.stringify(g)); } catch (e) {}
+  clearTimeout(avT); avT = setTimeout(avVista, 400);
+}
+function avLlenar(g) {
+  AV_IDS.forEach(i => { $('#av-' + i).value = g[i] || (i === 'quien' ? 'compañero jubilado' : i === 'fecha' ? avHoy() : ''); }); AV_CHK.forEach(i => { $('#av-' + i).checked = !!g[i]; });
+  avPoner('vel', g.vel || 'si'); avPoner('mis', g.mis || 'misa'); $('#av-part').replaceChildren(...(g.filas && g.filas.length ? g.filas : [{}]).map(x => avFila(x.t, x.n, x.c))); $('#av-err').textContent = ''; avCambio();
+}
+function avForma() { if (avListo) return avVista(); avListo = true; let g = null; try { g = JSON.parse(localStorage.getItem(AV_LS)); } catch (e) {} avLlenar(g || {}); }
+$('#f-av').addEventListener('input', avCambio); $('#f-av').addEventListener('change', avCambio); $('#f-av').addEventListener('submit', e => e.preventDefault());
+['vel', 'mis'].forEach(g => $('#av-' + g).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { avPoner(g, b.dataset.v); avCambio(); } }));
+$('#av-mas').addEventListener('click', () => { $('#av-part').append(avFila()); avCambio(); });
+$('#av-nuevo').addEventListener('click', () => { if (confirm('¿Borrar estos datos y empezar otro aviso?')) { avLlenar({}); $('#f-av').scrollIntoView({ behavior: 'smooth' }); } });
+[['#av-con', true, 'hoja membretada'], ['#av-sin', false, 'para imprimir en membrete']].forEach(([id, memb, suf]) => $(id).addEventListener('click', async e => {
+  const b = e.currentTarget, t = b.textContent, er = $('#av-err'), D = avDatos(), ed = $('#av-edad').value.trim(); er.textContent = '';
+  if (!D.nombre) { er.textContent = 'Falta el nombre de la persona fallecida.'; $('#av-nombre').focus(); return; }
+  if (!D.quien) { er.textContent = 'Escribe de quién se trata, por ejemplo: la mamá de nuestro compañero Juan Pérez.'; $('#av-quien-o').focus(); return; }
+  if (ed && !/^\d{1,3}$/.test(ed)) { er.textContent = 'La edad va solo con números.'; $('#av-edad').focus(); return; }
+  b.disabled = true; b.textContent = 'Preparando PDF…';
+  try { guardarPDF(await avPDF(D, memb), `Aviso ${D.nombre.replace(/[\\/:*?"<>|]/g, '')} - ${suf}.pdf`); } catch (x) { er.textContent = 'No se pudo crear el aviso: ' + x.message; }
+  b.disabled = false; b.textContent = t;
+}));
+
 /* Acceso a los videos de esquela desde la app normal, para una sola persona (esquelas/app.json). La llave de GitHub se guarda en el
    registro de Google de la Sección 80 (Propiedades del script), nunca en la app: la app solo le pide a Google crear y ver esquelas. */
 let EA_LISTO = false;
