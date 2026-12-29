@@ -465,6 +465,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
     <form id="f-av" class="vidrio eq-form" autocomplete="off">
       <label for="av-nombre">Nombre de la persona fallecida</label>
       <div class="campo"><input id="av-nombre" maxlength="80" placeholder="Nombre completo, con acentos"></div>
+      <div id="av-borro" class="eq-col" role="status" hidden><p class="nota" style="text-align:left">Es otro nombre: se borraron los datos del aviso anterior.</p><button type="button" class="eq-mas" id="av-recupera">Recuperarlos con este nombre</button></div>
       <div id="av-sxn" class="eq-col" hidden><p class="nota" style="text-align:left">Ese nombre puede ser de hombre o de mujer. ¿Cuál es?</p><div class="vac-ciclos" id="av-sx" role="group" aria-label="Hombre o mujer"></div></div>
       <span class="eq-l" id="av-tipo-l">Quién falleció</span>
       <input type="hidden" id="av-tipo" value="jubilado">
@@ -598,7 +599,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261229052244';
+const PANEL_V = '20261229052955';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -3060,22 +3061,41 @@ function avSugerir(i) {
 }
 ['vl', 'ml'].forEach(i => { ['focus', 'input'].forEach(t => $('#av-' + i).addEventListener(t, async () => { if (!avLug[i]) try { await avLugLeer(i); } catch (e) { return; } if (document.activeElement === $('#av-' + i)) avSugerir(i); }));
   $('#f-av').addEventListener('focusin', e => { if (e.target.id !== 'av-' + i && !e.target.closest(`#av-${i}-s`)) $(`#av-${i}-s`).hidden = true; }); });
+/* ---------- Los datos se borran solos: a las 24 horas sin entrar, o al escribir el nombre de otra persona ---------- */
+const AV_DURA = 864e5; let avRef = '', avAntes = null, avUso = 0, avBorro = 0;   // avRef: de quién son los datos que están puestos
+function avEstado() { const g = { vel: avOn('vel'), mis: avOn('mis'), filas: avFilas(), mano: avMano, ref: avRef, t: avUso }; AV_IDS.forEach(i => { g[i] = $('#av-' + i).value; }); AV_CHK.forEach(i => { g[i] = $('#av-' + i).checked; }); return g; }
+function avMismo(a, b) {   // ¿es la misma persona? Corregir letras o acentos, o completar apellidos, no cuenta como nombre nuevo
+  let [A, B] = [a, b].map(n => avPal(n).map(w => w === 'ma' ? 'maria' : w)); const x = avSexo(a), y = avSexo(b); if (x[1] && y[1] && x[0] !== y[0]) return false;   // Mario y María
+  if (A.length > B.length) [A, B] = [B, A]; B = B.slice(); return A.every(w => { const i = B.findIndex(q => avCerca(w, q) < 9 || avCerca(q, w) < 9); if (i >= 0) B.splice(i, 1); return i >= 0; });
+}
+function avNombreNuevo() {
+  const n = avTxt($('#av-nombre').value); if (!n) return;
+  if (avRef && !avMismo(avRef, n)) { const g = avEstado(), v = $('#av-borro').hidden; avLlenar({ nombre: n }); $('#av-borro').hidden = v; avAntes = g; avBorro = Date.now(); setTimeout(() => { $('#av-borro').hidden = !avAntes; }, 300); }   // con espera: si se tocó un botón, que no se mueva bajo el dedo
+  avRef = n;
+}
+$('#av-nombre').addEventListener('change', avNombreNuevo);
+$('#av-recupera').addEventListener('click', () => { if (avAntes) avLlenar({ ...avAntes, nombre: $('#av-nombre').value, ref: avRef, mano: null }); });
+function avCaduca() { if (avListo && avUso && Date.now() - avUso > AV_DURA) avLlenar({}); avUso = Date.now(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && actual === 'avisof') { avCaduca(); avCambio(); } });
 function avCambio() {
   avSexos();
   const d = $('#av-vd').value, h = $('#av-vh').value, n = $('#av-vn'); n.hidden = !(d && h && avNoche(h)); if (!n.hidden) n.textContent = `Se entiende: ${avAmanece(d)}. Si no es así, cambia el día.`;
   $('#av-mas').hidden = document.querySelectorAll('.av-fila').length >= EQ_MAX;
-  const g = { vel: avOn('vel'), mis: avOn('mis'), filas: avFilas(), mano: avMano }; AV_IDS.forEach(i => { g[i] = $('#av-' + i).value; }); AV_CHK.forEach(i => { g[i] = $('#av-' + i).checked; });
-  try { localStorage.setItem(AV_LS, JSON.stringify(g)); } catch (e) {}
+  const g = avEstado();
+  g.t = avUso = Date.now(); try { localStorage.setItem(AV_LS, JSON.stringify(g)); } catch (e) {}
   clearTimeout(avT); avT = setTimeout(avVista, 400);
 }
 function avLlenar(g) {
   if (!g.tipo && g.quien) g.tipo = /jubilad/.test(g.quien) ? 'jubilado' : g.quien === 'otro' ? 'otro' : 'activo';   // avisos guardados antes del cambio
   if (g.tipo === 'hijo') g.tipo = 'activo';   // los hijos de compañeros van como activos y los participan sus padres
-  Object.assign(avMano, { sx: null, dsx: null }, g.mano);
+  Object.assign(avMano, { sx: null, dsx: null }, g.mano); avRef = g.ref || avTxt(g.nombre); avAntes = null; $('#av-borro').hidden = true;
   AV_IDS.forEach(i => { $('#av-' + i).value = g[i] || (i === 'tipo' ? 'jubilado' : i === 'fecha' ? avHoy() : ''); }); AV_CHK.forEach(i => { $('#av-' + i).checked = !!g[i]; });
   avPoner('vel', g.vel || 'si'); avPoner('mis', g.mis || 'misa'); $('#av-part').replaceChildren(...(g.filas && g.filas.length ? g.filas : [{}]).map(x => avFila(x.t, x.n))); $('#av-err').textContent = ''; avCambio();
 }
-function avForma() { if (avListo) return avVista(); avListo = true; let g = null; try { g = JSON.parse(localStorage.getItem(AV_LS)); } catch (e) {} avLlenar(g || {}); }
+function avForma() {
+  if (avListo) { avCaduca(); return avCambio(); } avListo = true; let g = null; try { g = JSON.parse(localStorage.getItem(AV_LS)); } catch (e) {}
+  avLlenar(g && !(g.t && Date.now() - g.t > AV_DURA) ? g : {});
+}
 $('#f-av').addEventListener('input', avCambio); $('#f-av').addEventListener('change', avCambio); $('#f-av').addEventListener('submit', e => e.preventDefault());
 ['vel', 'mis'].forEach(g => $('#av-' + g).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { avPoner(g, b.dataset.v); avCambio(); } }));
 [['sx', '#av-nombre'], ['dsx', '#av-de']].forEach(([g, i]) => $('#av-' + g).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { avMano[g] = { n: avTxt($(i).value), v: b.dataset.v }; avCambio(); } }));
@@ -3083,7 +3103,9 @@ $('#av-tipos').addEventListener('click', e => { const b = e.target.closest('butt
 $('#av-mas').addEventListener('click', () => { $('#av-part').append(avFila()); avCambio(); });
 $('#av-nuevo').addEventListener('click', () => { if (confirm('¿Borrar estos datos y empezar otro aviso?')) { avLlenar({}); $('#f-av').scrollIntoView({ behavior: 'smooth' }); } });
 [['#av-con', true, 'hoja membretada'], ['#av-sin', false, 'para imprimir en membrete']].forEach(([id, memb, suf]) => $(id).addEventListener('click', async e => {
-  const b = e.currentTarget, t = b.textContent, er = $('#av-err'), ed = $('#av-edad').value.trim(); er.textContent = ''; await avLugRevisar(); const D = avDatos();
+  const b = e.currentTarget, t = b.textContent, er = $('#av-err'), ed = $('#av-edad').value.trim(); er.textContent = '';
+  if (Date.now() - avBorro < 700) { er.textContent = 'Es otro nombre: se borraron los datos del aviso anterior. Llena los nuevos o toca «Recuperarlos» debajo del nombre.'; return; }
+  await avLugRevisar(); const D = avDatos();
   if (!D.nombre) { er.textContent = 'Falta el nombre de la persona fallecida.'; $('#av-nombre').focus(); return; }
   if (D.q.falta) { er.textContent = 'Falta el nombre del compañero o la compañera.'; $('#av-de').focus(); return; }
   if (!D.q.quien) { er.textContent = 'Escribe de quién se trata, por ejemplo: la mamá de nuestro compañero Juan Pérez.'; $('#av-quien-o').focus(); return; }
