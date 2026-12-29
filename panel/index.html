@@ -598,7 +598,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261229050749';
+const PANEL_V = '20261229052244';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -3015,14 +3015,14 @@ async function avVista() {
     c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Vista previa del aviso en hoja membretada'); $('#av-hoja').replaceChildren(c); er.textContent = '';
   } catch (e) { if (mia === avVuelta) er.textContent = e.message; }
 }
-/* ---------- Lugares guardados (avisos/lugares.json, repositorio privado: los mismos en todos los equipos) ----------
+/* ---------- Lugares guardados: una lista para la velación y otra para la misa, sin mezclarse (repositorio privado: las mismas en todos los equipos) ----------
    Se guardan al descargar un aviso, para no guardar nombres a medio escribir. */
-const AV_LUG = 'avisos/lugares.json', avClave = s => avSinPunto(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(en )?((el|la) )?/, '');
-let avLug = null;
-async function avLugLeer() { const j = await leerJSON(AV_LUG); return avLug = (j && j.lugares) || []; }
-async function avLugCambia(fn, msg) {   // lee lo más nuevo antes de guardar, por si lo cambió otro equipo
-  const a = await avLugLeer(), n = fn(a.slice()); if (JSON.stringify(n) === JSON.stringify(a)) return;
-  await subirArchivo(AV_LUG, new TextEncoder().encode(JSON.stringify({ lugares: n }, null, 1)), msg); avLug = n;
+const AV_LUG = { vl: 'avisos/lugares-velacion.json', ml: 'avisos/lugares-misa.json' }, avClave = s => avSinPunto(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^(en )?((el|la) )?/, '');
+const avLug = { vl: null, ml: null };
+async function avLugLeer(i) { const j = await leerJSON(AV_LUG[i]); return avLug[i] = (j && j.lugares) || []; }
+async function avLugCambia(i, fn, msg) {   // lee lo más nuevo antes de guardar, por si lo cambió otro equipo
+  const a = await avLugLeer(i), n = fn(a.slice()); if (JSON.stringify(n) === JSON.stringify(a)) return;
+  await subirArchivo(AV_LUG[i], new TextEncoder().encode(JSON.stringify({ lugares: n }, null, 1)), msg); avLug[i] = n;
 }
 /* Deduce a cuál lugar se refiere lo escrito, aunque falten palabras o acentos o haya un error de dedo */
 const avPal = s => avClave(s).split(/[^a-zñ0-9]+/).filter(x => x && !/^(de|del|la|las|el|los|y|en)$/.test(x));
@@ -3032,32 +3032,33 @@ function avCerca(a, b, ini) {   // ¿la palabra escrita (a) es b? Los errores pe
   for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(f[j] + 1, n[j - 1] + 1, f[j - 1] + (a[i - 1] !== b[j - 1]), i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? g[j - 2] + 1 : 9); g = f; f = n; }
   const d = ini ? Math.min(...f) : f[b.length]; return d <= max ? d : 9;
 }
-function avParecidos(txt, ini = true) {   // ini: también palabras a medias, mientras se escribe
-  const W = avPal(txt); return (avLug || []).map(x => { const B = avPal(x); let e = 0; const ok = W.every(w => { const d = B.map(b => avCerca(w, b, ini)), k = d.length ? Math.min(...d) : 9; if (k < 9) { e += k; B.splice(d.indexOf(k), 1); } return k < 9; }); return { x, ok, e, sobra: B.length }; })
+function avParecidos(i, txt, ini = true) {   // ini: también palabras a medias, mientras se escribe
+  const W = avPal(txt); return (avLug[i] || []).map(x => { const B = avPal(x); let e = 0; const ok = W.every(w => { const d = B.map(b => avCerca(w, b, ini)), k = d.length ? Math.min(...d) : 9; if (k < 9) { e += k; B.splice(d.indexOf(k), 1); } return k < 9; }); return { x, ok, e, sobra: B.length }; })
     .filter(o => o.ok).sort((a, b) => a.e - b.e || a.sobra - b.sobra || a.x.localeCompare(b.x, 'es')).map(o => o.x);
 }
 async function avLugRevisar() {   // antes de descargar: un solo nombre por lugar
-  if (!avLug) try { await avLugLeer(); } catch (e) { return; }
   for (const [i, usa] of [['vl', avOn('vel') === 'si'], ['ml', avOn('mis') !== 'no']]) {
-    const c = $('#av-' + i), t = c.value.trim(); if (!usa || !avPal(t).length) continue;
-    const igual = avLug.find(x => avClave(x) === avClave(t)), x = igual || avParecidos(t)[0]; if (!x || x === t) continue;
+    const c = $('#av-' + i), t = c.value.trim(); if (!usa || !avPal(t).length) continue; if (!avLug[i]) try { await avLugLeer(i); } catch (e) { continue; }
+    const igual = avLug[i].find(x => avClave(x) === avClave(t)), x = igual || avParecidos(i, t)[0]; if (!x || x === t) continue;
     if (igual || confirm(`Escribiste «${t}». ¿Te refieres a «${x}»?\n\nAceptar: poner «${x}».\nCancelar: dejarlo como lo escribiste.`)) c.value = x;
   }
   avCambio();
 }
 async function avLugGuardar() {
-  const L = [avOn('vel') === 'si' && $('#av-vl').value, avOn('mis') !== 'no' && $('#av-ml').value].map(x => x ? avSinPunto(x).replace(/^en\s+/i, '') : '').filter(x => avPal(x).length > 1);   // «Capilla» sola no se guarda
-  try { if (L.length) await avLugCambia(a => { L.forEach(x => { if (!a.some(y => avClave(y) === avClave(x))) a.push(x); }); return a; }, 'Panel: lugar para los avisos'); } catch (e) {}   // si falla, el aviso ya se descargó
+  for (const [i, usa] of [['vl', avOn('vel') === 'si'], ['ml', avOn('mis') !== 'no']]) {
+    const x = avSinPunto($('#av-' + i).value).replace(/^en\s+/i, ''); if (!usa || avPal(x).length < 2) continue;   // «Capilla» sola no se guarda
+    try { await avLugCambia(i, a => a.some(y => avClave(y) === avClave(x)) ? a : [...a, x], `Panel: lugar de ${i === 'vl' ? 'velación' : 'misa'} para los avisos`); } catch (e) {}   // si falla, el aviso ya se descargó
+  }
 }
 function avSugerir(i) {
-  const c = $(`#av-${i}-s`), T = avParecidos($('#av-' + i).value).filter(x => x !== $('#av-' + i).value.trim()).slice(0, 6);
+  const c = $(`#av-${i}-s`), T = avParecidos(i, $('#av-' + i).value).filter(x => x !== $('#av-' + i).value.trim()).slice(0, 6);
   c.hidden = !T.length; c.replaceChildren(...T.map(x => {
     const f = el('div'), b = el('button', null, x), q = el('button', null, '×'); b.type = q.type = 'button'; q.setAttribute('aria-label', `Quitar ${x} de los lugares guardados`);
     b.onclick = () => { $('#av-' + i).value = x; c.hidden = true; avCambio(); };
-    q.onclick = async () => { if (!confirm(`¿Quitar «${x}» de los lugares guardados?`)) return; try { await avLugCambia(a => a.filter(y => y !== x), 'Panel: quitar un lugar de los avisos'); avSugerir(i); } catch (e) { $('#av-err').textContent = 'No se pudo quitar: ' + e.message; } };
+    q.onclick = async () => { if (!confirm(`¿Quitar «${x}» de los lugares de ${i === 'vl' ? 'velación' : 'misa'}?`)) return; try { await avLugCambia(i, a => a.filter(y => y !== x), 'Panel: quitar un lugar de los avisos'); avSugerir(i); } catch (e) { $('#av-err').textContent = 'No se pudo quitar: ' + e.message; } };
     f.append(b, q); return f; }));
 }
-['vl', 'ml'].forEach(i => { ['focus', 'input'].forEach(t => $('#av-' + i).addEventListener(t, async () => { if (!avLug) try { await avLugLeer(); } catch (e) { return; } if (document.activeElement === $('#av-' + i)) avSugerir(i); }));
+['vl', 'ml'].forEach(i => { ['focus', 'input'].forEach(t => $('#av-' + i).addEventListener(t, async () => { if (!avLug[i]) try { await avLugLeer(i); } catch (e) { return; } if (document.activeElement === $('#av-' + i)) avSugerir(i); }));
   $('#f-av').addEventListener('focusin', e => { if (e.target.id !== 'av-' + i && !e.target.closest(`#av-${i}-s`)) $(`#av-${i}-s`).hidden = true; }); });
 function avCambio() {
   avSexos();
