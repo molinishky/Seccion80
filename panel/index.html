@@ -463,13 +463,15 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
     <form id="f-av" class="vidrio eq-form" autocomplete="off">
       <label for="av-nombre">Nombre de la persona fallecida</label>
       <div class="campo"><input id="av-nombre" maxlength="80" placeholder="Nombre completo, con acentos"></div>
-      <div class="eq-2" style="grid-template-columns:minmax(0,5fr) minmax(0,3fr)"><div><label for="av-tipo">Quién falleció</label><div class="campo"><select id="av-tipo"><option value="jubilado">Jubilado o jubilada</option><option value="activo">Activo o activa</option><option value="esposo">Esposo o esposa de un compañero</option><option value="hijo">Hijo o hija de un compañero</option><option value="otro">Otro (escribirlo)</option></select></div></div>
-      <div><label for="av-edad">Edad</label><div class="campo"><input id="av-edad" inputmode="numeric" maxlength="3" placeholder="Opcional"></div></div></div>
-      <div class="vac-ciclos" id="av-sx" role="group" aria-label="Hombre o mujer"></div>
-      <p class="nota" id="av-sxn" style="text-align:left" hidden>No estoy seguro por el nombre: toca la opción correcta.</p>
+      <div id="av-sxn" class="eq-col" hidden><p class="nota" style="text-align:left">Ese nombre puede ser de hombre o de mujer. ¿Cuál es?</p><div class="vac-ciclos" id="av-sx" role="group" aria-label="Hombre o mujer"></div></div>
+      <span class="eq-l" id="av-tipo-l">Quién falleció</span>
+      <input type="hidden" id="av-tipo" value="jubilado">
+      <div class="vac-ciclos" id="av-tipos" role="group" aria-labelledby="av-tipo-l"><button type="button" data-v="jubilado">Jubilado(a)</button><button type="button" data-v="activo">Activo(a)</button><button type="button" data-v="esposo">Esposo(a) de compañero(a)</button><button type="button" data-v="hijo">Hijo(a) de compañero(a)</button><button type="button" data-v="otro">Otro</button></div>
       <div id="av-de-c" class="eq-col" hidden><label for="av-de">Nombre del compañero o la compañera</label><div class="campo"><input id="av-de" maxlength="160" placeholder="Si son los dos papás, sepáralos con coma"></div>
-        <div class="vac-ciclos" id="av-dsx" role="group" aria-label="Compañero o compañera"></div><p class="nota" id="av-dsxn" style="text-align:left" hidden>No estoy seguro por el nombre: toca la opción correcta.</p></div>
+        <div id="av-dsxn" class="eq-col" hidden><p class="nota" style="text-align:left">Ese nombre puede ser de hombre o de mujer. ¿Cuál es?</p><div class="vac-ciclos" id="av-dsx" role="group" aria-label="Hombre o mujer"></div></div></div>
       <div id="av-quien-oc" hidden><label for="av-quien-o">El fallecimiento de…</label><div class="campo" style="margin-top:6px"><input id="av-quien-o" maxlength="120" placeholder="Ej. la mamá de nuestro compañero Juan Pérez"></div></div>
+      <label for="av-edad">Edad (opcional)</label>
+      <div class="campo"><input id="av-edad" inputmode="numeric" maxlength="3" placeholder="Ej. 84"></div>
       <span class="eq-l">Quién lo participa</span>
       <div id="av-part"></div>
       <p class="nota" style="text-align:left">Siempre se pone «compañero», «compañera», «compañeros» o «compañeras» según los nombres. Sepáralos con comas.</p>
@@ -594,7 +596,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261229044353';
+const PANEL_V = '20261229044826';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -2891,15 +2893,16 @@ function avSexo(nombre) {
   return [uno(a) || 'h', !a || !!uno(a)];
 }
 const avPartes = s => avSinPunto(s).replace(/^(?:(?:el|la|los|las)\s+)?(?:compañer[oa]s?|cc?\.)\s+/i, '').split(/\s*,\s*(?:[ye]\s+)?|\s+[ye]\s+/i).filter(Boolean);
-/* ---------- botones de hombre o mujer: se eligen solos; si se tocan, se respeta hasta que cambie el nombre ---------- */
+/* ---------- hombre o mujer: sale del nombre; si es dudoso se pregunta y se respeta hasta que cambie el nombre ---------- */
 const avMano = { sx: null, dsx: null };
-const avElige = (g, nombre, otro) => { const m = avMano[g]; if (m && m.n === nombre) return [m.v, true]; const [x, ok] = avSexo(nombre); return ok ? [x, true] : [otro || x, false]; };
+const avElige = (g, nombre, otro) => { const m = avMano[g]; if (m && m.n === nombre) return [m.v, true]; avMano[g] = null; const [x, ok] = avSexo(nombre); return ok ? [x, true] : [otro || x, false]; };
 const avPar = () => ({ jubilado: ['Compañero jubilado', 'Compañera jubilada'], activo: ['Compañero activo', 'Compañera activa'], esposo: ['Esposo', 'Esposa'], hijo: ['Hijo', 'Hija'] })[$('#av-tipo').value];
 function avSexos() {
   const nom = avTxt($('#av-nombre').value), de = avTxt($('#av-de').value), t = $('#av-tipo').value, fam = t === 'esposo' || t === 'hijo', varios = avPartes(de).length > 1, S = avElige('sx', nom), T = avElige('dsx', de, t === 'esposo' ? (S[0] === 'h' ? 'm' : 'h') : '');
-  const pinta = (g, op, [v, ok], ver, hay) => { const c = $('#av-' + g); c.hidden = !ver; $(`#av-${g}n`).hidden = !ver || !hay || ok; if (ver) c.replaceChildren(...['h', 'm'].map((k, i) => { const b = el('button', hay && v === k ? 'on' : '', op[i]); b.type = 'button'; b.dataset.v = k; b.setAttribute('aria-pressed', hay && v === k); return b; })); };
-  $('#av-de-c').hidden = !fam; $('#av-quien-oc').hidden = t !== 'otro';
-  pinta('sx', avPar() || ['', ''], S, t !== 'otro', nom); pinta('dsx', ['Compañero', 'Compañera'], T, fam && !varios, de);
+  const pinta = (g, v, ver) => { $(`#av-${g}n`).hidden = !ver; if (ver) $('#av-' + g).replaceChildren(...[['h', 'Hombre'], ['m', 'Mujer']].map(([k, x]) => { const on = !!avMano[g] && v === k, b = el('button', on ? 'on' : '', x); b.type = 'button'; b.dataset.v = k; b.setAttribute('aria-pressed', on); return b; })); };
+  $('#av-de-c').hidden = !fam; $('#av-quien-oc').hidden = t !== 'otro'; document.querySelectorAll('#av-tipos button').forEach(b => { const on = b.dataset.v === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  // solo se pregunta cuando el nombre no lo dice (Guadalupe, Trinidad…)
+  pinta('sx', S[0], t !== 'otro' && nom && !avSexo(nom)[1]); pinta('dsx', T[0], fam && !varios && de && !avSexo(de)[1]);
   return { s: S[0], d: T[0] };
 }
 function avQuien() {   // «nuestro compañero jubilado», «la esposa de nuestro compañero Juan Pérez»
@@ -3019,6 +3022,7 @@ function avForma() { if (avListo) return avVista(); avListo = true; let g = null
 $('#f-av').addEventListener('input', avCambio); $('#f-av').addEventListener('change', avCambio); $('#f-av').addEventListener('submit', e => e.preventDefault());
 ['vel', 'mis'].forEach(g => $('#av-' + g).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { avPoner(g, b.dataset.v); avCambio(); } }));
 [['sx', '#av-nombre'], ['dsx', '#av-de']].forEach(([g, i]) => $('#av-' + g).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { avMano[g] = { n: avTxt($(i).value), v: b.dataset.v }; avCambio(); } }));
+$('#av-tipos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { $('#av-tipo').value = b.dataset.v; avCambio(); } });
 $('#av-mas').addEventListener('click', () => { $('#av-part').append(avFila()); avCambio(); });
 $('#av-nuevo').addEventListener('click', () => { if (confirm('¿Borrar estos datos y empezar otro aviso?')) { avLlenar({}); $('#f-av').scrollIntoView({ behavior: 'smooth' }); } });
 [['#av-con', true, 'hoja membretada'], ['#av-sin', false, 'para imprimir en membrete']].forEach(([id, memb, suf]) => $(id).addEventListener('click', async e => {
