@@ -2684,6 +2684,7 @@ const ORDEN = ['home', 'desglose', 'fondo', 'prestamos', 'chat'];
 let actual = 'login', ignorarPop = false;
 const vibrar = () => { try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
 function show(name, o = {}) {
+  if (window.__cambio) return;   // ya usa la app de Play Store: esta se queda en el aviso
   const prev = actual;
   if (prev !== name && SUB[prev]) cerrarSub(prev, true);
   { const mn = document.querySelector('.sem-menu'); if (mn) mn.cerrar(); }
@@ -3077,6 +3078,7 @@ function renderHome() {
   setTimeout(avisoApk, 900);
   setTimeout(exigirPush, 1800);
   setTimeout(pedirGmail, 1500);
+  cambioDeApp();
   if (!window.__pushVisto) { window.__pushVisto = 1; renovarPush(); if (location.hash === '#avisos') { history.replaceState(null, '', location.pathname + location.search); setTimeout(abrirAvisos, 600); } }
   pintarFoto(); pintarAvisos();
   $('#card-esq').hidden = !(session && session.id === ESQ_APP);
@@ -5625,14 +5627,14 @@ function avisoApk() {
 const PROBADORES = true;
 let gmailMostrado = false;
 async function pedirGmail() {
-  if (!PROBADORES || gmailMostrado || !apkVersion() || esDePlayStore() || !session || !session.data || session.data.demo || actual !== 'home' || !navigator.onLine || window.S80_COPIA) return;
+  if (!PROBADORES || window.__cambio || gmailMostrado || !apkVersion() || esDePlayStore() || !session || !session.data || session.data.demo || actual !== 'home' || !navigator.onLine || window.S80_COPIA) return;
   const K = 's80_gmail_' + session.socio, v = JL(K);
   if (v === 'ok' || (v && Date.now() - v < 3 * 864e5)) return;            // ya lo mandó, o dijo «Ahora no» hace menos de 3 días
   if (document.querySelector('.sem-capa, .hoja-fondo')) return;            // hay otro aviso abierto: será la próxima vez
   gmailMostrado = true;
   const quien = session;
   try { if (!/probadores/.test(await (await fetch(DATA.meta.registro)).text())) return; } catch (e) { gmailMostrado = false; return; }   // el registro de Google todavía no sabe guardarlos
-  if (session !== quien || actual !== 'home' || document.querySelector('.sem-capa, .hoja-fondo')) { gmailMostrado = false; return; }
+  if (session !== quien || window.__cambio || actual !== 'home' || document.querySelector('.sem-capa, .hoja-fondo')) { gmailMostrado = false; return; }
   const f = el('div', 'hoja-fondo'), h = el('form', 'hoja'); h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Ayúdanos a llegar a Play Store'); h.noValidate = true;
   const c = el('div', 'campo'), l = el('label', null, 'Tu Gmail'), b = el('div', 'caja'), i = el('input'), err = el('p', 'err'); err.setAttribute('role', 'alert');
   l.htmlFor = i.id = 'gm-correo'; i.type = 'email'; i.name = 'email'; i.inputMode = 'email'; i.autocomplete = 'email'; i.autocapitalize = 'none'; i.spellcheck = false; i.maxLength = 80; i.placeholder = 'nombre@gmail.com'; b.append(i); c.append(l, b);
@@ -5652,6 +5654,35 @@ async function pedirGmail() {
     err.textContent = r && r.error === 'pase' ? 'Cierra tu sesión, entra otra vez con tu PIN e inténtalo de nuevo.' : 'No se pudo enviar. Revisa tu internet e inténtalo otra vez.';
   });
   f.append(h); document.body.append(f);
+}
+
+/* ----- Cambio a la app de Play Store -----
+   La app de Play Store avisa al registro que el trabajador ya entró (una vez). La APK de siempre pregunta y, si ya entró a la nueva, lo manda para allá.
+   Si no hay señal o el registro no contesta, la APK sigue abriendo: nadie se queda sin su información. La web nunca se bloquea.
+   Para quitarle el bloqueo a alguien: NO en la columna J de «Probadores Play Store». BLOQUEO_APK se prende cuando Google apruebe la prueba. ----- */
+const BLOQUEO_APK = false;
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.azeapps.seccion80';
+let cambioVisto = null;
+async function registroSabeCambio() { try { return /cambio de app/.test(await (await fetch(DATA.meta.registro)).text()); } catch (e) { return false; } }
+async function cambioDeApp() {
+  if (!apkVersion() || !session || !session.data || session.data.demo || !navigator.onLine || window.S80_COPIA || cambioVisto === session.socio) return;
+  const quien = session, nueva = esDePlayStore(), K = 's80_play_entro_' + quien.socio;
+  if (nueva ? JL(K) === 'ok' : !BLOQUEO_APK) return;
+  cambioVisto = quien.socio;
+  if (!await registroSabeCambio() || session !== quien) { cambioVisto = null; return; }
+  const r = await juegosApi(nueva ? { tipo: 'probador_entro', nombre: nombreCompleto(quien.data) } : { tipo: 'probador_estado' });
+  if (!r || !r.ok) { cambioVisto = null; return; }
+  if (nueva) JS(K, 'ok'); else if (r.bloqueo && session === quien) mandarAPlay();
+}
+function mandarAPlay() {
+  window.__cambio = true;
+  document.querySelectorAll('.hoja-fondo, .sem-capa, .aviso-apk').forEach(x => x.remove());
+  SCREENS.forEach(s => { $('#s-' + s).hidden = true; }); $('#nav').hidden = true;
+  const w = el('main', 'actualizar'), im = el('img'), fr = el('div', 'franjas g'), a = el('a', 'btn-pri', 'Abrir la app nueva');
+  im.src = 'escudo.png'; im.alt = 'Escudo del sindicato'; fr.setAttribute('aria-hidden', 'true'); fr.append(el('i'), el('i'), el('i'), el('i')); a.href = PLAY_URL;
+  w.append(im, fr, el('h1', null, 'Ya tienes la app nueva'), el('p', null, 'Ya entraste a la app de Play Store, así que esta versión anterior ya no se usa. Abre la nueva y entra con tu mismo IBM y PIN. Después puedes desinstalar esta.'), a,
+    el('p', null, '¿No te abre la nueva? Escríbele al Secretario.'), botonSecretario('sobre la app nueva de Play Store'));
+  document.querySelector('.app').append(w);
 }
 
 /* ================= iPhone: instalar en la pantalla de inicio ================= */
@@ -5805,7 +5836,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261230061606';
+const APP_VERSION = '20261230071623';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
