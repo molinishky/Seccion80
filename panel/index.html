@@ -125,6 +125,11 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .bz-xl{display:block;margin:8px 0 4px;padding:8px 14px;border:0;border-radius:10px;background:#037730;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
 .bz-res{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--borde)}
 .bz-res:last-child{border-bottom:0}
+.mp-c{padding:8px 0;border-bottom:1px dashed var(--borde);font-size:14px;line-height:1.4}.mp-c:last-of-type{border-bottom:0}
+.mp-c .f1{display:flex;justify-content:space-between;gap:10px}.mp-c .f1 b{font-size:14px}.mp-c .f1 b:last-child{white-space:nowrap}
+.mp-c.nuevo{background:rgba(209,25,42,.08);border-radius:10px;padding:8px}
+.aviso.mal{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;background:linear-gradient(110deg,rgba(209,25,42,.14),var(--caja));border-color:rgba(209,25,42,.4)}
+.aviso.mal[hidden]{display:none}.aviso.mal .pt{background:#D1192A;box-shadow:0 0 0 4px rgba(209,25,42,.18)}
 .vidrio{background:var(--caja);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);border:1px solid var(--borde);box-shadow:var(--sombra);border-radius:18px}
 .pila{display:flex;flex-direction:column;gap:12px;margin-top:16px}
 .saludo{display:flex;align-items:center;gap:14px;padding:14px}
@@ -312,6 +317,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
   <div class="pila">
     <section class="vidrio saludo"><span class="circ g"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><small>Hola,</small><b id="quien">Administrador</b><p>Administrador · Panel de la Sección 80</p></div></section>
     <section class="vidrio aviso" id="aviso"><span class="pt"></span><div><b id="aviso-t">Cargando…</b><p id="aviso-p"></p></div></section>
+    <button class="vidrio aviso mal" id="aviso-mal" hidden><span class="pt"></span><div><b id="mal-t"></b><p id="mal-p"></p></div></button>
     <div class="rejilla">
       <button class="vidrio tarjeta" data-tipo="nomina"><span class="f1"><span class="circ"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3l5 5v2"/><path d="M14 3v5h5"/><path d="M8.5 11h5M8.5 14.5h3"/><circle cx="16.5" cy="16.5" r="3"/><path d="M18.7 18.7L21 21"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Nómina</b><span class="sub" id="c-nomina">—</span></button>
       <button class="vidrio tarjeta" data-tipo="fondo"><span class="f1"><span class="circ v"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 10.5c0-3.6-3.4-6-7.5-6S4 6.9 4 10.5c0 2 1 3.6 2.5 4.7V19h3v-2h4v2h3v-3.6c1-.6 1.8-1.5 2.2-2.4H21v-3h-1.6c-.1-.5-.2-1-.4-1.5"/><path d="M9.5 8h4"/></svg></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><b>Fondo de ahorro</b><span class="sub" id="c-fondo">—</span></button>
@@ -361,6 +367,7 @@ nav{transition:transform .25s ease,opacity .2s ease}body.kb nav{transform:transl
   <div class="top-s"><button class="ico" data-ir="inicio" aria-label="Regresar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h1>Buzón</h1><img src="../escudo.png" alt="" aria-hidden="true"></div>
   <div class="franjas"><i></i><i></i><i></i><i></i></div>
   <div class="pila">
+    <section class="vidrio" id="mp-caja" style="padding:14px 16px" hidden><div class="bz-h">Pagos incorrectos</div><div id="mp-lista"></div></section>
     <section class="vidrio" style="padding:14px 16px"><div class="bz-h">Pagos y avisos</div><div id="bz-lista"></div></section>
     <section class="vidrio" style="padding:14px 16px"><div class="bz-h">Reclamos</div><div id="bz-rec"></div></section>
   </div>
@@ -599,7 +606,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261230045000';
+const PANEL_V = '20261230183000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1057,22 +1064,65 @@ function bzBoton(ruta) {   // descarga el Excel que dejó reclamos.py en el repo
   });
   return b;
 }
+/* Pagos incorrectos (reclamos/mal_pagados.json, lo arma verificar_pagos.py con cada nómina o fondo) */
+const MP_CHIP = { sin: ['ver', 'Sin reclamo'], reclamo: ['par', 'En reclamo'], confirmar: ['pen', 'Por confirmar'], criterio: ['pen', 'Según criterio'] };
+const mpId = c => `mp:${c.id}:${c.falta}`;                              // si cambia lo que falta, vuelve a contar como nuevo
+const mpFirmes = M => ((M && M.casos) || []).filter(c => c.estado === 'sin' || c.estado === 'reclamo');
+const mpAvisa = c => c.estado === 'sin' || c.estado === 'confirmar';     // lo ya reclamado y lo de criterio no cuenta como aviso nuevo
+const mpGente = xs => { const n = new Set(xs.map(c => c.ibm)).size; return `${n} ${n === 1 ? 'trabajador' : 'trabajadores'}`; };
+const mpSuma = xs => xs.reduce((s, c) => s + (c.falta || 0), 0);
+function pintarMal(M, v) {
+  const caja = $('#mp-caja'), l = $('#mp-lista'); caja.hidden = !(M && M.casos); if (caja.hidden) return;
+  const X = M.excel || {}, firmes = mpFirmes(M), out = [];
+  const bloque = (titulo, xs, chip, archivo, nota) => {
+    const box = el('div', 'bz-it'), d = el('div'); d.style.flex = '1'; d.style.minWidth = '0';
+    const nuevos = xs.filter(c => mpAvisa(c) && !v.has(mpId(c))).length, t = el('b', null, titulo);
+    if (chip) t.append(el('span', 'bz-chip ' + chip[0], chip[1])); if (nuevos) t.append(el('span', 'bz-chip ver', `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}`));
+    d.append(t, el('span', 'mt', `${mpGente(xs)} · falta ${bzPesos(mpSuma(xs))}`)); if (nota) d.append(el('p', null, nota));
+    const det = el('details'); det.append(el('summary', 'mt', 'Ver trabajadores'));
+    [...xs].sort((a, b) => a.ibm - b.ibm).forEach(c => {
+      const r = el('div', 'mp-c' + (mpAvisa(c) && !v.has(mpId(c)) ? ' nuevo' : '')), f = el('div', 'f1'), n = el('b', null, `${c.ibm} · ${c.nombre}`);
+      if (!chip) n.append(el('span', 'bz-chip ' + MP_CHIP[c.estado][0], MP_CHIP[c.estado][1]));
+      f.append(n, el('b', null, c.falta == null ? 'Sin calcular' : bzPesos(c.falta)));
+      r.append(f, el('div', 'mt', `${chip ? M.titulos[c.prestacion] + ' · ' : ''}${c.periodo}${c.corresponde == null ? '' : ` · corresponde ${bzPesos(c.corresponde)}, pagado ${bzPesos(c.pagado)}`}`), el('div', null, c.detalle)); det.append(r);
+    });
+    d.append(det); if (archivo) d.append(bzBoton(archivo)); box.append(d); out.push(box);
+  };
+  const res = el('div', 'bz-it'), rd = el('div'); rd.style.flex = '1';
+  rd.append(el('b', null, firmes.length ? `${mpGente(firmes)} · falta ${bzPesos(mpSuma(firmes))}` : 'Nadie tiene pagos pendientes'), el('span', 'mt', `Revisado hasta la ${M.corte}. A los trabajadores no se les avisa de esto.`));
+  if (M.fallas && M.fallas.length) rd.append(el('p', 'err', `No se pudo revisar: ${M.fallas.join(', ')}. Se muestra lo de la revisión anterior.`));
+  if (X.todos) rd.append(bzBoton(X.todos)); res.append(rd); out.push(res);
+  ['aguinaldo', 'fondo', 'premio', 'vacaciones', 'salario'].forEach(p => { const xs = firmes.filter(c => c.prestacion === p); if (xs.length) bloque(M.titulos[p], xs, null, X[p]); });
+  const conf = M.casos.filter(c => c.estado === 'confirmar'), crit = M.casos.filter(c => c.estado === 'criterio');
+  if (conf.length) bloque('Falta un dato', conf, MP_CHIP.confirmar, X.confirmar, 'Los números no cuadran, pero falta un papel o una fecha para saber si se debe. No se suma al total.');
+  if (crit.length) bloque('Domingo de las vacaciones', crit, MP_CHIP.criterio, X.criterio, 'Se debe si las vacaciones se cuentan desde el 21 de noviembre. No se suma al total.');
+  l.replaceChildren(...out);
+}
+function pintarAvisoMal(M, v) {
+  const a = $('#aviso-mal'), f = mpFirmes(M), n = ((M && M.casos) || []).filter(c => mpAvisa(c) && !v.has(mpId(c))).length;
+  a.hidden = !f.length && !n; if (a.hidden) return;
+  $('#mal-t').textContent = f.length ? `${mpGente(f)} con pagos incorrectos` : 'Hay pagos por confirmar';
+  $('#mal-p').textContent = (f.length ? `Falta ${bzPesos(mpSuma(f))} · ` : '') + (n ? `${n} ${n === 1 ? 'aviso nuevo' : 'avisos nuevos'} · ` : '') + 'toca para verlos y bajar el Excel';
+  try { ajustarInicio(); } catch (e) {}
+}
+$('#aviso-mal').addEventListener('click', () => ir('buzon'));
 async function contarBuzon() {
   const b = $('#buzon-b'); if (!b) return;
-  try { const B = (await leerJSON('reclamos/buzon.json')) || [], v = bzVistos(), n = B.filter(x => !v.has(x.id)).length, num = b.querySelector('.bz-num');
-    num.hidden = !n; num.textContent = n; b.setAttribute('aria-label', n ? `Buzón: ${n} ${n === 1 ? 'pago nuevo' : 'pagos nuevos'}` : 'Buzón'); } catch (e) {}
+  try { const [B, M] = await Promise.all([leerJSON('reclamos/buzon.json'), leerJSON('reclamos/mal_pagados.json').catch(() => null)]), v = bzVistos();
+    const n = (B || []).filter(x => !v.has(x.id)).length + ((M && M.casos) || []).filter(c => mpAvisa(c) && !v.has(mpId(c))).length, num = b.querySelector('.bz-num');
+    pintarAvisoMal(M, v); num.hidden = !n; num.textContent = n; b.setAttribute('aria-label', n ? `Buzón: ${n} ${n === 1 ? 'aviso nuevo' : 'avisos nuevos'}` : 'Buzón'); } catch (e) {}
 }
 async function cargarBuzon() {
   const l = $('#bz-lista'), rc = $('#bz-rec'); l.replaceChildren(el('p', 'nota', 'Cargando…')); rc.replaceChildren();
   try {
-    const [B, R, T] = await Promise.all([leerJSON('reclamos/buzon.json').catch(() => []), leerJSON('reclamos/reclamos.json').catch(() => []), leerJSON('reclamos/rt_relaciones.json').catch(() => [])]);
-    const v = bzVistos();
+    const [M, B, R, T] = await Promise.all([leerJSON('reclamos/mal_pagados.json').catch(() => null), leerJSON('reclamos/buzon.json').catch(() => []), leerJSON('reclamos/reclamos.json').catch(() => []), leerJSON('reclamos/rt_relaciones.json').catch(() => [])]);
+    const v = bzVistos(); pintarMal(M, v);
     l.replaceChildren(...((B || []).length ? B.map(m => {
       const it = el('div', 'bz-it' + (v.has(m.id) ? '' : ' nuevo')), pt = el('span', 'pt'); pt.style.background = m.tipo === 'secuencia' ? '#D1192A' : m.estado === 'pagado' ? '#2E9E4B' : m.estado === 'revisar' ? '#94A3B8' : '#E0B800';
       const d = el('div'), t = el('b', null, m.tipo === 'secuencia' ? m.nombre : `${m.ibm} · ${m.nombre}`), ch = el('span', 'bz-chip ' + (m.tipo === 'secuencia' ? 'ver' : m.estado === 'pagado' ? 'ok' : m.estado === 'revisar' ? 'pen' : 'par'), m.tipo === 'secuencia' ? 'Revisar' : m.tipo === 'premio_tarde' ? 'Premio atrasado' : m.estado === 'pagado' ? 'Pagado' : m.estado === 'revisar' ? (m.tipo === 'rt_rel' ? 'Depósito de más' : 'No es del reclamo') : 'Pago parcial');
       t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), ...(m.archivo ? [bzBoton(m.archivo)] : []), el('span', 'mt', m.tipo === 'rt_rel' && /nuestro reclamo/.test(m.texto) ? 'Es de nuestro reclamo: ya se le avisó al trabajador en su app.' : m.tipo === 'secuencia' || m.tipo === 'rt_rel' ? 'A los trabajadores no se les avisa de esto.' : m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
       it.append(pt, d); return it; }) : [el('p', 'nota', 'Todavía no hay pagos de lo reclamado. Cuando una nómina traiga alguno, aparecerá aquí.')]));
-    try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(B || []).map(x => x.id)])])); } catch (e) {}
+    try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(B || []).map(x => x.id), ...((M && M.casos) || []).filter(mpAvisa).map(mpId)])])); } catch (e) {}
     const grupos = {}; (R || []).filter(x => x.tipo !== 'fondo_rt' && x.estado !== 'cancelado').forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));   // el fondo por riesgo de trabajo se ve mes por mes en las relaciones (abajo)
     Object.entries(grupos).forEach(([tipo, xs]) => {
       const tot = xs.reduce((s, x) => s + x.monto, 0), pag = xs.reduce((s, x) => s + x.pagado, 0), npag = xs.filter(x => x.estado === 'pagado').length;
