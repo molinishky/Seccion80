@@ -5625,21 +5625,23 @@ function avisoApk() {
 /* ----- Gmail para la prueba de Play Store: solo en la APK de siempre. En la app de Play Store NO sale (ahí se declaró que no se pide el correo).
    Los correos llegan a la hoja privada del registro, pestaña «Probadores Play Store». Al terminar la prueba, PROBADORES = false. ----- */
 const PROBADORES = true;
-let gmailMostrado = false;
+const GMAIL_ESPERA = 60000;      // «Ahora no»: vuelve a salir al minuto, y siempre que se abre la app (Edgar). Solo en Inicio y sin nada abierto: no corta juegos ni borra lo que se escribe.
+let gmailMostrado = false, gmailSabe = false; let gmailMem = {};      // la espera no se guarda en el teléfono: al abrir la app se olvida
 async function pedirGmail() {
   if (!PROBADORES || window.__cambio || gmailMostrado || !apkVersion() || esDePlayStore() || !session || !session.data || session.data.demo || actual !== 'home' || !navigator.onLine || window.S80_COPIA) return;
-  const K = 's80_gmail_' + session.socio, v = JL(K);
-  if (v === 'ok' || (v && Date.now() - v < 3 * 864e5)) return;            // ya lo mandó, o dijo «Ahora no» hace menos de 3 días
+  if (SUB.home || document.hidden || document.body.classList.contains('jugando') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+  const K = 's80_gmail_' + session.socio, v = JL(K) === 'ok' ? 'ok' : gmailMem[K];
+  if (v === 'ok' || (v && Math.abs(Date.now() - v) < GMAIL_ESPERA)) return;   // ya lo mandó (no vuelve a salir), o dijo «Ahora no» hace menos de un minuto
   if (document.querySelector('.sem-capa, .hoja-fondo')) return;            // hay otro aviso abierto: será la próxima vez
   gmailMostrado = true;
   const quien = session;
-  try { if (!/probadores/.test(await (await fetch(DATA.meta.registro)).text())) return; } catch (e) { gmailMostrado = false; return; }   // el registro de Google todavía no sabe guardarlos
+  try { if (!gmailSabe) { if (!/probadores/.test(await (await fetch(DATA.meta.registro)).text())) return; gmailSabe = true; } } catch (e) { gmailMostrado = false; return; }   // el registro de Google todavía no sabe guardarlos
   if (session !== quien || window.__cambio || actual !== 'home' || document.querySelector('.sem-capa, .hoja-fondo')) { gmailMostrado = false; return; }
   const f = el('div', 'hoja-fondo'), h = el('form', 'hoja'); h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Ayúdanos a llegar a Play Store'); h.noValidate = true;
   const c = el('div', 'campo'), l = el('label', null, 'Tu Gmail'), b = el('div', 'caja'), i = el('input'), err = el('p', 'err'); err.setAttribute('role', 'alert');
   l.htmlFor = i.id = 'gm-correo'; i.type = 'email'; i.name = 'email'; i.inputMode = 'email'; i.autocomplete = 'email'; i.autocapitalize = 'none'; i.spellcheck = false; i.maxLength = 80; i.placeholder = 'nombre@gmail.com'; b.append(i); c.append(l, b);
   const si = el('button', 'btn-pri sm', 'Enviar'), no = el('button', 'link', 'Ahora no'), btns = el('div', 'btns'); si.type = 'submit'; no.type = 'button'; btns.append(si, no);
-  const cerrar = () => { if (JL(K) !== 'ok') JS(K, Date.now()); f.remove(); };
+  const cerrar = () => { if (gmailMem[K] !== 'ok') gmailMem[K] = Date.now(); f.remove(); gmailMostrado = false; };
   no.onclick = cerrar; f.addEventListener('click', e => { if (e.target === f) cerrar(); });
   h.append(el('div', 'agarre'), el('h3', null, 'Ayúdanos a llegar a Play Store'),
     el('p', null, 'Google pide que un grupo de personas pruebe la app antes de publicarla. Escribe el Gmail que usas en Play Store y te mandaremos un enlace para instalarla. Solo lo usaremos para esta prueba.'), c, err, btns);
@@ -5649,11 +5651,15 @@ async function pedirGmail() {
     if (!/^[a-z0-9][a-z0-9.+_-]*@gmail\.com$/.test(correo)) { err.textContent = 'Escribe tu correo completo; debe terminar en @gmail.com'; i.focus(); return; }
     err.textContent = ''; si.disabled = true; si.textContent = 'Enviando…';
     const r = session === quien ? await juegosApi({ tipo: 'probador', correo, nombre: nombreCompleto(quien.data) }) : null;
-    if (r && r.ok) { JS(K, 'ok'); f.remove(); toast('¡Gracias! Te mandaremos el enlace para instalarla'); return; }
+    if (r && r.ok) { gmailMem[K] = 'ok'; JS(K, 'ok'); f.remove(); gmailMostrado = false; toast('¡Gracias! Te mandaremos el enlace para instalarla'); return; }
     si.disabled = false; si.textContent = 'Enviar';
     err.textContent = r && r.error === 'pase' ? 'Cierra tu sesión, entra otra vez con tu PIN e inténtalo de nuevo.' : 'No se pudo enviar. Revisa tu internet e inténtalo otra vez.';
   });
   f.append(h); document.body.append(f);
+}
+if (PROBADORES && window.AndroidApp) {
+  setInterval(pedirGmail, 5000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const k in gmailMem) if (gmailMem[k] !== 'ok') delete gmailMem[k]; } else setTimeout(pedirGmail, 1500); });   // volver a la app cuenta como abrirla
 }
 
 /* ----- Cambio a la app de Play Store -----
@@ -5836,7 +5842,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261230202150';
+const APP_VERSION = '20261230220434';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
