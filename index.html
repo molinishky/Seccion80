@@ -3076,6 +3076,7 @@ function renderHome() {
   const d = session.data, pn = primerNombre(d);
   setTimeout(avisoApk, 900);
   setTimeout(exigirPush, 1800);
+  setTimeout(pedirGmail, 1500);
   if (!window.__pushVisto) { window.__pushVisto = 1; renovarPush(); if (location.hash === '#avisos') { history.replaceState(null, '', location.pathname + location.search); setTimeout(abrirAvisos, 600); } }
   pintarFoto(); pintarAvisos();
   $('#card-esq').hidden = !(session && session.id === ESQ_APP);
@@ -5619,6 +5620,40 @@ function avisoApk() {
   no.addEventListener('click', cerrar); capa.addEventListener('click', cerrar); dl.addEventListener('click', () => setTimeout(cerrar, 300));
 }
 
+/* ----- Gmail para la prueba de Play Store: solo en la APK de siempre. En la app de Play Store NO sale (ahí se declaró que no se pide el correo).
+   Los correos llegan a la hoja privada del registro, pestaña «Probadores Play Store». Al terminar la prueba, PROBADORES = false. ----- */
+const PROBADORES = true;
+let gmailMostrado = false;
+async function pedirGmail() {
+  if (!PROBADORES || gmailMostrado || !apkVersion() || esDePlayStore() || !session || !session.data || session.data.demo || actual !== 'home' || !navigator.onLine || window.S80_COPIA) return;
+  const K = 's80_gmail_' + session.socio, v = JL(K);
+  if (v === 'ok' || (v && Date.now() - v < 3 * 864e5)) return;            // ya lo mandó, o dijo «Ahora no» hace menos de 3 días
+  if (document.querySelector('.sem-capa, .hoja-fondo')) return;            // hay otro aviso abierto: será la próxima vez
+  gmailMostrado = true;
+  const quien = session;
+  try { if (!/probadores/.test(await (await fetch(DATA.meta.registro)).text())) return; } catch (e) { gmailMostrado = false; return; }   // el registro de Google todavía no sabe guardarlos
+  if (session !== quien || actual !== 'home' || document.querySelector('.sem-capa, .hoja-fondo')) { gmailMostrado = false; return; }
+  const f = el('div', 'hoja-fondo'), h = el('form', 'hoja'); h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Ayúdanos a llegar a Play Store'); h.noValidate = true;
+  const c = el('div', 'campo'), l = el('label', null, 'Tu Gmail'), b = el('div', 'caja'), i = el('input'), err = el('p', 'err'); err.setAttribute('role', 'alert');
+  l.htmlFor = i.id = 'gm-correo'; i.type = 'email'; i.name = 'email'; i.inputMode = 'email'; i.autocomplete = 'email'; i.autocapitalize = 'none'; i.spellcheck = false; i.maxLength = 80; i.placeholder = 'nombre@gmail.com'; b.append(i); c.append(l, b);
+  const si = el('button', 'btn-pri sm', 'Enviar'), no = el('button', 'link', 'Ahora no'), btns = el('div', 'btns'); si.type = 'submit'; no.type = 'button'; btns.append(si, no);
+  const cerrar = () => { if (JL(K) !== 'ok') JS(K, Date.now()); f.remove(); };
+  no.onclick = cerrar; f.addEventListener('click', e => { if (e.target === f) cerrar(); });
+  h.append(el('div', 'agarre'), el('h3', null, 'Ayúdanos a llegar a Play Store'),
+    el('p', null, 'Google pide que un grupo de personas pruebe la app antes de publicarla. Escribe el Gmail que usas en Play Store y te mandaremos un enlace para instalarla. Solo lo usaremos para esta prueba.'), c, err, btns);
+  h.addEventListener('submit', async e => {
+    e.preventDefault();
+    let correo = i.value.trim().toLowerCase(); if (correo && !correo.includes('@')) { correo += '@gmail.com'; i.value = correo; }   // basta con escribir lo que va antes de la arroba
+    if (!/^[a-z0-9][a-z0-9.+_-]*@gmail\.com$/.test(correo)) { err.textContent = 'Escribe tu correo completo; debe terminar en @gmail.com'; i.focus(); return; }
+    err.textContent = ''; si.disabled = true; si.textContent = 'Enviando…';
+    const r = session === quien ? await juegosApi({ tipo: 'probador', correo, nombre: nombreCompleto(quien.data) }) : null;
+    if (r && r.ok) { JS(K, 'ok'); f.remove(); toast('¡Gracias! Te mandaremos el enlace para instalarla'); return; }
+    si.disabled = false; si.textContent = 'Enviar';
+    err.textContent = r && r.error === 'pase' ? 'Cierra tu sesión, entra otra vez con tu PIN e inténtalo de nuevo.' : 'No se pudo enviar. Revisa tu internet e inténtalo otra vez.';
+  });
+  f.append(h); document.body.append(f);
+}
+
 /* ================= iPhone: instalar en la pantalla de inicio ================= */
 function iosEnNavegador() {
   const ua = navigator.userAgent || '';
@@ -5770,7 +5805,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20261229232649';
+const APP_VERSION = '20261230021518';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
