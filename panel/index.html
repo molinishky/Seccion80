@@ -606,7 +606,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261230200000';
+const PANEL_V = '20261230203000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1107,23 +1107,33 @@ function pintarAvisoMal(M, v) {
   try { ajustarInicio(); } catch (e) {}
 }
 $('#aviso-mal').addEventListener('click', () => ir('buzon'));
+/* Historial de reclamos pagados (reclamos/historial_pagados.json, lo arma historial_reclamos.py): avisa cada vez que se agregan pagos al Excel */
+const hpNuevo = (H, v) => !!(H && H.id && !v.has(H.id));
+function pintarHistorialPagos(H, v) {
+  if (!H || !H.archivo) return [];
+  const nuevo = hpNuevo(H, v), it = el('div', 'bz-it' + (nuevo ? ' nuevo' : '')), pt = el('span', 'pt'), d = el('div'), t = el('b', null, 'Historial de reclamos pagados'), uno = H.nuevos === 1;
+  pt.style.background = '#0071CE'; if (nuevo) t.append(el('span', 'bz-chip ok', 'Actualizado'));
+  d.append(t, el('span', 'mt', `${H.pagos} ${H.pagos === 1 ? 'pago' : 'pagos'} · ${H.trabajadores} ${H.trabajadores === 1 ? 'trabajador' : 'trabajadores'} · ${bzPesos(H.total)}`),
+    el('p', null, `Lo último: ${H.nuevos} ${uno ? 'pago' : 'pagos'} por ${bzPesos(H.nuevos_total)}, de la ${H.semanas.join(' y la ')}.`), bzBoton(H.archivo), el('span', 'mt', `Agregado el ${fecha(H.fecha)}. Se actualiza solo con cada pago.`));
+  it.append(pt, d); return [it];
+}
 async function contarBuzon() {
   const b = $('#buzon-b'); if (!b) return;
-  try { const [B, M] = await Promise.all([leerJSON('reclamos/buzon.json'), leerJSON('reclamos/mal_pagados.json').catch(() => null)]), v = bzVistos();
-    const n = (B || []).filter(x => !v.has(x.id)).length + ((M && M.casos) || []).filter(c => mpAvisa(c) && !v.has(mpId(c))).length, num = b.querySelector('.bz-num');
+  try { const [B, M, H] = await Promise.all([leerJSON('reclamos/buzon.json'), leerJSON('reclamos/mal_pagados.json').catch(() => null), leerJSON('reclamos/historial_pagados.json').catch(() => null)]), v = bzVistos();
+    const n = (B || []).filter(x => !v.has(x.id)).length + ((M && M.casos) || []).filter(c => mpAvisa(c) && !v.has(mpId(c))).length + (hpNuevo(H, v) ? 1 : 0), num = b.querySelector('.bz-num');
     pintarAvisoMal(M, v); num.hidden = !n; num.textContent = n; b.setAttribute('aria-label', n ? `Buzón: ${n} ${n === 1 ? 'aviso nuevo' : 'avisos nuevos'}` : 'Buzón'); } catch (e) {}
 }
 async function cargarBuzon() {
   const l = $('#bz-lista'), rc = $('#bz-rec'); l.replaceChildren(el('p', 'nota', 'Cargando…')); rc.replaceChildren();
   try {
-    const [M, B, R, T] = await Promise.all([leerJSON('reclamos/mal_pagados.json').catch(() => null), leerJSON('reclamos/buzon.json').catch(() => []), leerJSON('reclamos/reclamos.json').catch(() => []), leerJSON('reclamos/rt_relaciones.json').catch(() => [])]);
+    const [M, B, R, T, H] = await Promise.all([leerJSON('reclamos/mal_pagados.json').catch(() => null), leerJSON('reclamos/buzon.json').catch(() => []), leerJSON('reclamos/reclamos.json').catch(() => []), leerJSON('reclamos/rt_relaciones.json').catch(() => []), leerJSON('reclamos/historial_pagados.json').catch(() => null)]);
     const v = bzVistos(); pintarMal(M, v);
-    l.replaceChildren(...((B || []).length ? B.map(m => {
+    l.replaceChildren(...pintarHistorialPagos(H, v), ...((B || []).length ? B.map(m => {
       const it = el('div', 'bz-it' + (v.has(m.id) ? '' : ' nuevo')), pt = el('span', 'pt'); pt.style.background = m.tipo === 'secuencia' ? '#D1192A' : m.estado === 'pagado' ? '#2E9E4B' : m.estado === 'revisar' ? '#94A3B8' : '#E0B800';
       const d = el('div'), t = el('b', null, m.tipo === 'secuencia' ? m.nombre : `${m.ibm} · ${m.nombre}`), ch = el('span', 'bz-chip ' + (m.tipo === 'secuencia' ? 'ver' : m.estado === 'pagado' ? 'ok' : m.estado === 'revisar' ? 'pen' : 'par'), m.tipo === 'secuencia' ? 'Revisar' : m.tipo === 'premio_tarde' ? 'Premio atrasado' : m.estado === 'pagado' ? 'Pagado' : m.estado === 'revisar' ? (m.tipo === 'rt_rel' ? 'Depósito de más' : 'No es del reclamo') : 'Pago parcial');
       t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), ...(m.archivo ? [bzBoton(m.archivo)] : []), el('span', 'mt', m.tipo === 'rt_rel' && /nuestro reclamo/.test(m.texto) ? 'Es de nuestro reclamo: ya se le avisó al trabajador en su app.' : m.tipo === 'secuencia' || m.tipo === 'rt_rel' ? 'A los trabajadores no se les avisa de esto.' : m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
       it.append(pt, d); return it; }) : [el('p', 'nota', 'Todavía no hay pagos de lo reclamado. Cuando una nómina traiga alguno, aparecerá aquí.')]));
-    try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(B || []).map(x => x.id), ...((M && M.casos) || []).filter(mpAvisa).map(mpId)])])); } catch (e) {}
+    try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(H && H.id ? [H.id] : []), ...(B || []).map(x => x.id), ...((M && M.casos) || []).filter(mpAvisa).map(mpId)])])); } catch (e) {}
     const grupos = {}; (R || []).filter(x => (x.tipo !== 'fondo_rt' || !(T || []).some(t => t.ibm === x.ibm)) && x.estado !== 'cancelado').forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));   // el fondo por riesgo de trabajo se ve mes por mes en las relaciones (abajo); aquí, solo el de quien no viene en ellas
     Object.entries(grupos).forEach(([tipo, xs]) => {
       const tot = xs.reduce((s, x) => s + x.monto, 0), pag = xs.reduce((s, x) => s + x.pagado, 0), npag = xs.filter(x => x.estado === 'pagado').length;
