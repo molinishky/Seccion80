@@ -607,7 +607,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261230213000';
+const PANEL_V = '20261230220000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1137,7 +1137,7 @@ function pintarAvisoMal(M, v) {
   const a = $('#aviso-mal'), f = mpFirmes(M), n = ((M && M.casos) || []).filter(c => mpAvisa(c) && !v.has(mpId(c))).length;
   a.hidden = !f.length && !n; if (a.hidden) return;
   $('#mal-t').textContent = f.length ? `${mpGente(f)} con pagos incorrectos` : 'Hay pagos por confirmar';
-  $('#mal-p').textContent = (f.length ? `Falta ${bzPesos(mpSuma(f))} · ` : '') + (n ? `${n} ${n === 1 ? 'aviso nuevo' : 'avisos nuevos'} · ` : '') + 'toca para verlos y bajar el Excel';
+  $('#mal-p').textContent = (f.length ? `Falta ${bzPesos(mpSuma(f))} · ` : '') + (n ? `${n} ${n === 1 ? 'aviso nuevo' : 'avisos nuevos'} · ` : '') + (M.excel && M.excel.todos ? 'toca para verlos y bajar el Excel' : 'toca para verlos');
   try { ajustarInicio(); } catch (e) {}
 }
 $('#aviso-mal').addEventListener('click', () => ir('buzon'));
