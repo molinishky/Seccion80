@@ -123,6 +123,7 @@ body.kb .ch-barra{bottom:calc(10px + var(--sab))}
 .bz-chip.ok{background:#E3F4E8;color:#1B7A35}.bz-chip.ver{background:#FDECEC;color:#B3261E}.bz-chip.par{background:#FFF4CC;color:#8A6D00}.bz-chip.pen{background:#EEF2F7;color:#4A5568}
 .bz-h{font-size:15px;font-weight:700;margin:4px 0 6px}
 .bz-xl{display:block;margin:8px 0 4px;padding:8px 14px;border:0;border-radius:10px;background:#037730;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.bz-xl.rc{background:#0071CE}.bz-xl:disabled{opacity:.6;cursor:default}
 .bz-res{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;border-bottom:1px dashed var(--borde)}
 .bz-res:last-child{border-bottom:0}
 .mp-c{padding:8px 0;border-bottom:1px dashed var(--borde);font-size:14px;line-height:1.4}.mp-c:last-of-type{border-bottom:0}
@@ -606,7 +607,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261230203000';
+const PANEL_V = '20261230213000';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1052,6 +1053,11 @@ const BZ_VISTO = 'panel_buzon_vistos';
 const bzVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(BZ_VISTO) || '[]')); } catch (e) { return new Set(); } };
 const bzPesos = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const BZ_TIPO = { aguinaldo: 'Aguinaldo 2026 · zafra 25-26 y reparación 2026', fondo_rt: 'Fondo de ahorro · riesgo de trabajo', premio: 'Premio de presencia' };
+/* Lo pagado completo se quita de «Reclamos» una semana después; queda en el Excel del historial (Edgar, 30-12-2026). Lo parcial se queda.
+   Solo se deja de mostrar: reclamos.json lo conserva, porque de ahí salen el historial y lo que ya no se vuelve a reclamar. */
+const BZ_DIAS = 7;
+const bzPasado = x => { const f = x.estado === 'pagado' && (x.pagos || []).map(p => p.fecha).sort().pop(); return !!f && Date.now() >= new Date(f.slice(0, 10) + 'T00:00').getTime() + BZ_DIAS * 864e5; };
+const bzEnHistorial = (H, id) => !!(H && (H.claves || []).some(c => c.startsWith(id + '|')));
 function bzBoton(ruta) {   // descarga el Excel que dejó reclamos.py en el repositorio
   const b = el('button', 'bz-xl', 'Descargar Excel');
   b.addEventListener('click', async () => {
@@ -1071,6 +1077,33 @@ const mpFirmes = M => ((M && M.casos) || []).filter(c => c.estado === 'sin' || c
 const mpAvisa = c => c.estado === 'sin' || c.estado === 'confirmar';     // lo ya reclamado y lo de criterio no cuenta como aviso nuevo
 const mpGente = xs => { const n = new Set(xs.map(c => c.ibm)).size; return `${n} ${n === 1 ? 'trabajador' : 'trabajadores'}`; };
 const mpSuma = xs => xs.reduce((s, c) => s + (c.falta || 0), 0);
+/* «Ya metí el reclamo»: deja reclamos/pedidos/<hora>.json con los casos que se ven; actualizar.yml los pasa a Reclamos y rehace el Excel */
+let mpEspera = 0;
+async function mpPedidos() { try { return (await (await gh(`/repos/${REPO}/contents/reclamos/pedidos?t=${Date.now()}`, { cache: 'no-store' })).json()).filter(x => /\.json$/.test(x.name)).length; } catch (e) { if (/No encontré/.test(e.message)) return 0; throw e; } }
+function mpEnCamino(b, nota) {
+  b.disabled = true; b.textContent = 'Pasando a Reclamos…'; nota.className = 'mt'; nota.textContent = 'Tarda unos 2 minutos. Puedes salir del panel: se termina solo.';
+  clearInterval(mpEspera); const t0 = Date.now();
+  mpEspera = setInterval(async () => {
+    if (!b.isConnected) { clearInterval(mpEspera); return; }
+    if (Date.now() - t0 > 10 * 60e3) { clearInterval(mpEspera); nota.className = 'err'; nota.textContent = 'Está tardando más de lo normal. Vuelve a abrir el buzón en unos minutos.'; return; }
+    try { if (!(await mpPedidos()) && b.isConnected) { clearInterval(mpEspera); cargarBuzon(); } } catch (e) {}
+  }, 10000);
+}
+function mpReclamar(casos) {
+  const caja = el('div'), b = el('button', 'bz-xl rc', 'Ya metí el reclamo'), nota = el('span', 'mt', 'Tócalo cuando ya lo hayas metido: estos casos pasan a Reclamos y salen de este Excel.'); caja.append(b, nota);
+  b.addEventListener('click', async () => {
+    const l = casos.slice(0, 10).map(c => `${c.ibm} ${c.nombre}: ${bzPesos(c.falta)}`).join('\n') + (casos.length > 10 ? `\n…y ${casos.length - 10} más` : '');
+    if (!confirm(`¿Ya metiste el reclamo de ${mpGente(casos)} por ${bzPesos(mpSuma(casos))}?\n\n${l}`)) return;
+    b.disabled = true; b.textContent = 'Guardando…';
+    try {
+      const d = new Date(), z = n => String(n).padStart(2, '0'), f = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
+      await subirArchivo(`reclamos/pedidos/${f.replace(/\D/g, '')}.json`, new TextEncoder().encode(JSON.stringify({ fecha: f, casos: casos.map(c => c.id) })), 'Panel: reclamo metido');
+      mpEnCamino(b, nota);
+    } catch (e) { b.disabled = false; b.textContent = 'Ya metí el reclamo'; nota.className = 'err'; nota.textContent = 'No se pudo guardar: ' + e.message; }
+  });
+  mpPedidos().then(n => { if (n && !b.disabled) mpEnCamino(b, nota); }).catch(() => {});
+  return caja;
+}
 function pintarMal(M, v) {
   const caja = $('#mp-caja'), l = $('#mp-lista'); caja.hidden = !(M && M.casos); if (caja.hidden) return;
   const X = M.excel || {}, firmes = mpFirmes(M), out = [];
@@ -1092,6 +1125,7 @@ function pintarMal(M, v) {
   rd.append(el('b', null, firmes.length ? `${mpGente(firmes)} · falta ${bzPesos(mpSuma(firmes))}` : 'Nadie tiene pagos pendientes'), el('span', 'mt', `Revisado hasta la ${M.corte}. Lo que ya reclamaste no se cuenta aquí: está abajo, en Reclamos. A los trabajadores no se les avisa de esto.`));
   if (M.fallas && M.fallas.length) rd.append(el('p', 'err', `No se pudo revisar: ${M.fallas.join(', ')}. Se muestra lo de la revisión anterior.`));
   if (X.todos) rd.append(bzBoton(X.todos));   // un solo Excel: el que se usa para meter el reclamo (Edgar, 30-12-2026)
+  const sin = firmes.filter(c => c.estado === 'sin' && c.falta); if (X.todos && sin.length) rd.append(mpReclamar(sin));
    res.append(rd); out.push(res);
   ['aguinaldo', 'fondo', 'premio', 'vacaciones', 'salario'].forEach(p => { const xs = firmes.filter(c => c.prestacion === p); if (xs.length) bloque(M.titulos[p], xs, null); });
   const conf = M.casos.filter(c => c.estado === 'confirmar'), crit = M.casos.filter(c => c.estado === 'criterio');
@@ -1134,7 +1168,8 @@ async function cargarBuzon() {
       t.append(ch); if (m.verificar > 0) t.append(el('span', 'bz-chip ver', `Verificar diferencia de ${bzPesos(m.verificar)}`)); d.append(t, el('span', 'mt', `${m.titulo} · ${fecha(m.fecha)}`), el('p', null, m.texto), ...(m.archivo ? [bzBoton(m.archivo)] : []), el('span', 'mt', m.tipo === 'rt_rel' && /nuestro reclamo/.test(m.texto) ? 'Es de nuestro reclamo: ya se le avisó al trabajador en su app.' : m.tipo === 'secuencia' || m.tipo === 'rt_rel' ? 'A los trabajadores no se les avisa de esto.' : m.estado === 'revisar' ? 'Se le avisó que tuvo ese extra en su nómina.' : 'Ya se le avisó al trabajador en su app.'));
       it.append(pt, d); return it; }) : [el('p', 'nota', 'Todavía no hay pagos de lo reclamado. Cuando una nómina traiga alguno, aparecerá aquí.')]));
     try { localStorage.setItem(BZ_VISTO, JSON.stringify([...new Set([...v, ...(H && H.id ? [H.id] : []), ...(B || []).map(x => x.id), ...((M && M.casos) || []).filter(mpAvisa).map(mpId)])])); } catch (e) {}
-    const grupos = {}; (R || []).filter(x => (x.tipo !== 'fondo_rt' || !(T || []).some(t => t.ibm === x.ibm)) && x.estado !== 'cancelado').forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));   // el fondo por riesgo de trabajo se ve mes por mes en las relaciones (abajo); aquí, solo el de quien no viene en ellas
+    const fuera = x => bzPasado(x) && bzEnHistorial(H, x.id); const quitados = (R || []).filter(fuera).length;
+    const grupos = {}; (R || []).filter(x => !fuera(x) && (x.tipo !== 'fondo_rt' || !(T || []).some(t => t.ibm === x.ibm)) && x.estado !== 'cancelado').forEach(x => (grupos[x.tipo] = grupos[x.tipo] || []).push(x));   // el fondo por riesgo de trabajo se ve mes por mes en las relaciones (abajo); aquí, solo el de quien no viene en ellas
     Object.entries(grupos).forEach(([tipo, xs]) => {
       const tot = xs.reduce((s, x) => s + x.monto, 0), pag = xs.reduce((s, x) => s + x.pagado, 0), npag = xs.filter(x => x.estado === 'pagado').length;
       const box = el('div', 'bz-it'), d = el('div'); d.style.flex = '1';
@@ -1145,12 +1180,12 @@ async function cargarBuzon() {
       const t = el('b', null, (BZ_TIPO[tipo] || xs[0].titulo) + (rango ? ` · ${rango} 2026` : '')); t.append(el('span', 'bz-chip ' + (npag === xs.length ? 'ok' : pag ? 'par' : 'pen'), `${npag} de ${xs.length} pagados`));
       d.append(t, el('span', 'mt', `Reclamado ${bzPesos(tot)} · pagado ${bzPesos(pag)} · falta ${bzPesos(Math.max(0, tot - pag))}`));
       const det = el('details'); det.append(el('summary', 'mt', 'Ver trabajadores'));
-      [...xs].sort((a, b) => a.ibm - b.ibm).forEach(x => { const r = el('div', 'bz-res'), mx = mesesDe([x]); r.append(el('span', null, `${x.ibm} · ${x.nombre}${mx && rango.includes(' a ') ? ` (${mx})` : ''}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.monto)}`)); det.append(r); if (x.se_paga && x.estado !== 'pagado') det.append(el('div', 'mt', `Se paga ${x.se_paga}`)); });
+      [...xs].sort((a, b) => a.ibm - b.ibm).forEach(x => { const r = el('div', 'bz-res'), mx = mesesDe([x]); r.append(el('span', null, `${x.ibm} · ${x.nombre}${mx && rango.includes(' a ') ? ` (${mx})` : x.caso && !mx ? ` (${x.detalle[0].split(':')[0]})` : ''}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.monto)}`)); det.append(r); if (x.se_paga && x.estado !== 'pagado') det.append(el('div', 'mt', `Se paga ${x.se_paga}`)); });
       d.append(det); box.append(d); rc.append(box);
     });
     // Relaciones mensuales de incapacitados por riesgo de trabajo que entrega la empresa: ¿se depositó completo?
     const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-    const pm = {}; (T || []).forEach(x => (pm[x.mes] = pm[x.mes] || []).push(x));
+    const pm = {}; (T || []).filter(x => !bzPasado(x) || (x.cubre === 'reclamo' && !bzEnHistorial(H, 'fondort2026-' + x.ibm) && !bzEnHistorial(H, 'rec-' + x.id))).forEach(x => (pm[x.mes] = pm[x.mes] || []).push(x));
     Object.keys(pm).sort().forEach(mes => {   // de la relación más vieja a la más nueva
       const xs = pm[mes], tot = xs.reduce((a, x) => a + x.total, 0), pag = xs.reduce((a, x) => a + x.pagado, 0), npag = xs.filter(x => x.estado === 'pagado').length;
       const box = el('div', 'bz-it'), d = el('div'); d.style.flex = '1';
@@ -1161,7 +1196,8 @@ async function cargarBuzon() {
       [...xs].sort((a, b) => a.ibm - b.ibm).forEach(x => { const r = el('div', 'bz-res'); r.append(el('span', null, `${x.ibm} · ${x.nombre}${x.cubre === 'reclamo' ? ' (en reclamo)' : ''}`), el('span', null, `${bzPesos(x.pagado)} / ${bzPesos(x.total)}`)); det.append(r); });
       d.append(det); box.append(d); rc.append(box);
     });
-    if (!rc.children.length) rc.append(el('p', 'nota', 'No hay reclamos registrados.'));
+    if (!rc.children.length) rc.append(el('p', 'nota', 'No hay reclamos por cobrar.'));
+    rc.append(el('p', 'nota', `Lo pagado completo se quita de aquí a la semana.${quitados ? ` ${quitados} ${quitados === 1 ? 'reclamo pagado ya está' : 'reclamos pagados ya están'} solo en el Excel del historial.` : ''}`));
   } catch (e) { l.replaceChildren(el('p', 'err', e.message)); }
   contarBuzon();
 }
