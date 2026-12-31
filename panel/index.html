@@ -607,7 +607,7 @@ function marcarBurbuja(p, sinAnim) {
   BURB.style.width = t.offsetWidth + 'px'; BURB.style.transform = `translateX(${t.offsetLeft}px)`;
 }
 /* ---------- Actualización automática: si hay versión nueva del panel, se recarga solo (evita la copia guardada del navegador) ---------- */
-const PANEL_V = '20261230220000';
+const PANEL_V = '20261231170700';
 async function revisarVersion() {
   try {
     const v = (await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json()).v;
@@ -1052,7 +1052,7 @@ function renglon(m) {
 const BZ_VISTO = 'panel_buzon_vistos';
 const bzVistos = () => { try { return new Set(JSON.parse(localStorage.getItem(BZ_VISTO) || '[]')); } catch (e) { return new Set(); } };
 const bzPesos = n => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const BZ_TIPO = { aguinaldo: 'Aguinaldo 2026 · zafra 25-26 y reparación 2026', fondo_rt: 'Fondo de ahorro · riesgo de trabajo', premio: 'Premio de presencia' };
+const BZ_TIPO = { aguinaldo: 'Aguinaldo 2026 · zafra 25-26 y reparación 2026', fondo_rt: 'Fondo de ahorro · riesgo de trabajo', premio: 'Premio de presencia', alimentos: 'Media hora de alimentos' };
 /* Lo pagado completo se quita de «Reclamos» una semana después; queda en el Excel del historial (Edgar, 30-12-2026). Lo parcial se queda.
    Solo se deja de mostrar: reclamos.json lo conserva, porque de ahí salen el historial y lo que ya no se vuelve a reclamar. */
 const BZ_DIAS = 7;
@@ -1076,6 +1076,7 @@ const mpId = c => `mp:${c.id}:${c.falta}`;                              // si ca
 const mpFirmes = M => ((M && M.casos) || []).filter(c => c.estado === 'sin' || c.estado === 'reclamo');
 const mpAvisa = c => c.estado === 'sin' || c.estado === 'confirmar';     // lo ya reclamado y lo de criterio no cuenta como aviso nuevo
 const mpGente = xs => { const n = new Set(xs.map(c => c.ibm)).size; return `${n} ${n === 1 ? 'trabajador' : 'trabajadores'}`; };
+const MP_APARTE = ['alimentos'];                                         // con Excel y botón propios: al meter uno no se pasa el otro
 const mpSuma = xs => xs.reduce((s, c) => s + (c.falta || 0), 0);
 /* «Ya metí el reclamo»: deja reclamos/pedidos/<hora>.json con los casos que se ven; actualizar.yml los pasa a Reclamos y rehace el Excel */
 let mpEspera = 0;
@@ -1107,11 +1108,12 @@ function mpReclamar(casos) {
 function pintarMal(M, v) {
   const caja = $('#mp-caja'), l = $('#mp-lista'); caja.hidden = !(M && M.casos); if (caja.hidden) return;
   const X = M.excel || {}, firmes = mpFirmes(M), out = [];
-  const bloque = (titulo, xs, chip, nota) => {
+  const acciones = (ruta, xs) => { const sin = xs.filter(c => c.estado === 'sin' && c.falta); return ruta ? [bzBoton(ruta), ...(sin.length ? [mpReclamar(sin)] : [])] : []; };
+  const bloque = (titulo, xs, chip, nota, ruta) => {
     const box = el('div', 'bz-it'), d = el('div'); d.style.flex = '1'; d.style.minWidth = '0';
     const nuevos = xs.filter(c => mpAvisa(c) && !v.has(mpId(c))).length, t = el('b', null, titulo);
     if (chip) t.append(el('span', 'bz-chip ' + chip[0], chip[1])); if (nuevos) t.append(el('span', 'bz-chip ver', `${nuevos} ${nuevos === 1 ? 'nuevo' : 'nuevos'}`));
-    d.append(t, el('span', 'mt', `${mpGente(xs)} · falta ${bzPesos(mpSuma(xs))}`)); if (nota) d.append(el('p', null, nota));
+    d.append(t, el('span', 'mt', `${mpGente(xs)} · falta ${bzPesos(mpSuma(xs))}`)); if (nota) d.append(el('p', null, nota)); d.append(...acciones(ruta, xs));
     const det = el('details'); det.append(el('summary', 'mt', 'Ver trabajadores'));
     [...xs].sort((a, b) => a.ibm - b.ibm).forEach(c => {
       const r = el('div', 'mp-c' + (mpAvisa(c) && !v.has(mpId(c)) ? ' nuevo' : '')), f = el('div', 'f1'), n = el('b', null, `${c.ibm} · ${c.nombre}`);
@@ -1124,10 +1126,14 @@ function pintarMal(M, v) {
   const res = el('div', 'bz-it'), rd = el('div'); rd.style.flex = '1';
   rd.append(el('b', null, firmes.length ? `${mpGente(firmes)} · falta ${bzPesos(mpSuma(firmes))}` : 'Nadie tiene pagos pendientes'), el('span', 'mt', `Revisado hasta la ${M.corte}. Lo que ya reclamaste no se cuenta aquí: está abajo, en Reclamos. A los trabajadores no se les avisa de esto.`));
   if (M.fallas && M.fallas.length) rd.append(el('p', 'err', `No se pudo revisar: ${M.fallas.join(', ')}. Se muestra lo de la revisión anterior.`));
-  if (X.todos) rd.append(bzBoton(X.todos));   // un solo Excel: el que se usa para meter el reclamo (Edgar, 30-12-2026)
-  const sin = firmes.filter(c => c.estado === 'sin' && c.falta); if (X.todos && sin.length) rd.append(mpReclamar(sin));
-   res.append(rd); out.push(res);
-  ['aguinaldo', 'fondo', 'premio', 'vacaciones', 'salario'].forEach(p => { const xs = firmes.filter(c => c.prestacion === p); if (xs.length) bloque(M.titulos[p], xs, null); });
+  const aparte = firmes.filter(c => MP_APARTE.includes(c.prestacion) && X[c.prestacion]), resto = firmes.filter(c => !aparte.includes(c));
+  res.append(rd); out.push(res);
+  if (!aparte.length) rd.append(...acciones(X.todos, resto));   // un solo Excel: el que se usa para meter el reclamo (Edgar, 30-12-2026)
+  else if (resto.length && X.todos) {      // si hay otro Excel aparte, este dice qué trae
+    const b = el('div', 'bz-it'), d = el('div'), n = [...new Set(resto.map(c => c.prestacion))].map((p, i) => i ? M.titulos[p].toLowerCase() : M.titulos[p]); d.style.flex = '1';
+    d.append(el('b', null, `Excel de ${n.join(', ').replace(/^./, x => x.toLowerCase())}`), el('span', 'mt', `${mpGente(resto)} · falta ${bzPesos(mpSuma(resto))}`), ...acciones(X.todos, resto)); b.append(d); out.push(b);
+  }
+  ['aguinaldo', 'fondo', 'premio', 'vacaciones', 'salario', 'alimentos'].forEach(p => { const xs = firmes.filter(c => c.prestacion === p); if (xs.length) bloque(M.titulos[p], xs, null, null, MP_APARTE.includes(p) ? X[p] : null); });
   const conf = M.casos.filter(c => c.estado === 'confirmar'), crit = M.casos.filter(c => c.estado === 'criterio');
   if (conf.length) bloque('Falta un dato', conf, MP_CHIP.confirmar, 'Los números no cuadran, pero falta un papel o una fecha para saber si se debe. No se suma al total.');
   if (crit.length) bloque('Domingo de las vacaciones', crit, MP_CHIP.criterio, 'Se debe si las vacaciones se cuentan desde el 21 de noviembre. No se suma al total.');
