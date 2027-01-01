@@ -2351,9 +2351,19 @@ function raiz(w) {
 function tokens(s, conStop = true) {
   return sinAcento(s).split(/[^a-z0-9ñ]+/).filter(w => w && w.length > 1 && !(conStop && STOP.has(w)) && !/^\d+$/.test(w));
 }
+const LIBROS_V = '490106e9';   // la «v» de libros/libros.json; la pone armar.py
+async function pedirLibros() {
+  const pedir = async cache => { const r = await fetch('libros.json?v=' + LIBROS_V, { cache }); if (!r.ok) throw new Error('libros'); return r.json(); };
+  const d = await pedir('force-cache');
+  if (d.v === LIBROS_V || !('caches' in window)) return d;
+  // sw.js contesta con la copia guardada en el teléfono: si es de antes, se cambia por la nueva (sin internet se queda la que hay)
+  const c = await caches.open(PAQ_CACHE), k = new URL('libros.json', location.href).pathname, g = await c.match(k);
+  try { await c.delete(k); return await pedir('no-cache'); }
+  catch (e) { if (g) await c.put(k, g); return d; }
+}
 function cargarLeyes() {
   if (LEY.p) return LEY.p;
-  LEY.p = fetch('libros.json?v=2', { cache: 'force-cache' }).then(r => { if (!r.ok) throw new Error('libros'); return r.json(); }).then(d => {
+  LEY.p = pedirLibros().then(d => {
     LEY.data = d;
     const df = new Map(), docs = [];
     let tot = 0;
@@ -2525,7 +2535,7 @@ async function responderLey(text) {
     const row = el('div', 'ley-ops');
     otros.forEach(x => {
       const a = LEY.data.a[x.i];
-      const b = el('button', 'chip', `${a[0] === 'CL' ? 'Contrato Ley' : a[0] === 'LFT' ? 'LFT' : a[0] === 'LISR' ? 'Ley ISR' : 'Reglamento ISR'} · Art. ${a[1].split(',')[0]}`); b.type = 'button';
+      const b = el('button', 'chip', `${a[0] === 'CL' ? 'Contrato Ley' : a[0] === 'LFT' ? 'LFT' : a[0] === 'LISR' ? 'Ley ISR' : 'Reglamento ISR'} · ${/^Transitorios/.test(a[1]) ? '' : 'Art. '}${a[1].split(',')[0]}`); b.type = 'button';
       b.onclick = () => { const bx = el('div', 'msg-acc'); bx.append(tarjetaArt(x.i, x.q)); bot(bx); };
       row.append(b);
     });
@@ -2554,7 +2564,7 @@ const FAQ = [
     r: 'Tu aguinaldo no paga ISR hasta el equivalente de 30 días de salario mínimo; solo lo que pase de esa cantidad paga impuesto. Así lo marca la fracción XIV del artículo 93 de la Ley del ISR.' },
   { c: ['prima vacacional isr', 'prima vacacional impuesto', 'utilidades isr', 'ptu isr', 'prima dominical isr'], f: [['LISR', '93']],
     r: 'La prima vacacional y el reparto de utilidades no pagan ISR hasta 15 días de salario mínimo cada uno al año. La prima dominical está exenta hasta un salario mínimo por cada domingo trabajado. Lo que pase de esos topes sí paga impuesto. Es la fracción XIV del artículo 93 de la Ley del ISR.' },
-  { c: ['horas extra', 'tiempo extra', 'tiempo extraordinario', 'horas extras', 'doblar turno'], f: [['CL', '9'], ['CL', '10'], ['LFT', '67'], ['LFT', '68']],
+  { c: ['horas extra', 'tiempo extra', 'tiempo extraordinario', 'horas extras', 'doblar turno'], f: [['CL', '9'], ['CL', '10'], ['LFT', '66'], ['LFT', '68']],
     r: 'Todo lo que trabajes después de tu jornada legal es tiempo extraordinario. Las primeras 9 horas a la semana te las deben pagar al doble (100% más) y las que pasen de esas 9 horas, al triple (200% más). Si no llega tu relevo en un turno continuo y te quedas, te pagan salario doble por todo ese tiempo. Y si te llaman fuera de tu horario, el tiempo cuenta desde que sales de tu casa; si te ocupan media jornada o menos te pagan media jornada, y si es más, una jornada completa, en ambos casos como tiempo extra.' },
   { c: ['horas extra isr', 'tiempo extra isr', 'horas extra impuesto'], f: [['LISR', '93']],
     r: 'Si ganas el salario mínimo, tus horas extra no pagan ISR, dentro del límite de la ley laboral. Si ganas más, el 50% de tus horas extra está exento, siempre que no pase del límite legal ni de 5 salarios mínimos por cada semana de servicio. Es la fracción I del artículo 93 de la Ley del ISR.' },
@@ -5847,7 +5857,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20270101145351';
+const APP_VERSION = '20270101223817';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
