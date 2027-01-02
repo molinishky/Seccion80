@@ -290,7 +290,8 @@
     try { ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance' }); }
     catch (e) { raiz.remove(); throw e; }
     ren.outputEncoding = T.sRGBEncoding; ren.sortObjects = true; J.ren = ren;
-    J.auto = pref.cal === 'auto'; J.cal = J.auto ? M.adivina(ren) : pref.cal; if (M.forzarCal) { J.cal = M.forzarCal; J.auto = false; }
+    J.auto = pref.cal === 'auto'; J.cal = !J.auto ? pref.cal : Date.now() - (pref.ligero || 0) < 2592e5 ? 'baja' : M.adivina(ren);   // ligero: hace menos de 3 días el teléfono cerró la app al abrir un juego
+    if (M.forzarCal) { J.cal = M.forzarCal; J.auto = false; }
     J.escena = new T.Scene(); J.cam = new T.PerspectiveCamera(o.fov || 30, 1, .5, o.lejos || 400);
     M.reloj.value = 0;
     const r0 = () => Math.min(window.devicePixelRatio || 1, TOPE[J.cal]);
@@ -318,19 +319,24 @@
         if (k.a) { const p = Math.min(1, (J.t - k.t) / k.d); k.a(k.e ? k.e(p) : p, p); if (p < 1) continue; tar.splice(i--, 1); k.res(); }
         else { tar.splice(i--, 1); k.fn(); } }
     };
-    let raf = 0, ult = 0, n = 0, suma = 0, lentos = 0, desde = 0;
-    const medidor = ms => {   // si el teléfono no alcanza, baja la resolución por pasos; si aun así va lento, quita adornos
+    let raf = 0, ult = 0, n = 0, suma = 0, js = 0, sonda = null, sondeo = -1e9;
+    const baja = p => { if (J.escala > .5) { J.escala *= p > 34 ? .72 : .86; ren.setPixelRatio(puntos()); ren.setSize(J.w, J.h, false); } else if (!J.sencilla) { J.sencilla = true; if (o.sencilla) o.sencilla(J); } };
+    /* si el teléfono no alcanza, baja la resolución por pasos; si aun así va lento, quita adornos. Con el ahorro de batería el iPhone solo deja 30 cuadros por segundo
+       (S80Ritmo): eso no es lentitud. Si aparece a media partida se comprueba dejando de pintar 9 cuadros: si siguen saliendo 30, el límite es del teléfono. */
+    const medidor = ms => {
       if (!J.auto || ms > 300 || J.t < 2.2 || doc.hidden) return; n++; suma += ms; if (n < 50) return;
-      const p = suma / n; n = suma = 0;
-      if (p > 23) { lentos++; if (J.escala > .5) { J.escala *= p > 34 ? .72 : .86; ren.setPixelRatio(puntos()); ren.setSize(J.w, J.h, false); } else if (!J.sencilla) { J.sencilla = true; if (o.sencilla) o.sencilla(J); } }
+      const p = suma / n, c = js / n; n = suma = js = 0; J.ms = p; if (p <= (window.S80Ritmo ? 42 : 23)) return;
+      if (!window.S80Ritmo && p > 30 && p < 37 && c < 14 && performance.now() - sondeo > 2e4) { sonda = []; return; }
+      baja(p);
     };
+    const sondear = ms => { sonda.push(ms); if (sonda.length < 9) return; const s = sonda.slice(2).sort((a, b) => a - b)[3]; sonda = null; sondeo = performance.now(); js = 0; if (s > 30.5 && s < 36.5) window.S80Ritmo = 33.3; else baja(33); };
     const paso = t => {
       if (!J.vivo) return; raf = requestAnimationFrame(paso);
       const real = t - ult; if (real < 11) return; ult = t;   // pantallas de 120 Hz: con 60 basta y gasta menos pila
       if (doc.hidden || J.pausa || J.caido) return;
-      const dt = clamp(real / 1000, 0, .05); J.t += dt; M.reloj.value = J.t; correr(); if (!J.vivo) return;
-      const pinta = o.paso(dt, J.t, J); if (pinta === false && !J.sucio) return; J.sucio = false;
-      if (!M.sinPintar) ren.render(J.escena, J.cam); medidor(real);   // sinPintar: solo lo usan las pruebas
+      const c0 = performance.now(), dt = clamp(real / 1000, 0, .05); J.t += dt; M.reloj.value = J.t; correr(); if (!J.vivo) return;
+      const pinta = o.paso(dt, J.t, J); if (sonda) { J.sucio = true; return sondear(real); } if (pinta === false && !J.sucio) return; J.sucio = false;
+      if (!M.sinPintar) ren.render(J.escena, J.cam); js += performance.now() - c0; medidor(real);   // sinPintar: solo lo usan las pruebas
     };
     J.pinta = () => ren.render(J.escena, J.cam); M.actual = J;
     J.andar = () => { J.medir(); ult = performance.now(); raf = requestAnimationFrame(paso); };

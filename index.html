@@ -1187,6 +1187,8 @@ html.fit3 #s-home .cumple-card p{display:-webkit-box;-webkit-line-clamp:2;-webki
 .aniv-num strong{font-size:30px;font-weight:900;letter-spacing:-.03em;background:linear-gradient(180deg,#D9A92A,#8A6408);-webkit-background-clip:text;background-clip:text;color:transparent}
 .aniv-num small{font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--mu);margin-top:1px}
 @media (prefers-color-scheme:dark){.aniv-card b{color:#5AA9F0}.aniv-num strong{background:linear-gradient(180deg,#FFE08A,#C9A227);-webkit-background-clip:text;background-clip:text}}
+/* imagen fija de los videos de temporada: se ve hasta que el video corre (con el ahorro de batería del iPhone no arranca solo) */
+.vid-foto{position:absolute;inset:0;width:100%;height:100%}.vid-foto[hidden]{display:none!important}
 /* ================= Año Nuevo (solo con html.an) ================= */
 html.an .deco .an-deco{filter:none!important;object-position:50% 45%}
 html.an #splash{background:#000;overflow:hidden;transition:opacity .45s ease}
@@ -1218,7 +1220,7 @@ html.nv #splash{background:#000;overflow:hidden;transition:opacity .45s ease}
 html.nv #splash.fuera{opacity:0}
 #splash video.nv-fondo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 /* la guirnalda vieja que trae el video (arriba, hasta las esferas doradas) se tapa: solo se ve la nueva */
-#splash video.nv-fondo{-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent var(--nvcorte,40%),#000 calc(var(--nvcorte,40%) + var(--nvfade,40px)));mask-image:linear-gradient(180deg,transparent 0,transparent var(--nvcorte,40%),#000 calc(var(--nvcorte,40%) + var(--nvfade,40px)))}
+#splash :is(video,.vid-foto).nv-fondo{-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent var(--nvcorte,40%),#000 calc(var(--nvcorte,40%) + var(--nvfade,40px)));mask-image:linear-gradient(180deg,transparent 0,transparent var(--nvcorte,40%),#000 calc(var(--nvcorte,40%) + var(--nvfade,40px)))}
 .nv-velo{position:absolute;inset:0;background:linear-gradient(180deg,#000 0,transparent 5%),linear-gradient(0deg,rgba(0,0,0,.45),transparent 22%)}
 html.nv #splash .sp-in{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:3;gap:18px}
 html.nv #splash img.sp-esc{height:96px;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 18px rgba(255,215,120,.85)) drop-shadow(0 10px 22px rgba(0,0,0,.55))}
@@ -5751,7 +5753,7 @@ function continuarNavegador(w) {
   arrancar();
 }
 /* ================= Actualizaciones automáticas (sobre todo para el icono de iPhone) ================= */
-const APP_VERSION = '20270102021435';
+const APP_VERSION = '20270102034910';
 function barra(p) { const f = document.getElementById('sp-fill'); if (f) { f.style.width = p + '%'; f.parentNode.setAttribute('aria-valuenow', p); } }
 /* ================= Sudoku (sección Juegos) ================= */
 (() => {
@@ -6868,11 +6870,29 @@ document.addEventListener('contextmenu', e => { if (document.body.classList.cont
 document.addEventListener('selectstart', e => { if (document.body.classList.contains('jugando') && !(e.target.closest && e.target.closest('input'))) e.preventDefault(); });
 let cargaBillar = null, carga3D = null, caida3D = 0;
 /* ----- Juegos en 3D: el motor (three.min.js y juegos3d.js) se carga al abrir el primero y queda guardado para usarse sin internet.
-   Sin 3D (modo seguro, teléfono sin chip gráfico o «Sin 3D» en la pausa del juego) se abre la versión sencilla, con las mismas reglas y récords. ----- */
+   Sin 3D (teléfono sin chip gráfico o «Sin 3D» en la pausa del juego) se abre la versión sencilla, con las mismas reglas y récords.
+   El «modo seguro» de la app no cuenta aquí: solo quita el cristal, y muchos teléfonos quedaron en él por una actualización, no por una falla. ----- */
 const prefJ3 = () => { try { return JSON.parse(localStorage.getItem('s80_j3d') || '{}') || {}; } catch (e) { return {}; } };
+let chipOk = false;
 function chip3D() {
-  if (window.__forzar3D) return true; if (MODO_SEGURO || /swiftshader|llvmpipe|software|basic render/i.test(GPU)) return false;
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; }
+  if (window.__forzar3D || chipOk) return true; if (/swiftshader|llvmpipe|software|basic render/i.test(GPU)) return false;
+  try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'), x = g && g.getExtension('WEBGL_lose_context'); chipOk = !!g; if (x) x.loseContext(); } catch (e) {}   // se suelta: el teléfono solo presta unos cuantos
+  return chipOk;
+}
+/* Si el teléfono cierra la app mientras abre un juego en 3D (poca memoria) queda esta marca: la siguiente vez abre con gráficos ligeros y, si vuelve a pasar,
+   una vez la versión sencilla. Salir del juego, cambiar de app o que la app se actualice borra la marca, porque eso no es una falla. */
+const AB3 = 's80_j3d_ab', borra3D = () => { try { localStorage.removeItem(AB3); } catch (e) {} };
+function abre3D(nombre) {
+  let n = 0; try { const m = JSON.parse(localStorage.getItem(AB3) || 'null'); n = m && m.j === nombre ? m.n : 0; localStorage.setItem(AB3, JSON.stringify({ j: nombre, n: n + 1 })); if (n) localStorage.setItem('s80_j3d', JSON.stringify({ ...prefJ3(), ligero: Date.now() })); } catch (e) {}
+  return n;
+}
+addEventListener('pagehide', borra3D); document.addEventListener('visibilitychange', () => { if (document.hidden) borra3D(); });
+/* Cada cuántos milisegundos deja pintar el teléfono. Con el ahorro de batería el iPhone limita las animaciones a 30 por segundo parejas: no es que el juego vaya
+   lento, y los juegos no deben bajar la calidad por eso. Se mide mientras carga el juego. */
+window.S80Ritmo = 0;
+function medirRitmo() {
+  const t = []; let a = 0; window.S80Ritmo = 0;
+  const f = x => { if (a) t.push(x - a); a = x; if (t.length < 10) return requestAnimationFrame(f); const k = t.filter(d => d > 30.5 && d < 36.5); window.S80Ritmo = k.length > 6 ? 33.3 : 0; }; requestAnimationFrame(f);
 }
 const hay3D = () => prefJ3().cal !== '2d' && chip3D();
 // en la versión sencilla, si el teléfono puede con los gráficos, el botón «3D» de arriba regresa a ellos
@@ -6884,17 +6904,18 @@ function regreso3D(api) {
 }
 // pantalla de carga con la barra de avance; `carga(0 a 1)` deja pintar el avance antes de seguir con lo pesado
 function esperaJuego(nombre, color, logo, titulo) {
-  const esp = el('div', 'j3-espera e-' + nombre); esp.style.backgroundColor = color; esp.innerHTML = `${logo ? `<img src="${logo}" alt="">` : ''}${titulo ? `<b>${titulo}</b>` : ''}<div><i></i></div>`; document.body.append(esp); document.body.classList.add('j3-on');
+  const esp = el('div', 'j3-espera e-' + nombre); esp.style.backgroundColor = color; esp.innerHTML = `${logo ? `<img src="${logo}" alt="">` : ''}${titulo ? `<b>${titulo}</b>` : ''}<div><i></i></div>`; document.body.append(esp); document.body.classList.add('j3-on'); medirRitmo();
   const barra = esp.querySelector('i');
   return { esp, listo() { esp.classList.add('ido'); setTimeout(() => esp.remove(), 480); }, carga: p => new Promise(ok => { barra.style.width = Math.round(p * 100) + '%'; let ya = 0; const f = () => { if (!ya) { ya = 1; ok(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 150); }) };
 }
 async function juego3D(nombre, { color, logo, titulo, api, sencilla: simple, antes, empezar, alSalir }) {
   const sencilla = () => { simple(); regreso3D(api); };
   if (!hay3D()) return sencilla();
+  if (abre3D(nombre) > 1) { borra3D(); return sencilla(); }
   const base = $('#juegos-caja > .pad'), det = el('div', 'sdk j3-det'); document.body.classList.add('jugando'); abrirSub('juegos', base, det); pantallaCompleta(true); franjaJuego(color);
   try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
   const { esp, carga, listo } = esperaJuego(nombre, color, logo, titulo); let juego = null, ido = false;
-  det.alCerrar = () => { ido = true; document.body.classList.remove('j3-on'); if (alSalir) alSalir(); if (juego) juego.cerrar(); esp.remove(); franjaJuego(null); pantallaCompleta(false); };
+  det.alCerrar = () => { ido = true; borra3D(); document.body.classList.remove('j3-on'); if (alSalir) alSalir(); if (juego) juego.cerrar(); esp.remove(); franjaJuego(null); pantallaCompleta(false); };
   det.alAtras = () => !!(juego && juego.atras && juego.atras());
   const sin3D = () => { if (ido) return; cerrarSub('juegos', true); sencilla(); };
   const perdido = () => { if (ido) return; const ya = Date.now() - caida3D < 45000; caida3D = Date.now(); if (ya) sin3D(); else api.reabrir(); };   // se abre de nuevo y la partida sigue donde iba
@@ -6904,8 +6925,8 @@ async function juego3D(nombre, { color, logo, titulo, api, sencilla: simple, ant
     await carga(.12); await carga3D; await carga(.3); await listos; if (ido) return;
     juego = await window.S80M3.juegos[nombre](api, { carga, salir: () => { vibrar(); cerrarSub('juegos'); }, sencilla: sin3D, perdido });
     if (ido) return juego.cerrar();
-    empezar(juego.V); listo();
-  } catch (e) { console.error(e); if (!window.S80M3) carga3D = null; sin3D(); }
+    empezar(juego.V); listo(); setTimeout(() => { if (!ido) borra3D(); }, 5000);
+  } catch (e) { console.error(e); borra3D(); if (!window.S80M3) carga3D = null; sin3D(); }
 }
 // invitación de Bola 8 que llegó por WhatsApp (enlace con ?billar=código): al entrar abre la mesa
 function invitacionBillar() {
@@ -6920,16 +6941,16 @@ async function abrirBillar(unir) {
   const color = '#05070b', det = el('div', 'sdk j3-det'), v = el('div', 'bil'); let ido = false;
   document.body.classList.add('jugando'); abrirSub('juegos', base, det); pantallaCompleta(true); franjaJuego(color);
   try { history.pushState({ s: 'juegos', sub: 1 }, ''); } catch (e) {}
-  const { esp, carga, listo } = esperaJuego('billar', color, 'billar_logo.webp', '');
-  det.alCerrar = () => { ido = true; document.body.classList.remove('j3-on'); v.remove(); esp.remove(); franjaJuego(null); pantallaCompleta(false); };
+  abre3D('billar'); const { esp, carga, listo } = esperaJuego('billar', color, 'billar_logo.webp', '');
+  det.alCerrar = () => { ido = true; borra3D(); document.body.classList.remove('j3-on'); v.remove(); esp.remove(); franjaJuego(null); pantallaCompleta(false); };
   det.alAtras = () => !!(window.S80Billar && v.isConnected && S80Billar.atras());
   const cerrar = () => { vibrar(); cerrarSub('juegos'); };
   try { cargaBillar = cargaBillar || (async () => { if (!window.THREE) await cargarScript('three.min.js'); if (!window.S80Billar) await cargarScript('billar.js?v=' + APP_VERSION); })(); await carga(.15); await cargaBillar; }
-  catch (e) { cargaBillar = null; esp.innerHTML = '<p>No se pudo cargar el billar. Revisa tu internet e intenta de nuevo.</p><button type="button" class="boton">Volver</button>'; esp.querySelector('button').addEventListener('click', cerrar); return; }
+  catch (e) { cargaBillar = null; borra3D(); esp.innerHTML = '<p>No se pudo cargar el billar. Revisa tu internet e intenta de nuevo.</p><button type="button" class="boton">Volver</button>'; esp.querySelector('button').addEventListener('click', cerrar); return; }
   await carga(.45); if (ido) return;
   const nom = session && session.data ? (nombreCorto(session.data.nombre, session.data.orden) || '').split(' ')[0] : '';
   document.body.append(v);
-  window.S80Billar.abrir(v, { nombre: nom || 'Jugador 1', ibm: session ? corto(session.socio) : '', unir: typeof unir === 'string' ? unir : '', api: session ? juegosApi : null, cerrar, carga, listo, vibra: () => vibrar() });
+  window.S80Billar.abrir(v, { nombre: nom || 'Jugador 1', ibm: session ? corto(session.socio) : '', unir: typeof unir === 'string' ? unir : '', api: session ? juegosApi : null, cerrar, carga, listo: () => { listo(); setTimeout(() => { if (!ido) borra3D(); }, 5000); }, vibra: () => vibrar() });
 }
 /* ================= Juegos: recuadros 1x1 con vista previa; cada juego se abre dentro de esta sección ================= */
 document.querySelector('#s-juegos .jg-grid').addEventListener('click', e => {
@@ -7168,15 +7189,20 @@ if (GU) (() => {
 /* ================= Navidad (14 al 27 de diciembre) ================= */
 const NV = document.documentElement.classList.contains('nv');
 var NV_CARD = null;
-function nvVideo(cls) {
-  const v = document.createElement('video'); v.className = cls;
+/* Video de temporada (pantalla de carga y fondo de la app). Mientras no corre se ve su imagen fija y el video queda transparente: con el ahorro de batería
+   el iPhone no deja que arranque solo y le pone encima un botón de play que no se puede quitar con estilos (bugs.webkit.org/show_bug.cgi?id=219889). */
+function videoTemporada(cls, foto, src, pos) {
+  const f = el('div', 'vid-foto ' + cls), v = document.createElement('video'); f.style.background = `url(${foto}) ${pos}/cover no-repeat`; v.className = cls;
   v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
   ['muted', 'playsinline', 'webkit-playsinline', 'loop', 'autoplay'].forEach(a => v.setAttribute(a, ''));
-  v.setAttribute('aria-hidden', 'true'); v.poster = 'nv_poster.jpg'; v.src = 'nv_fondo.mp4';
+  v.setAttribute('aria-hidden', 'true'); v.src = src;
+  const corre = si => { f.hidden = si; if (si) v.style.removeProperty('opacity'); else v.style.setProperty('opacity', '0', 'important'); }; corre(false);
+  v.addEventListener('timeupdate', () => { if (!v.paused && v.currentTime > 0) corre(true); }); v.addEventListener('pause', () => corre(false));
   const go = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
   v.addEventListener('canplay', go, { once: true }); go();
-  return v;
+  return [f, v];
 }
+const nvVideo = cls => videoTemporada(cls, 'nv_poster.jpg', 'nv_fondo.mp4', cls === 'nv-fondo' ? '50% 0' : '50% 50%');
 /* Nombre con letras de peluche rojo (letras de felpa navideñas), dibujado en un canvas, letra por letra */
 function nombrePeluche(texto, alto, opt = {}) {
   const dpr = Math.min(3, window.devicePixelRatio || 1), fuente = s => `800 ${s}px ${opt.fam || 'Inter, system-ui, -apple-system, sans-serif'}`;
@@ -7223,7 +7249,7 @@ function nombrePeluche(texto, alto, opt = {}) {
 if (NV) (() => {
   // pantalla de carga: el video completo y el escudo en el lugar del moño de la guirnalda
   const sp = $('#splash'); const sin = sp.querySelector('.sp-in');
-  sp.prepend(nvVideo('nv-fondo'), el('div', 'nv-velo'));
+  sp.prepend(...nvVideo('nv-fondo'), el('div', 'nv-velo'));
   const colocar = () => {
     const w = sp.clientWidth || innerWidth, h = sp.clientHeight || innerHeight;
     const k = Math.max(w / 720, h / 1280);           // el video cubre la pantalla, pegado arriba
@@ -7310,32 +7336,24 @@ if (NV) (() => {
   NV_CARD.innerHTML = '<b>¡Feliz Navidad!</b><p>Que la paz, la unión y la alegría llenen tu hogar.</p><img src="nv_card.webp" alt="">';
   $('#s-home .saludo').after(NV_CARD);
   // fondo de todas las pantallas: el mismo video, con los desvanecidos de siempre
-  document.querySelector('.deco').append(nvVideo('nv-deco'));
+  document.querySelector('.deco').append(...nvVideo('nv-deco'));
 })();
 
 /* ================= Año Nuevo (28 de diciembre al 3 de enero) ================= */
 const AN = document.documentElement.classList.contains('an');
 var AN_CARD = null;
-function anVideo(cls, hd) {
-  const v = document.createElement('video'); v.className = cls;
-  v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.preload = 'auto';
-  ['muted', 'playsinline', 'webkit-playsinline', 'loop', 'autoplay'].forEach(a => v.setAttribute(a, ''));
-  v.setAttribute('aria-hidden', 'true'); v.poster = hd ? 'an_poster_hd.webp' : 'an_poster.webp'; v.src = hd ? 'an_splash.mp4' : 'an_fondo.mp4';   // bucle sin corte (cruce de 1.5 s); la carga en 1080p
-  const go = () => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
-  v.addEventListener('canplay', go, { once: true }); go();
-  return v;
-}
+const anVideo = (cls, hd) => hd ? videoTemporada(cls, 'an_poster_hd.webp', 'an_splash.mp4', '50% 50%') : videoTemporada(cls, 'an_poster.webp', 'an_fondo.mp4', '50% 45%');   // bucle sin corte (cruce de 1.5 s); la carga en 1080p
 if (AN) (() => {
   // pantalla de carga: fuegos artificiales en bucle y el escudo al centro
   const sp = $('#splash');
-  sp.prepend(anVideo('an-fondo', true), el('div', 'an-velo'), el('div', 'an-luz'));
+  sp.prepend(...anVideo('an-fondo', true), el('div', 'an-velo'), el('div', 'an-luz'));
   sp.append(el('div', 'an-anio', 'FELIZ 2027'));
   // tarjeta de temporada
   AN_CARD = el('section', 'an-card');
   AN_CARD.innerHTML = '<b>¡Feliz Año Nuevo!</b><p>Gracias a Dios por un año más de trabajo y unidad. Salud y bienestar para tu familia.</p><i aria-hidden="true">2027</i>';
   $('#s-home .saludo').after(AN_CARD);
   // fondo de todas las pantallas: el mismo video, con los desvanecidos de siempre
-  document.querySelector('.deco').append(anVideo('an-deco'));
+  document.querySelector('.deco').append(...anVideo('an-deco'));
 })();
 
 /* ================= Fondo normal (cuando no hay temporada) ================= */
@@ -7463,7 +7481,9 @@ const TEMP_INFO = {
 });
 
 // La app terminó de abrir: se quita la marca de arranque (si no se quitara, la próxima vez abre en modo seguro)
-requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { try { localStorage.removeItem('s80_arranque'); } catch (e) {} }, 2500)));
+const yaAbrio = () => { try { localStorage.removeItem('s80_arranque'); } catch (e) {} };
+requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(yaAbrio, 2500)));
+addEventListener('pagehide', yaAbrio); document.addEventListener('visibilitychange', () => { if (document.hidden) yaAbrio(); });   // cerrarla o que se actualice sola antes de tiempo no es una falla
 function ocultarSplash() {
   barra(100);
   if (!HW && !DM && !RV && !NV && !AN && !GU && !INO && !RE && !BA) { setTimeout(() => { $('#splash').hidden = true; }, 260); return; }
@@ -7481,9 +7501,9 @@ async function versionPublicada() {
 }
 function recargarCon(v) {
   try { sessionStorage.setItem('s80_upd', v); } catch (e) {}
-  barra(100);
+  yaAbrio(); barra(100);
   $('#splash').hidden = false;
-  setTimeout(() => { location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash); }, 350);
+  setTimeout(() => { yaAbrio(); location.replace(location.pathname + '?v=' + encodeURIComponent(v) + location.hash); }, 350);
 }
 async function buscarActualizacion() {
   const v = await versionPublicada();

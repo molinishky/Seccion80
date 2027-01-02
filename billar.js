@@ -817,7 +817,7 @@ void main(){ vec3 alb = pow(texture2D(uMap, vU).rgb, vec3(2.2)); float h = textu
     menu(); $('.bil-menu').hidden = true;
     if (cfg.mus) { Audio.act(); Audio.musica(true); vista.addEventListener('pointerdown', () => { if (cfg.mus) Audio.musica(true); }, { once: true }); }   // la música empieza con la entrada (o al primer toque)
     // antes de empezar se bajan las imágenes y se preparan los materiales, para que la entrada no se trabe
-    await carga(0.7); await Promise.race([sal.listas, new Promise(ok => setTimeout(ok, 4000))]);
+    await carga(0.7); await Promise.race([Promise.all([sal.listas, document.fonts && document.fonts.load ? document.fonts.load("400 20px 'Russo One'").catch(() => 0) : 0]), new Promise(ok => setTimeout(ok, 4000))]);   // con su letra, para que los botones no cambien de tamaño ya abiertos
     if (vista !== caja || !caja.isConnected || !ren) return;
     intro = opciones.unir ? null : { t: 0 }; camara(0); cam.updateMatrixWorld(); sal.paso(0, cam, taco, ren.domElement.height); ren.compile(esc, cam); ren.render(esc, cam);
     await carga(1); if (vista !== caja || !caja.isConnected || !ren) return;
@@ -963,21 +963,25 @@ void main(){ vec3 alb = pow(texture2D(uMap, vU).rgb, vec3(2.2)); float h = textu
   // los colores escritos aquí son sRGB: se pasan a lineal una sola vez para que se vean como deben (no deslavados)
   function lineal(raiz) { raiz.traverse(o => { const m = o.material; if (!m || m.__lin) return; m.__lin = true; if (m.color && !m.map) m.color.convertSRGBToLinear(); }); }
   const medida = { w: 0, h: 0 }, FRANJA = '#05070b';   // color de la orilla de arriba: el mismo de la franja de la hora en iPhone
-  let pr = 1, prT = 0, prN = 0, prMin = 1, lentos = 0;
+  let pr = 1, prT = 0, prN = 0, prMin = 1, lentos = 0, sonda = null, sondeo = -1e9;
   function adivinaCalidad() {   // con qué calidad empieza según el teléfono (la misma preferencia de los otros juegos en 3D)
-    let g = '', c = 'auto'; try { c = JSON.parse(localStorage.getItem('s80_j3d') || '{}').cal || 'auto'; } catch (e) {}
-    if (c === 'alta') return 2; if (c === 'media') return 1; if (c === 'baja') return 0;
+    let g = '', c = 'auto', li = 0; try { const p = JSON.parse(localStorage.getItem('s80_j3d') || '{}'); c = p.cal || 'auto'; li = p.ligero || 0; } catch (e) {}
+    if (c === 'alta') return 2; if (c === 'media') return 1; if (c === 'baja' || Date.now() - li < 2592e5) return 0;   // li: hace menos de 3 días el teléfono cerró la app al abrir un juego
     try { const x = ren.getContext(), e = x.getExtension('WEBGL_debug_renderer_info'); g = e ? String(x.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) {}
     const mem = navigator.deviceMemory || 8;
     if (/swiftshader|llvmpipe|software|mali-4|mali-t|adreno \(tm\) [34]|powervr sgx|vivante|videocore/i.test(g) || mem <= 2) return 0;
     return /adreno \(tm\) 5|adreno \(tm\) 6[01]|mali-g5|mali-g3|powervr/i.test(g) || mem <= 4 ? 1 : 2;
   }
   function prTope() { const w = innerWidth, h = innerHeight, tope = [1.1, 1.6, 2.5][cal], max = [7e5, 1.5e6, 3e6][cal]; return Math.max(0.8, Math.min(window.devicePixelRatio || 1, tope, Math.sqrt(max / (w * h)))); }
-  function ajustarCalidad(dt) {   // cada ~1 s: si los cuadros tardan, baja la resolución; si aun así va lento, quita reflejos
-    if (dt > 0.25) { prT = prN = 0; return; }   // volvió de otra app o se cargó algo: no cuenta
+  /* cada ~1 s: si los cuadros tardan, baja la resolución; si aun así va lento, quita reflejos. Con el ahorro de batería el iPhone solo deja 30 cuadros por segundo
+     (S80Ritmo): eso no es lentitud. Si aparece a media partida se comprueba dejando de pintar 9 cuadros: si siguen saliendo 30, el límite es del teléfono. */
+  function ajustarCalidad(dt) {
+    if (dt > 0.25) { prT = prN = 0; sonda = null; return; }   // volvió de otra app o se cargó algo: no cuenta
+    if (sonda) { sonda.push(dt * 1000); if (sonda.length < 9) return; const s = sonda.slice(2).sort((a, b) => a - b)[3]; sonda = null; sondeo = performance.now(); if (s > 30.5 && s < 36.5) window.S80Ritmo = 33.3; }
     prT += dt; prN++; if (prT < 1) return;
     const ms = prT / prN * 1000; prT = prN = 0;
-    if (ms > 22) { lentos++; if (pr > prMin) { pr = Math.max(prMin, pr * (ms > 32 ? 0.75 : 0.87)); ren.setPixelRatio(pr); medir(); } else if (lentos > 2 && cal > 0) { cal--; lentos = 0; sal.calidad(cal); } else if (prMin > 0.7 && lentos > 4) prMin = 0.7; }
+    if (!window.S80Ritmo && ms > 30 && ms < 37 && performance.now() - sondeo > 2e4) { sonda = []; return; }
+    if (ms > (window.S80Ritmo ? 42 : 22)) { lentos++; if (pr > prMin) { pr = Math.max(prMin, pr * (ms > 32 ? 0.75 : 0.87)); ren.setPixelRatio(pr); medir(); } else if (lentos > 2 && cal > 0) { cal--; lentos = 0; sal.calidad(cal); } else if (prMin > 0.7 && lentos > 4) prMin = 0.7; }
     else lentos = Math.max(0, lentos - 1);
   }
   function medir() {
@@ -1601,7 +1605,7 @@ void main(){ vec3 alb = pow(texture2D(uMap, vU).rgb, vec3(2.2)); float h = textu
     const fz = vista.querySelector('.bil-fz-barra i'); if (fz && fz.__p !== pot) { fz.__p = pot; fz.closest('.bil-fuerza').style.setProperty('--p', pot.toFixed(3)); vista.querySelector('.bil-fz-txt').textContent = pot >= 0.02 ? Math.round(pot * 100) + '%' : 'Fuerza'; }
     camara(dt);
     cam.updateMatrixWorld(); sal.paso(dt, cam, taco, ren.domElement.height);
-    ren.render(esc, cam);
+    if (!sonda) ren.render(esc, cam);
   }
   // inclinación del taco: como un jugador, lo levanta para no atravesar las bolas que estén detrás ni la banda de la mesa
   let elevSuave = 0.09;
